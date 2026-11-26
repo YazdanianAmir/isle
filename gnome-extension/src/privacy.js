@@ -25,6 +25,7 @@ export class PrivacyMonitor extends Signals.EventEmitter {
     constructor(daemon) {
         super();
         this._daemon = daemon;
+        this._destroyed = false;
         /** Screen-sharing handles and their `stopped` handler ids. */
         this._shares = new Map();
         this.microphone = false;
@@ -51,6 +52,11 @@ export class PrivacyMonitor extends Signals.EventEmitter {
         });
 
         this._screenshotUI = Main.screenshotUI;
+        this._screenshotDestroyed = this._screenshotUI.connect('destroy', () => {
+            this._screenshotUI = null;
+            this._recordingId = 0;
+            this._screenshotDestroyed = 0;
+        });
         this._recordingId = this._screenshotUI.connect('notify::screencast-in-progress',
             () => this._syncRecording());
 
@@ -72,7 +78,8 @@ export class PrivacyMonitor extends Signals.EventEmitter {
 
     /** Stops GNOME's screen recording, from the island's stop button. */
     stopRecording() {
-        this._screenshotUI.stopScreencast();
+        if (!this._destroyed)
+            this._screenshotUI?.stopScreencast();
     }
 
     /** Any app recording a microphone, level meters aside; a new recording only once the sound server has said
@@ -124,7 +131,7 @@ export class PrivacyMonitor extends Signals.EventEmitter {
                     text = '';
                 }
                 // Changed again meanwhile: the newer answer counts.
-                if (this._outputs !== outputs)
+                if (this._destroyed || this._cancellable.is_cancelled() || this._outputs !== outputs)
                     return;
                 this._sinkCaptures = sinkCaptures(text);
                 this._owners = new Map(indices.map(index => [index, streamOwner(text, index)]));
@@ -144,6 +151,8 @@ export class PrivacyMonitor extends Signals.EventEmitter {
 
     /** Notes when a screen recording starts or stops, and when it began. */
     _syncRecording() {
+        if (this._destroyed || !this._screenshotUI)
+            return;
         const recording = this._screenshotUI.screencast_in_progress;
         if (recording === this.recording)
             return;
@@ -202,12 +211,19 @@ export class PrivacyMonitor extends Signals.EventEmitter {
 
     /** Disconnects from every source. */
     destroy() {
+        if (this._destroyed)
+            return;
+        this._destroyed = true;
         // Tell no one about changes made while tearing down.
         this.disconnectAll();
         this._cancellable.cancel();
         this._mixerIds.forEach(id => this._mixer.disconnect(id));
         this._daemon.disconnect(this._daemonId);
-        this._screenshotUI.disconnect(this._recordingId);
+        if (this._screenshotUI) {
+            this._screenshotUI.disconnect(this._recordingId);
+            this._screenshotUI.disconnect(this._screenshotDestroyed);
+            this._screenshotUI = null;
+        }
         if (this._remoteId)
             this._remote.disconnect(this._remoteId);
         this._shares.forEach((id, handle) => handle.disconnect(id));

@@ -686,6 +686,8 @@ class Bars extends St.BoxLayout {
 /** Lets go of the icon theme `isSymbolic` asks, once Isle is turned off. */
 export function releaseIconTheme() {
     iconTheme = null;
+    for (const cache of fileMemos)
+        cache.clear();
 }
 
 /** Whether `gicon` is a one-colour (symbolic) icon rather than an app's. */
@@ -707,8 +709,8 @@ export function isSymbolic(gicon) {
 /** A key for `path`'s current contents: a player may write new art under the same name. */
 function fileKey(path) {
     try {
-        const info = Gio.File.new_for_path(path).query_info('time::modified', Gio.FileQueryInfoFlags.NONE, null);
-        return `${path}\u001f${info.get_attribute_uint64('time::modified')}`;
+        const info = Gio.File.new_for_path(path).query_info('time::modified,time::modified-usec,standard::size', Gio.FileQueryInfoFlags.NONE, null);
+        return `${path}\u001f${info.get_attribute_uint64('time::modified')}:${info.get_attribute_uint32('time::modified-usec')}:${info.get_size()}`;
     } catch {
         return null;
     }
@@ -720,8 +722,10 @@ export function coverKey(path) {
 }
 
 /** Remembers the last few results of `compute(path)`, by `fileKey`, so a cover is decoded once. */
+const fileMemos = new Set();
 export function memoByFile(compute, size = 20) {
     const cache = new Map();
+    fileMemos.add(cache);
     return path => {
         const key = path ? fileKey(path) : null;
         if (key === null)
@@ -797,6 +801,21 @@ export function forEachChild(path, callback, cancellable = null) {
         });
 }
 
+/** Complete the close off the main loop, including on decode/encode failure. */
+function closeCoverStream(stream) {
+    return new Promise((resolve, reject) => {
+        stream.close_async(GLib.PRIORITY_LOW, null, (source, result) => {
+            try {
+                if (!source.close_finish(result))
+                    throw new Error('Cover stream close failed');
+                resolve();
+            } catch (e) {
+                reject(e);
+            }
+        });
+    });
+}
+
 /** A small copy of the cover at `path`, decoded and saved off the main thread, or null: St decodes a background
  * image whole in the frame that first paints it, tens of milliseconds for a big cover. */
 export const smallCover = memoByFile(async path => {
@@ -813,16 +832,20 @@ export const smallCover = memoByFile(async path => {
                 }
             });
         });
-        const pixbuf = await new Promise((resolve, reject) => {
-            GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, COVER_SIZE, COVER_SIZE, true, null, (_source, result) => {
-                stream.close(null);
-                try {
-                    resolve(GdkPixbuf.Pixbuf.new_from_stream_finish(result));
-                } catch (e) {
-                    reject(e);
-                }
+        let pixbuf;
+        try {
+            pixbuf = await new Promise((resolve, reject) => {
+                GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, COVER_SIZE, COVER_SIZE, true, null, (_source, result) => {
+                    try {
+                        resolve(GdkPixbuf.Pixbuf.new_from_stream_finish(result));
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
             });
-        });
+        } finally {
+            await closeCoverStream(stream);
+        }
         const dir = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'isle-covers']);
         GLib.mkdir_with_parents(dir, 0o700);
         copy = GLib.build_filenamev([dir, `${GLib.uuid_string_random()}.png`]);
@@ -838,16 +861,21 @@ export const smallCover = memoByFile(async path => {
                     }
                 });
         });
-        await new Promise((resolve, reject) => {
-            pixbuf.save_to_streamv_async(out, 'png', [], [], null, (_source, result) => {
-                out.close(null);
-                try {
-                    resolve(GdkPixbuf.Pixbuf.save_to_stream_finish(result));
-                } catch (e) {
-                    reject(e);
-                }
+        try {
+            await new Promise((resolve, reject) => {
+                pixbuf.save_to_streamv_async(out, 'png', [], [], null, (_source, result) => {
+                    try {
+                        if (!GdkPixbuf.Pixbuf.save_to_stream_finish(result))
+                            throw new Error('Cover encode failed');
+                        resolve();
+                    } catch (e) {
+                        reject(e);
+                    }
+                });
             });
-        });
+        } finally {
+            await closeCoverStream(out);
+        }
         if (coversMade.length > COVERS_KEPT)
             GLib.unlink(coversMade.shift());
         return copy;

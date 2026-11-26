@@ -146,12 +146,14 @@ export class ClipboardHistory {
         }
         const textType = TEXT_TYPES.find(type => mimetypes.includes(type));
         const bytes = textType ? await this._read(textType, MAX_TEXT_BYTES) : null;
+        if (this._destroyed) return;
         const text = bytes ? decode(bytes) : '';
         // Only the picture's address (a browser's Copy Image gives it as text too) yields to the picture.
         const address = mimetypes.includes(IMAGE_TYPE) && /^\s*(https?|data|file):\S*\s*$/.test(text);
         if (text.replaceAll('\0', '').trim() && !address) {
             const last = this._lastText;
             const hash = last?.secret ? await last.secret : null;
+            if (this._destroyed) return;
             const unread = hash === UNREAD && GLib.get_monotonic_time() - last.at < UNREAD_SECRET_US;
             if (!last?.secret || (!unread && hash !== this._hash(text)))
                 this._addText(text, appId);
@@ -187,7 +189,7 @@ export class ClipboardHistory {
             return;
         this._lastText = null;
         const [id] = await this._daemon.call('clipboard', 'AddText', text, appId) ?? [];
-        if (id !== undefined)
+        if (!this._destroyed && id !== undefined)
             this._lastText = {id, at: Date.now()};
     }
 
@@ -220,6 +222,11 @@ export class ClipboardHistory {
                         if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
                             console.warn(`Isle: could not read the clipboard's ${mimetype}: ${e.message}`);
                         resolve(null);
+                    } finally {
+                        // A failed or cancelled transfer still owns its stream.
+                        if (!stream.is_closed()) {
+                            try { stream.close(null); } catch (_) { /* best effort */ }
+                        }
                     }
                 });
         });
@@ -228,14 +235,16 @@ export class ClipboardHistory {
     // Puts `item` (from `Daemon.state.clipboard`) back on the clipboard. `touch: false` leaves it in place
     // in the history, for callers that move it later so cards don't jump under the pointer.
     async copy(item, {touch = true} = {}) {
+        if (this._destroyed) return false;
         let bytes = null, mimetype = null, text = null;
         switch (item.kind) {
         case 'image':
             try {
-                bytes = await loadBytes(item.image);
+                bytes = await loadBytes(item.image, this._cancellable);
                 mimetype = IMAGE_TYPE;
             } catch (e) {
-                console.warn(`Isle: could not read ${item.image}: ${e.message}`);
+                if (!this._destroyed && !e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+                    console.warn(`Isle: could not read ${item.image}: ${e.message}`);
                 return false;
             }
             break;
@@ -251,6 +260,7 @@ export class ClipboardHistory {
         }
         }
 
+        if (this._destroyed) return false;
         this.ignoreNextCopy();
         if (text !== null)
             this._clipboard.set_text(CLIPBOARD, text);
@@ -329,9 +339,9 @@ function decode(bytes) {
 }
 
 /** The file at `path`, read off the main loop's way. */
-function loadBytes(path) {
+function loadBytes(path, cancellable) {
     return new Promise((resolve, reject) => {
-        Gio.File.new_for_path(path).load_contents_async(null, (file, result) => {
+        Gio.File.new_for_path(path).load_contents_async(cancellable, (file, result) => {
             try {
                 resolve(GLib.Bytes.new(file.load_contents_finish(result)[1]));
             } catch (e) {

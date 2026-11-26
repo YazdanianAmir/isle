@@ -584,6 +584,11 @@ else lives in Rust behind a D-Bus API.
 
 ## Contributing
 
+On the fork’s `custom-js` branch, run `bash scripts/test-isle-regressions.sh`
+for the extension and launcher regressions, and `python3 scripts/devkit.py`
+to preview the working copy. See [testing](docs/TESTING.md) and
+[Devkit](docs/DEVKIT.md) for requirements and diagnostic modes.
+
 Bug reports, ideas and pull requests are welcome. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, test and send changes,
 and [CHANGELOG.md](CHANGELOG.md) for what changed. Everyone taking part

@@ -1,0 +1,458 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import * as astronomy from '../../gnome-extension/src/weatherAstronomy.js';
+
+const extension = new URL('../../gnome-extension/', import.meta.url);
+const raw = fs.readFileSync(new URL('src/pages/weather.js', extension), 'utf8');
+const source = raw.replace(/^import .*;$/gm, '').replaceAll('export ', '');
+const widgetSource = fs.readFileSync(new URL('src/weatherWidgets.js', extension), 'utf8');
+// Provider timestamps are UTC instants; the host timezone must not affect the fixture.
+let now=Date.UTC(2026,10,26,10);
+class Clock extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
+const civilKey=d=>new Clock(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+const base=Date.UTC(2026,10,26);
+const civilUTC=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+const city={name:'Amsterdam',timezone:0,location:{has_coords:()=>true,get_coords:()=>[52.37,4.89],equal(other){return other===this;}}};
+const other={name:'Tehran',timezone:4,location:{has_coords:()=>true,get_coords:()=>[35.69,51.39],equal(other){return other===this;}}};
+const forecast={icon:'weather-clear-symbolic',summary:'Clear',high:5,low:-1,temp:3,details:[],hours:[]};
+const info={valid:true,days:new Map(Array.from({length:10},(_,i)=>[civilKey(new Clock(2026,10,26+i)),forecast])),get_location:()=>({has_coords:()=>true,get_coords:()=>[44.43,26.1],get_timezone:()=>0,get_city_name:()=>'Bucharest',get_name:()=>'Airport station'}),get_pressure:()=> '765.9 mmHg',get_value_pressure:u=>[u===1,1022],get_value_visibility:u=>[u===2,10],get_value_wind:()=>[true,9.4,3],get_dew:()=> '-3.6 °C',get_value_dew:()=>[true,-3.6],get_visibility:()=> '10 km',get_wind:()=> 'Northeast / 9.4 km/h',get_attribution:()=>'<a>Weather provider</a>'};
+class Actor{get_children(){return this.children;}allocate(box){this.box=box;}has_style_class_name(n){return (this.classes??=[]).includes(n);}add_style_class_name(n){if(!this.has_style_class_name(n))this.classes.push(n);this['notify::style-class']?.();}remove_style_class_name(n){this.classes=(this.classes??=[]).filter(x=>x!==n);this['notify::style-class']?.();}get_preferred_width(){return [90,Math.max(160,(this.text?.length??0)*9)];}get_preferred_height(){return [32,34.3];}set_height(h){this.height=h;}constructor(props={}){this.layout_manager={};Object.assign(this,props);this.children=[];this.clutter_text={};}add_child(a){this.children.push(a);}remove_child(a){const i=this.children.indexOf(a);assert.ok(i>=0);this.children.splice(i,1);}insert_child_at_index(a,i){this.children.splice(i,0,a);}insert_child_above(a,b){this.children.splice(this.children.indexOf(b)+1,0,a);}set_child(a){this.child=a;}set_position(x,y){this.x=x;this.y=y;}set_size(w,h){this.width=w;this.height=h;}connect(n,fn){this[n]=fn;}destroy_all_children(){this.children=[];}set_style(s){this.style=s;}get_style(){return this.style;}hide(){this.visible=false;}grab_key_focus(){}contains(a){return a===this||this.child?.contains?.(a)||this.children.some(c=>c.contains?.(a));}}
+class Page extends Actor{_init(_daemon,props){Object.assign(this,props);this._pageHeight=props.height;this.active=false;this.mapped=true;}get pageHeight(){return this._pageHeight;}set pageHeight(height){if(this._pageHeight===height)return;this._pageHeight=height;this.onPageHeight(height);}emit(signal){this[signal]?.();}later(n,ms,fn){(this.timers??=new Map()).set(n,{at:now+ms,fn});}cancel(n){this.timers?.delete(n);}fire(n){const item=this.timers.get(n);assert.ok(item&&item.at<=now);this.timers.delete(n);item.fn();}}
+const Weather={ready:i=>!!i?.valid,dayWeather:(i,d)=>i.days.get(civilKey(d))??null};
+const clockTime=(t,zone=0)=>{let d=new Clock(t+zone*3600000);return {to_timezone:z=>clockTime(t,z),to_local:()=>clockTime(t),get_year:()=>d.getUTCFullYear(),get_month:()=>d.getUTCMonth()+1,get_day_of_month:()=>d.getUTCDate(),format:fmt=>fmt.includes('%e')?`Wednesday,  ${d.getUTCDate()} December`:d.toUTCString()};};
+class MenuItem extends Actor{constructor(text){super({text});this.actor=this;}setOrnament(n){this.ornament=n;}}
+let iconLoads=0; const Gio={BytesIcon:{new(bytes){iconLoads++;return bytes;}}};
+const Local={weatherArtwork:name=>name==='weather-clear-symbolic'?'<svg xmlns="http://www.w3.org/2000/svg"/>':null};
+const GLib={Bytes:class {constructor(data){this.data=data;}},DateTime:{new_from_unix_utc:t=>clockTime(t*1000),new_local:(y,m,d)=>clockTime(Date.UTC(y,m-1,d))}};
+class Sky extends Actor{constructor(){super({playing:false,_localArt:true,_icon:new Actor()});}stop(){this.playing=false;}play(){this.playing=true;}}
+class WeatherGraph extends Actor{constructor(){super();this._plot=new Actor();}setHours(hours){this.hours=hours;}}
+let locationConnections=0,locationDisconnections=0;
+const locationClient={info,connect(name,cb){assert.equal(name,'changed');this.changed=cb;locationConnections++;return 1;},disconnect(id){assert.equal(id,1);this.changed=null;locationDisconnections++;},update(){throw Error('No GNOME weather fetch allowed');}};
+Weather.shellClient=()=>locationClient;Weather.Sky=Sky;Weather.skyOf=()=> 'sun';
+Local.weatherGradient=()=> 'background-color: #123456;';Local.setWeatherIllustration=(sky,icon)=>{sky.icon=icon;};
+let tintLevel=0,glass=true;const Theme={solid:()=>[tintLevel,tintLevel,tintLevel],edge:()=>null,blur:()=>glass?{}:null};
+const pending=[];let networkCalls=0;
+class Session{send_and_read_async(message,p,token,callback){networkCalls++;pending.push({message,token,callback,session:this});}send_and_read_finish(result){return result;}abort(){this.aborted=true;}}
+const Soup={Session,Message:{new:(method,url)=>({url,get_status:()=>200})}};
+Gio.Cancellable=class {cancel(){this.cancelled=true;}};
+const Cairo={LinearGradient:class {constructor(...args){assert.ok(args.every(Number.isFinite));}addColorStopRGBA(...args){assert.ok(args.every(Number.isFinite));}}};
+let cities=[city,other];const WorldClocks={shellSettings:()=>null,readCities:()=>cities};
+let animations=true;const settings={get enable_animations(){return animations;},connect(n,cb){this.cb=cb;return 1;},disconnect(id){assert.equal(id,1);this.cb=null;}};
+let timelineCount=0;class Timeline{constructor(props){Object.assign(this,props);timelineCount++;}connect(n,fn){assert.equal(n,'new-frame');this.frame=fn;}start(){this.running=true;}stop(){this.running=false;}}
+const context={WorldClocks,Cairo,Soup,Theme,onUiScale:()=>{},GWeather:{TemperatureUnit:{DEFAULT:1,CENTIGRADE:3,FAHRENHEIT:4,KELVIN:2,to_real:()=>3},PressureUnit:{HPA:1},DistanceUnit:{KM:2},SpeedUnit:{DEFAULT:0},WindDirection:{N:1,NNE:2,NE:3}},PopupMenu:{PopupMenuItem:MenuItem,Ornament:{CHECK:1,NONE:0}},Date:Clock,GLib,Gio,Local,TextEncoder,TextDecoder,Weather,Format:{timeOfDay:()=>'',uses12Hour:()=>false},cityBounds:(d,z)=>[civilUTC(d)-z*3600000,civilUTC(d)-z*3600000+86400000,civilUTC(d)-z*3600000+13*3600000],GObject:{registerClass:c=>c},Page,WeatherGraph,St:{Settings:{get:()=>settings},DrawingArea:Actor,Widget:Actor,BoxLayout:Actor,Button:Actor,Icon:Actor,ScrollView:Actor,PolicyType:{NEVER:0,EXTERNAL:1,AUTOMATIC:2}},Clutter:{Timeline,LayoutManager:class{},ActorBox:{new:(x1,y1,x2,y2)=>({x1,y1,x2,y2})},EventType:{BUTTON_PRESS:1},KEY_Escape:65307,EVENT_PROPAGATE:false,EVENT_STOP:true,FixedLayout:Actor,BinLayout:Actor,BoxLayout:Actor,Orientation:{VERTICAL:1,HORIZONTAL:0},ActorAlign:{CENTER:1,END:2,START:3,FILL:4}},Pango:{EllipsizeMode:{END:1}},VERTICAL:{},px:n=>n,label:(text,style,props)=>new Actor({text,...props}),iconButton:(_i,_s,fn)=>new Actor({click:fn})};
+const expandedSource = fs.readFileSync(new URL('src/expanded.js',extension),'utf8');
+const {ExpandedView, PAGE_HEIGHT, LARGE_PAGE_HEIGHT, EXPANDED_WIDTH, LARGE_WIDTH} = vm.runInNewContext(
+    expandedSource.replace(/^import .*;$/gm,'').replaceAll('export ','') +
+        '\n({ExpandedView, PAGE_HEIGHT, LARGE_PAGE_HEIGHT, EXPANDED_WIDTH, LARGE_WIDTH})',
+    {...context, GObject:{registerClass:(_meta,klass)=>klass},
+        slideBy:(actor,_axis,_from,to)=>{actor.translation_x=to;},
+        Clutter:{...context.Clutter,AnimationMode:{EASE_OUT_CUBIC:1}}});
+
+const graphSource = fs.readFileSync(new URL('src/weatherGraph.js', extension), 'utf8');
+const graphHelpers = vm.runInNewContext(
+    graphSource.replace(/^import .*;$/gm, '').replaceAll('export ', '') +
+        '\n({ForecastMarkerLayout, forecastMarker, emptyForecastMarkers})',
+    {...context});
+Object.assign(context, graphHelpers);
+const names=widgetSource.match(/export \{ ([^}]+) \};/)[1];
+const widgets=vm.runInNewContext(widgetSource.replace(/^import .*;$/gm,'').replace(/export \{[^}]+\};/,'')+'\n({'+names+'})',{...context});
+const imported=raw.match(/import \{([^}]+)\} from '\.\.\/weatherWidgets\.js';/)[1].split(',').map(s=>s.trim());
+for(const name of imported){assert.ok(Object.hasOwn(widgets,name),name);context[name]=widgets[name];}
+const astronomyImports = raw.match(/import \{([^}]+)\} from '\.\.\/weatherAstronomy\.js';/)[1];
+for (const name of astronomyImports.split(',').map(value => value.trim())) {
+    assert.equal(typeof astronomy[name], 'function', name);
+    context[name] = astronomy[name];
+}
+const {cardWidths,DetailRowLayout}=widgets;
+const {forecastDays,WeatherPage,condition,displayTemp,parseWeather,parseSupplement,SupplementCache,supplementURL,windBearing,modelSample,tempText,civilKey:dateKey,pickerStyle,metricSeries,metricAnnotations,rollingHours}=vm.runInNewContext(source+'\n({forecastDays,WeatherPage,condition,displayTemp,parseWeather,parseSupplement,SupplementCache,supplementURL,windBearing,modelSample,tempText,civilKey,pickerStyle,metricSeries,metricAnnotations,rollingHours})',context);
+const local={name:'Bucharest',timezone:0,location:info.get_location()};
+const hourlyTimes=Array.from({length:168},(_,i)=>base/1000+i*3600);
+const arr=v=>hourlyTimes.map((_,i)=>typeof v==='function'?v(i):v);
+const fixture={utc_offset_seconds:0,hourly:{time:hourlyTimes,temperature_2m:arr(i=>-4+i%24/2),apparent_temperature:arr(-6),relative_humidity_2m:arr(80),weather_code:arr(i=>i%24<7?0:2),is_day:arr(i=>i%24>=7&&i%24<18?1:0),wind_speed_10m:arr(10),wind_direction_10m:arr(45),pressure_msl:arr(1022),dew_point_2m:arr(-3.6),visibility:arr(10000),wind_gusts_10m:arr(22),precipitation_probability:arr(20),precipitation:arr(.4),uv_index:arr(1.5)},current:{time:now/1000,temperature_2m:3,apparent_temperature:-1,relative_humidity_2m:75,weather_code:0,is_day:1,wind_speed_10m:14.8,wind_direction_10m:45,pressure_msl:1021},daily:{time:Array.from({length:7},(_,i)=>base/1000+i*86400),temperature_2m_max:Array(7).fill(8),temperature_2m_min:Array(7).fill(-4),weather_code:Array(7).fill(2),sunrise:Array.from({length:7},(_,i)=>base/1000+i*86400+7*3600),sunset:Array.from({length:7},(_,i)=>base/1000+i*86400+17*3600)}};
+const state=parseWeather(fixture);
+assert.equal(state.rows.length,168);assert.equal(state.current.temperature_2m,3);assert.equal(state.current.dew_point_2m,-3.6);assert.equal(state.current.visibility,10000);
+assert.equal(state.daily['2026-11-26'].sunrise,base+7*3600000);
+// Simulate an API response for UTC+02:00 and UTC-05:00 independently of the host.
+for(const offset of [7200,-18000,12600]){
+    const shifted=structuredClone(fixture);shifted.utc_offset_seconds=offset;
+    for(const field of ['time','sunrise','sunset'])shifted.daily[field]=shifted.daily[field].map(t=>t-offset);
+    const result=parseWeather(shifted);
+    assert.equal(result.daily['2026-11-26'].sunrise,base+7*3600000-offset*1000);
+    assert.equal(Object.keys(result.daily).length,7);
+    assert.equal(result.daily['2026-12-02'].sunset,base+6*86400000+17*3600000-offset*1000);
+}
+const days=forecastDays(state,local);assert.equal(days.length,7);assert.equal(days[0].day.temp,3);assert.equal(days[0].day.high,8);assert.equal(days[0].day.low,-4);assert.equal(days[0].day.hours.length,24);assert.equal(days[1].day.hours.length,24);assert.equal(days[0].day.icon,'weather-clear-symbolic');assert.equal(days[0].icon,'weather-few-clouds-symbolic');assert.equal(days[1].day.hours[0].icon,'weather-clear-night-symbolic');
+assert.equal(forecastDays(state,local,new Clock(),4)[0].day.temp,37);assert.equal(displayTemp(0,4),32);assert.equal(tempText(-3.6,3),'-3.6°C');assert.equal(tempText(null),null);assert.equal(condition(95).icon,'weather-storm-symbolic');assert.equal(condition(77).icon,'weather-snow-symbolic');assert.equal(condition(48).icon,'weather-fog-symbolic');assert.equal(condition(null).summary,'Conditions unavailable');assert.equal(windBearing({wind_direction_10m:359}).name,'N');
+const bad=structuredClone(fixture);bad.hourly.dew_point_2m[10]=-573.3;bad.hourly.visibility[10]=-1;bad.hourly.temperature_2m[10]=null;bad.hourly.precipitation[10]=0;const parsed=parseWeather(bad);assert.equal(parsed.rows[10].dew_point_2m,null);assert.equal(parsed.rows[10].temperature_2m,null);assert.equal(parsed.rows[10].precipitation,0);assert.equal(parsed.current.visibility,null);
+assert.throws(()=>parseWeather({hourly:{time:[base/1000],temperature_2m:[null]}}));
+const remote=forecastDays(state,other,new Clock(base+23*3600000));assert.equal(remote[0].date.getDate(),27);assert.equal(remote[0].day.hours.length,24);assert.equal(remote[0].day.hours[0].time,base+20*3600000);
+// Today's graph retains every sample in the city-local day, even at 23:30.
+const lateToday=forecastDays(state,local,new Clock(base+23.5*3600000))[0];
+assert.equal(lateToday.day.hours.length,24);assert.equal(lateToday.day.hours[0].time,base);assert.equal(lateToday.day.hours.at(-1).time,base+23*3600000);
+const selectedToday=state.rows.filter(r=>r.time>=base&&r.time<base+86400000);
+for(const field of ['temperature_2m','wind_speed_10m','relative_humidity_2m','precipitation_probability'])
+    assert.equal(metricSeries(selectedToday,field).rows.length,24,field);
+for(const [field,unit] of [['wind_speed_10m','km/h'],['relative_humidity_2m','%'],['precipitation_probability','%']]){
+    const strip=metricAnnotations(metricSeries(selectedToday,field),field,unit,local);
+    assert.ok(strip.layout_manager instanceof graphHelpers.ForecastMarkerLayout);
+    const markers=strip.get_children();
+    assert.ok(markers.length>0);assert.ok(markers.every(cell=>cell.children.length===3&&cell.style_class==='isle-weather-graph-marker'));
+    assert.ok(markers.every(cell=>cell.children[1].style_class==='isle-weather-graph-icon-slot'));
+}
+const emptyMarkers=metricAnnotations(metricSeries([],'wind_speed_10m'),'wind_speed_10m','km/h',local);
+const [referenceMarker,emptyCell]=emptyMarkers.get_children();
+assert.equal(referenceMarker.opacity,0);
+assert.equal(emptyCell.text,'Forecast unavailable');
+emptyMarkers.layout_manager.vfunc_allocate(emptyMarkers,{x1:2,y1:3,get_width:()=>300,get_height:()=>44});
+assert.ok(emptyCell.box.x1>=2&&emptyCell.box.x2<=302&&emptyCell.box.y1>=3&&emptyCell.box.y2<=47);
+assert.doesNotMatch(raw,/weather\.filter\(r=>r\.time>=now\)/);
+const nearMidnight=base+23.5*3600000;
+const upcoming=rollingHours(state.rows,local,nearMidnight,3);
+assert.equal(upcoming.length,10);
+assert.equal(upcoming[0].time,base+86400000);
+assert.equal(upcoming.at(-1).time,base+33*3600000);
+const u=new URL(supplementURL('44.43,26.10','weather'));assert.equal(u.searchParams.get('forecast_days'),'7');for(const f of ['temperature_2m','weather_code','pressure_msl','dew_point_2m','visibility'])assert.ok(u.searchParams.get('hourly').split(',').includes(f));assert.match(u.searchParams.get('daily'),/sunrise,sunset/);assert.match(u.searchParams.get('current'),/temperature_2m/);
+assert.match(supplementURL('44.43,26.10','air'),/grass_pollen/);assert.doesNotMatch(supplementURL('35.69,51.39','air'),/pollen/);
+console.log('PASS: normalized forecast, daily extrema, current fallback, WMO icons, units, city-local time, 7 days, missing/invalid values and batched queries.');
+function respond(req,json,status=200){const bytes=new TextEncoder().encode(JSON.stringify(json));req.message.get_status=()=>status;req.callback(req.session,{get_size:()=>bytes.length,get_data:()=>bytes});}
+const page=new WeatherPage();
+page._init(null,{get_boolean:()=>true,get_int:()=>100},{height:PAGE_HEIGHT});
+page.active=true;
+page.onActivate();
+assert.equal(page.pageHeight,PAGE_HEIGHT);
+assert.equal(page.preferredWidth,null);
+assert.equal(page._dashboardToggle.accessible_name,'Expand dashboard');
+assert.equal(networkCalls,2);
+assert.equal(page._message.text,'Loading forecast…');
+assert.equal(page._skeleton,undefined);
+const initialSession = page._supplement.session;
+const initialPending = [...page._supplement.pending];
+const initialTimers = [...page.timers];
+page._dashboardToggle.clicked();
+assert.equal(page.pageHeight,580);
+assert.equal(page.preferredWidth,720);
+assert.equal(page._dashboardToggle.label,'Collapse dashboard');
+assert.equal(networkCalls,2);
+assert.equal(page._supplement.session,initialSession);
+assert.deepEqual([...page._supplement.pending],initialPending);
+assert.deepEqual([...page.timers],initialTimers);
+assert.equal(page._message.visible,false);
+assert.equal(page._skeleton.visible,true);
+assert.equal(page._scroll.visible,false);
+{
+    for (const [preset, height] of [[580,51],[620,59]]) {
+        page.setSizePreset(preset===620 ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT,preset===620);
+        assert.equal(page._weatherGraph._plot.style, `height: ${height + 2}px;`);
+        assert.equal(page._weatherGraph.style, 'spacing: 0px;');
+        assert.ok(page._skeletonPlot.style.startsWith(`height: ${height}px;`));
+    }
+    assert.equal(page._scroll.vscrollbar_policy, context.St.PolicyType.AUTOMATIC);
+}
+const firstPulse=page._pulse.timeline;assert.ok(firstPulse.running);assert.ok(page._skeletonBars.length>30);
+firstPulse.frame(firstPulse,0);const initial=page._skeletonBars[0].opacity;firstPulse.frame(firstPulse,800);assert.ok(page._skeletonBars[0].opacity>initial);
+assert.equal(page._skeletonStatus.opacity,undefined); // text is not animated
+const previousCount=timelineCount;page._sync();assert.equal(timelineCount,previousCount);
+animations=false;page._syncLoadingPulse();assert.equal(page._pulse.timeline,null);assert.ok(page._skeletonBars.every(b=>b.opacity===255));animations=true;page._syncLoadingPulse();assert.ok(page._pulse.timeline.running);
+page.mapped=false;page._syncLoadingPulse();assert.equal(page._pulse.timeline,null);page.mapped=true;page._syncLoadingPulse();assert.ok(page._pulse.timeline.running);
+const [weatherReq,airReq]=pending.slice(-2);respond(weatherReq,fixture);assert.equal(firstPulse.running,false);assert.ok(page._pulse.bars.includes(page._aqiBar));assert.equal(page._skeleton.visible,false);assert.equal(page._scroll.visible,true);assert.equal(page._pollenTile.children[1].text,'Loading…');assert.equal(page._strip.children.length,7);assert.equal(page._cityCredit.text,'Data: Open-Meteo · CAMS ENSEMBLE');assert.equal(page._weatherBig.text,'3°');assert.equal(page._sky.icon,'weather-clear-symbolic');assert.equal(page._weatherGraph.hours.length,24);assert.ok(page._weatherDetails.children.length>0);assert.equal(locationConnections,1);assert.equal(page._weatherGraph._plot.style,'height: 61px;');assert.equal(page._sidebar.width,220);assert.equal(page._selectorLabel.text,'Bucharest');assert.equal(page._detailsHost.children[0].children[1].children[1].text,'1021 hPa');
+respond(airReq,{hourly:{time:[base/1000+10*3600],european_aqi:[42],grass_pollen:[22]}});assert.equal(page._pollenTile.children[1].text,'Grass 22');
+assert.deepEqual(page._sideColumn.children,[page._sidebar]);
+assert.equal(page._airCredit,undefined);
+assert.equal(page._cityCredit.text,'Data: Open-Meteo · CAMS ENSEMBLE');
+assert.ok(!page._supplementTile.children.some(c=>c.text?.includes('CAMS')));
+assert.match(pickerStyle(true),/rgba\(17,17,17,0\.98\)/);
+assert.match(pickerStyle(false),/rgb\(17,17,17\)/);
+{
+    const originalSetting = page._settings.get_boolean;
+    let bmsEnabled = true;
+    page._settings.get_boolean = key => key === 'local-bms' ? bmsEnabled : originalSetting(key);
+    page._picker.visible = true;
+    page._syncPickerStyle();
+    assert.ok(page._pickerBlur.has_style_class_name('bms-popup-blur-target'));
+    assert.equal(page._pickerBlur.visible, true);
+    assert.match(page._picker.style, /background-color: rgb\(/);
+
+    page._pickerBlur.add_style_class_name('bms-popup-blurred');
+    assert.match(page._picker.style, /background-color: rgba\([^)]*,0\.98\)/);
+    page._pickerBlur.remove_style_class_name('bms-popup-blurred');
+    assert.match(page._picker.style, /background-color: rgb\(/);
+
+    bmsEnabled = false;
+    page._syncPickerStyle();
+    assert.equal(page._pickerBlur.has_style_class_name('bms-popup-blur-target'), false);
+    assert.equal(page._pickerBlur.visible, false);
+    bmsEnabled = true;
+    glass = false;
+    page._syncPickerStyle();
+    assert.equal(page._pickerBlur.visible, false);
+    glass = true;
+    page._syncPickerStyle();
+    page._closePicker();
+    assert.equal(page._pickerBlur.visible, false);
+    page._settings.get_boolean = originalSetting;
+}
+assert.deepEqual(page._extra.children,[page._detailPair]);
+assert.deepEqual(page._detailPair.children,[page._detailLeft,page._detailRight]);
+const [details, leftGap, peaks] = page._detailLeft.children;
+const [pollen, rightGap, astronomyCards] = page._detailRight.children;
+assert.equal(details,page._detailsHost);
+assert.equal(peaks,page._supplementTile);
+assert.equal(pollen,page._pollenTile);
+assert.equal(astronomyCards,page._astroHost);
+assert.equal(leftGap.y_expand,false);
+assert.equal(rightGap.y_expand,true);
+assert.equal(peaks.y_expand,false);
+assert.equal(pollen.y_expand,false);
+assert.equal(page._detailsHost.y_expand,true);
+assert.ok(page._detailsHost.children[0].children.slice(1).every(row => row.y_expand));
+assert.equal(page._astroHost.y_expand,false);
+assert.match(page._astroHost.children[0].children[0].text,/^Sun/);
+assert.match(page._astroHost.children[1].children[0].text,/^Moon/);
+{
+    const {dayEvents, solarProfile, lunarPhase} = astronomy;
+    const cityDate = new Clock(2026,10,27);
+    const start = Date.UTC(2026,10,26,20); // Tehran fixture uses UTC+04:00.
+    const end = start+86400000;
+    const bounds = [start,end];
+    const events = dayEvents(other.location.get_coords(),bounds);
+    assert.ok(events.sun.rise>=start && events.sun.set<end && events.sun.rise<events.sun.set);
+    assert.ok(events.moon.rise>=start && events.moon.rise<end);
+    const rise = start+7*3600000;
+    const set = start+17*3600000;
+    const profile = solarProfile(rise,set,events.coords,bounds,(rise+set)/2);
+    assert.equal(profile.samples.length,33);
+    assert.equal(profile.samples[0],0);
+    assert.equal(profile.samples.at(-1),0);
+    assert.equal(Math.max(...profile.samples),1);
+    assert.equal(profile.progress,0.5);
+    assert.equal(solarProfile(rise,set,events.coords,bounds,start-1).progress,null);
+    assert.equal(solarProfile(set,rise,events.coords,bounds,start),null);
+    assert.equal(dayEvents([91,0],bounds),null);
+    assert.deepEqual(dayEvents([90,0],bounds).sun,{rise:null,set:null});
+
+    const format = context.Format.timeOfDay;
+    context.Format.timeOfDay = dt=>dt.format('%T');
+    const cityTime = t=>clockTime(Math.round(t/1000)*1000,other.timezone).format('%T');
+    const daily = {'2026-11-27':{sunrise:rise,sunset:set}};
+    const tile = (index)=>page._astroHost.children[index];
+    const rows = (index)=>tile(index).children[1].children[1].children.map(row=>row.children[1].text);
+    page._syncExtra({...state,daily},other,cityDate);
+    const cachedEvents = page._events;
+    assert.equal(tile(0).children[0].text,'Sun');
+    assert.deepEqual(rows(0),[cityTime(rise),cityTime(set)]);
+    assert.equal(tile(0).children[2].text,'10h 0m daylight');
+    assert.equal(tile(1).children[0].text,'Moon · approx.');
+    const phase = lunarPhase((start+end)/2);
+    assert.equal(tile(1).children[2].text,`${Math.round(phase.fraction*100)}% illuminated`);
+    assert.equal(tile(1).children[3].text,phase.name);
+    assert.deepEqual(rows(1),[events.moon.rise,events.moon.set].map(t=>t===null?'No event':cityTime(t)));
+    daily['2026-11-27'].sunset = end;
+    page._syncExtra({...state,daily},other,cityDate);
+    assert.equal(page._events,cachedEvents);
+    assert.equal(tile(0).children[0].text,'Sun · approx.');
+    assert.deepEqual(rows(0),[cityTime(rise),cityTime(events.sun.set)]);
+    page._syncExtra({...state,daily:{}},other,cityDate);
+    assert.deepEqual(rows(0),[cityTime(events.sun.rise),cityTime(events.sun.set)]);
+    page._syncExtra({...state,daily:{}},other,new Clock(2026,10,28));
+    assert.notEqual(page._events,cachedEvents);
+    context.Format.timeOfDay = format;
+    page._syncExtra(state,local,new Clock(2026,10,26));
+    console.log('PASS: extracted astronomy, city-local events, provider precedence, solar fallback and Moon rendering.');
+}
+assert.match(page._pollenTile.style,/padding: 5px 8px/);
+assert.match(page._supplementTile.style,/padding: 5px 8px/);
+assert.match(page._detailsHost.children[0].style,/padding: 5px 8px/);
+for(const width of [480,592,740,1184]){
+ const sizes=cardWidths(width,[120,120],5);
+ assert.equal(sizes[0]+sizes[1]+5,width);assert.ok(sizes[0]>sizes[1]);
+ const layout=new DetailRowLayout();const a=new Actor(),b=new Actor();
+ a.get_preferred_width=()=>[120,180];b.get_preferred_width=()=>[120,180];
+ a.get_preferred_height=w=>[w>=250?280:300,w>=250?300:320];b.get_preferred_height=()=>[260,310];
+ const group=new Actor();group.add_child(a);group.add_child(b);
+ const height=layout.vfunc_get_preferred_height(group,width)[1];assert.ok(height>=310);
+ layout.vfunc_allocate(group,{x1:0,y1:0,get_width:()=>width,get_height:()=>height});
+ assert.equal(a.box.x2+5,b.box.x1);assert.equal(b.box.x2,width);assert.equal(a.box.y2,b.box.y2);
+}
+assert.deepEqual(Array.from(cardWidths(400,[100,210],5)),[185,210]);
+console.log('PASS: five cards in requested order; forecast isolated; width allocation, minimums, aligned measured heights and compact right stack.');
+for (const preset of [580,620]) {
+    page.setSizePreset(preset===620 ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT,preset===620);
+    for (const mode of ['Wind','Humidity','Rain']) {
+        page._metricButtons.get(mode).clicked();
+        assert.equal(page._alternate.children.length,2);
+        assert.equal(page._alternate.children[0].style,page._weatherGraph._plot.style);
+        assert.equal(page._alternate.style,page._weatherGraph.style);
+        assert.equal(page._cityCredit.text,'Data: Open-Meteo · CAMS ENSEMBLE');
+    }
+}
+page._metricButtons.get('Temperature').clicked();assert.equal(page._alternate.visible,false);page._strip.children[1].clicked();assert.equal(page._weatherGraph.hours.length,24);assert.equal(networkCalls,2);
+const dashboardDate = page._date;
+page._metricButtons.get('Humidity').clicked();
+const currentTimers = [...page.timers];
+const currentEvents = page._events;
+const displayedPollen = page._pollenTile.children[0];
+page._dashboardToggle.clicked();
+assert.equal(page.pageHeight,LARGE_PAGE_HEIGHT);
+assert.equal(page.preferredWidth,null);
+assert.equal(page._strip.children.length,5);
+assert.ok(page._strip.children.every(row=>!row.clicked));
+assert.equal(page._strip.layout_manager.homogeneous,true);
+assert.deepEqual(page._weatherTop.children,[page._overviewConditions,page._weatherDetails]);
+assert.ok(page._strip.children.every(row=>row.children[1].icon_size===26));
+assert.equal(page._weatherGraph.hours.length,10);
+assert.equal(page._weatherGraph.hours[0].time,now);
+assert.ok(!page._extra.visible && !page._sideColumn.visible && !page._metricSelector.visible);
+assert.equal(page._events,currentEvents);
+assert.equal(page._pollenTile.children[0],displayedPollen);
+assert.deepEqual([...page.timers],currentTimers);
+assert.equal(page._supplement.session,initialSession);
+assert.equal(networkCalls,2);
+page._dashboardToggle.clicked();
+assert.equal(page.pageHeight,620);
+assert.equal(page._date,dashboardDate);
+assert.equal(page._metric,'Humidity');
+assert.equal(page._strip.children.length,7);
+assert.equal(page._strip.layout_manager.homogeneous,false);
+assert.deepEqual(page._weatherTop.children,[page._sky,page._weatherNow,page._weatherDetails]);
+assert.equal(page._weatherGraph.hours.length,24);
+assert.equal(networkCalls,2);
+page._citySelector.clicked();assert.equal(page._picker.visible,true);page._pickerList.children[2].clicked();assert.equal(page._selectedCity,other);assert.equal(page._selectorLabel.text,'Tehran');assert.equal(page._message.visible,false);assert.equal(page._skeleton.visible,true);assert.equal(page._scroll.visible,false);assert.equal(networkCalls,2); // global endpoint gap
+assert.equal(page._message.text,'Waiting for request limit…');assert.equal(page._skeletonStatus.text,'Waiting for request limit…');assert.equal(page._skeletonSidebar.children.length,8);assert.equal(page.timers.get('weather-eligibility').at,now+3000);now+=2999;page._sync();assert.equal(networkCalls,2);now+=1;page.fire('weather-eligibility');assert.equal(networkCalls,4);assert.equal(page._message.text,'Loading forecast…');assert.equal(page._skeletonStatus.text,'Loading forecast…');assert.equal(page._skeleton.visible,true);const switched=pending.slice(-2);const closedSession=page._supplement.session;page.active=false;page.onDeactivate();assert.equal(page._pulse.timeline,null);assert.equal(page._supplement.session,null);assert.equal(closedSession.aborted,true);assert.ok(switched.every(r=>r.token.cancelled));assert.equal(page._sky.playing,false);assert.equal(locationDisconnections,1);respond(switched[0],fixture);assert.equal(page._supplement.key,null);assert.equal(page._supplement.state('weather'),null);
+console.log('PASS: standalone WeatherPage loads without any Calendar object; real renderer, all 4 graphs, pollen, city picker, source attribution, no date requests, switching and cancellation.');
+const policy=new SupplementCache(()=>{});now+=60000;const key='44.43,26.10';policy.ensure(key);const r=pending.slice(-2);respond(r[0],fixture);respond(r[1],{hourly:{time:[base/1000],european_aqi:[10]}});const fresh=policy.state('weather');assert.equal(fresh.current.temperature_2m,3);assert.equal(fresh.until,now+3600000);const before=networkCalls;policy.ensure(key);assert.equal(networkCalls,before);now+=3600000;policy.ensure(key);const fail=pending.slice(-2)[0];fail.message.get_response_headers=()=>({get_one:n=>n==='Retry-After'?'1800':null});respond(fail,{},429);assert.equal(policy.state('weather').current.temperature_2m,3);assert.equal(policy.state('weather').stale,true);assert.equal(policy.blocked.get('weather'),now+1800000);policy.stop();policy.destroy();
+console.log('PASS: existing cache, fresh response reuse, stale full payload retention, Retry-After and resource cleanup.');
+
+const cal=fs.readFileSync(new URL('src/pages/calendar.js', extension),'utf8');
+assert.doesNotMatch(cal,/import .*weather|_weather|CityWeather|_sky|_showingWeather/i);
+for(const name of ['_buildMonth','_buildAgenda','_buildWorld','_tickWorld','_scheduleAlarm','_renderAgenda','_loadCalendars'])assert.match(cal,new RegExp(name+'\\('));
+console.log('PASS: Calendar has no weather references and retains event, alarm, month and clock methods.');
+
+const cache=new SupplementCache(()=>{});cache.ensure("44.43,26.10");const session=cache.session;cache.stop();assert.equal(cache.session,null);assert.equal(session.aborted,true);cache.destroy();
+console.log("PASS: release HTTP session on close, retain exact layout and data tests.");
+
+// Verify gates, including staggered endpoints, cancellation and rolling budget.
+const g=new SupplementCache(()=>{});now+=60000;g.ensure(key);const old=g.pending.size;assert.equal(old,2);assert.equal(g.retryAt(),Infinity);
+const second='52.37,4.89';now+=5000;g.ensure(second);assert.equal(g.pending.size,0);assert.equal(g.retryAt(),now+10000);assert.equal(g.status('weather'),'Waiting for request limit…');
+now+=10000;g.ensure(second);assert.equal(g.pending.size,2);g.ensure(key);assert.equal(g.pending.size,0);assert.equal(g.retryAt(),now+50000); // cancellation at t=5, expires t=65 (50s after t=15)
+
+assert.equal(g.status('weather'),'Waiting for retry cooldown…');now+=50000;g.ensure(key);assert.equal(g.pending.size,2);g.stop();g.destroy();
+const b=new SupplementCache(()=>{});b.select(key);b.requests=Array(240).fill(now-86400000+13000);b.blocked.set('weather',now+20000);assert.equal(b.retryAt(),now+13000);assert.equal(b.status('air'),'Daily request limit reached');const n=networkCalls;b.ensure(key);assert.equal(networkCalls,n);now+=13000;b.ensure(key);assert.equal(networkCalls,n+1);assert.equal(b.retryAt(),now+7000);assert.equal(b.status('weather'),'Provider backoff · retry scheduled');now+=7000;b.ensure(key);assert.equal(networkCalls,n+2);b.destroy();
+const x=new SupplementCache(()=>{});x.select(key);x.failure(`${key}:weather`,'weather',429,1800000,now);assert.equal(x.gate('weather').at,now+1800000);x.failure(`${key}:air`,'air',403,0,now);assert.equal(x.retryAt(),now+1800000);assert.equal(x.gate('air').at,now+86400000);x.destroy();
+assert.equal(page.timers.has('weather-eligibility'),false);
+console.log('PASS: eligibility deadlines, endpoint independence, cancellation, budget and provider backoff; active-page timer replacement and cancellation.');
+
+// Missing location is a message rather than a forecast skeleton or request.
+const noLocation=new WeatherPage();const savedLocation=info.get_location;info.get_location=()=>null;cities=[];
+noLocation._init(null,{get_boolean:()=>true,get_int:()=>100},{height:580});assert.equal(noLocation._skeleton,undefined);
+const beforeMissing=networkCalls;noLocation.active=true;noLocation.onActivate();assert.equal(networkCalls,beforeMissing);assert.equal(noLocation._message.visible,true);assert.equal(noLocation._skeleton,undefined);noLocation.active=false;noLocation.onDeactivate();info.get_location=savedLocation;
+console.log('PASS: skeleton created on demand, separate from real forecast, seven forecast rows, partial air loading, and no-location message.');
+
+const blocked=new widgets.LoadingPulse({mapped:true});const bars=[new Actor(),new Actor()];blocked.sync(bars,true);const running=blocked.timeline;blocked.sync(bars,true);assert.equal(blocked.timeline,running);blocked.stop(false);running.frame(running,400);assert.equal(blocked.timeline,null);assert.equal(running.running,false);
+console.log('PASS: independent component bindings, single pulse, visible bars only, mapped/animation preference, partial data, and stop on close.');
+
+// Manual intent persists through the short retry, but is consumed separately by each endpoint.
+const manual=new SupplementCache(()=>{});now+=60000;manual.ensure(key);const initialCount=networkCalls;now+=1000;manual.ensure(second,now,true);assert.equal(networkCalls,initialCount);assert.equal(manual.retryAt(),now+2000);now+=1999;manual.ensure(second);assert.equal(networkCalls,initialCount);now+=1;manual.ensure(second);assert.equal(networkCalls,initialCount+2);assert.equal(manual.manual.size,0);
+manual.ensure('1,2');assert.equal(manual.retryAt(),now+15000);manual.destroy();
+const back=new SupplementCache(()=>{});now+=60000;back.ensure(key);now+=3000;back.ensure(second,now,true);back.ensure(key,now,true);assert.equal(back.status('weather'),'Waiting for retry cooldown…');assert.equal(back.retryAt(),now+60000);back.destroy();
+const limited=new SupplementCache(()=>{});now+=60000;limited.ensure(key);limited.blocked.set('weather',now+900000);limited.requests=Array(240).fill(now);limited.ensure(second,now,true);assert.equal(limited.gate('weather').reason,'budget');assert.equal(limited.pending.size,0);limited.destroy();
+const cached=new SupplementCache(()=>{});now+=60000;cached.ensure(key);const cr=pending.slice(-2);respond(cr[0],fixture);respond(cr[1],{hourly:{time:[base/1000],european_aqi:[10]}});cached.ensure(second,now,true);cached.ensure(key,now,true);assert.equal(cached.manual.size,0);cached.destroy();
+// Both presentation modes use the same component factories, layout and labels.
+const sharedBars=[];const bar=(...args)=>{const a=widgets.skeletonBar(...args);sharedBars.push(a);return a;};
+const loadedDetails=widgets.weatherDetails({pressure:1021,pressureText:'1021 hPa',dew:'2°C',visText:'10 km',windName:'N'});const bearingDetails=widgets.weatherDetails({windName:'N',bearing:{degrees:30}});const loadingDetails=widgets.weatherDetails({},bar);assert.equal(loadedDetails.children.length,loadingDetails.children.length);assert.equal(loadedDetails.style,loadingDetails.style);for(const i of [1,3,4,5]){assert.equal(loadedDetails.children[i].style,loadingDetails.children[i].style);assert.equal(loadedDetails.children[i].children[0].text,loadingDetails.children[i].children[0].text);}const compassSlot = loadedDetails.children[5].children.at(-1);
+const compass = bearingDetails.children[5].children.at(-1);
+assert.equal(compassSlot.style,compass.style);
+assert.equal(compassSlot.opacity,0);
+assert.equal(compass.opacity,255);
+const placeholder=widgets.forecastRow(null,null,false,false,null,null,bar);assert.equal(placeholder.reactive,false);assert.equal(placeholder.can_focus,false);assert.equal(placeholder.clicked,undefined);assert.equal(placeholder.child.children.length,2);
+for (const [result,firstLine,secondLine] of [
+ [{covered:false},'Outside CAMS coverage','Daily peaks · grains/m³'],
+ [{covered:true,pollenDay:true,airStatus:'Loading…',loading:true},'Loading…','Daily peaks · grains/m³'],
+ [{pollen:[{name:'grass',value:0},{name:'birch',value:0}]},'0 grains/m³ forecast','2 of 6 types available'],
+ [{pollen:[{name:'grass',value:4}]},'Grass 4','1 of 6 types available'],
+ [{pollen:[{name:'grass',value:4},{name:'olive',value:3},{name:'birch',value:2},{name:'alder',value:1}]},'Grass 4 · Olive 3','Birch 2 · 4/6 types'],
+]) {
+ const tile = new Actor();
+ const pulseBar = widgets.renderPollen(tile,result);
+ assert.equal(tile.children.length,3);
+ assert.equal(tile.children[1].text,firstLine);
+ assert.equal(tile.children[2].text ?? tile.children[2].children[0].text,secondLine);
+ assert.equal(Boolean(pulseBar),Boolean(result.loading));
+}
+assert.doesNotMatch(widgetSource,/import .*weatherGraph/);
+console.log('PASS: shared card and row layout, disabled placeholder forecast buttons, explicit graph ownership, manual-only 3s eligibility, automatic 15s spacing, cache hits, budget and cancellation gates.');
+
+// Drive the actual pager methods with controllable transitions. Completed or
+// interrupted animations must bring the pager to the last selected page's size.
+
+for (const large of [false,true]) {
+    for (const animate of [false,true]) {
+        animations = animate;
+        const regularHeight = large ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT;
+        const regularWidth = large ? LARGE_WIDTH : EXPANDED_WIDTH;
+        const overview = new WeatherPage();
+        overview._init(null,{get_boolean:()=>true,get_int:()=>100},{height:PAGE_HEIGHT});
+        const regular = [new Actor({name:'timer'}),new Actor({name:'calendar'})];
+        const pages = [regular[0],overview,regular[1]];
+        const pendingSlides = new Map();
+        for (const actor of pages) {
+            actor.available = true;
+            actor.show = () => {actor.visible=true;};
+            actor.ease = transition => pendingSlides.set(actor,transition);
+            actor.remove_all_transitions = () => {
+                const transition = pendingSlides.get(actor);
+                pendingSlides.delete(actor);
+                transition?.onStopped();
+            };
+            actor.setActive = active => {
+                if (active && actor === overview)
+                    actor._setDashboard(false);
+            };
+        }
+
+        const view = new ExpandedView();
+        const sizeSignals = [];
+        Object.assign(view,{
+            _pages:pages, _index:0, _active:true, _width:EXPANDED_WIDTH,
+            _pagerArea:{height:PAGE_HEIGHT},
+            _headerWidth:()=>0, _endOpenWarm(){}, _syncPage(){}, _followRoom(){},
+            emit(signal) {
+                if (signal === 'width-changed' || signal === 'height-changed')
+                    sizeSignals.push([this.preferredWidth,this.pageHeight]);
+            },
+        });
+        overview.connect('width-changed',()=>{if(view.page===overview)view._syncWidth();});
+        overview.connect('height-changed',()=>{if(view.page===overview)view.syncHeight();});
+        view.large = large;
+        sizeSignals.length = 0;
+
+        const dimensions = () => [view.preferredWidth,view.pageHeight];
+        for (const tab of ['weather','calendar','weather','timer','weather']) {
+            view.showPage(tab);
+            assert.deepEqual(dimensions(),[regularWidth,regularHeight]);
+            assert.equal(view._pagerArea.height,regularHeight);
+        }
+        assert.deepEqual(sizeSignals,[]);
+
+        overview._dashboardToggle.clicked();
+        assert.deepEqual(dimensions(),large ? [860,620] : [720,580]);
+        overview._dashboardToggle.clicked();
+        assert.deepEqual(dimensions(),[regularWidth,regularHeight]);
+
+        overview._dashboardToggle.clicked();
+        view.showPage('calendar');
+        assert.deepEqual(dimensions(),[regularWidth,regularHeight]);
+        view.showPage('weather');
+        assert.equal(overview._dashboardToggle.accessible_name,'Expand dashboard');
+        assert.deepEqual(dimensions(),[regularWidth,regularHeight]);
+        for (const [actor,transition] of pendingSlides) {
+            pendingSlides.delete(actor);
+            transition.onStopped();
+            transition.onComplete?.();
+        }
+        assert.equal(view._pagerArea.height,regularHeight);
+        assert.equal(view._width,regularWidth);
+    }
+}
+animations = true;
+console.log('PASS: Weather Overview shares the regular panel allocation across rapid tab changes, both size presets and both animation settings.');

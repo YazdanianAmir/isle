@@ -1232,7 +1232,7 @@ function primarySelection() {
             resolve(trimmed.length > MAX_SELECTION ? `${trimmed.slice(0, MAX_SELECTION - 1)}…` : trimmed);
         };
         // An app that is slow to hand its selection over is not waited for.
-        const giveUp = after(SELECTION_TIMEOUT_MS, () => finish(''));
+        const giveUp = after(SELECTION_TIMEOUT_MS, () => finish(''), () => finish(''));
         St.Clipboard.get_default().get_text(St.ClipboardType.PRIMARY, (_clipboard, text) => {
             giveUp();
             finish(text);
@@ -1363,16 +1363,19 @@ const pending = new Set();
 let generation = 0;
 
 /** Calls `callback` after `ms`, unless stopped first; returns the stop. */
-function after(ms, callback) {
+function after(ms, callback, onCancel = null) {
     const entry = {};
     const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
         pending.delete(entry);
         callback();
         return GLib.SOURCE_REMOVE;
     });
-    entry.stop = () => {
-        if (pending.delete(entry))
+    entry.stop = (cancelled = false) => {
+        if (pending.delete(entry)) {
             GLib.source_remove(id);
+            if (cancelled)
+                onCancel?.();
+        }
     };
     pending.add(entry);
     return entry.stop;
@@ -1382,7 +1385,7 @@ function after(ms, callback) {
 export function stopPending() {
     generation++;
     for (const entry of [...pending])
-        entry.stop();
+        entry.cancel ? entry.cancel() : entry.stop(true);
 }
 
 // Runs `run` once `app` (just launched; null for none) is the player isled controls; never if it doesn't show up.
@@ -1395,23 +1398,26 @@ function whenPlayerOf(daemon, app, run) {
     };
     if (!app || ready())
         return Promise.resolve(run());
-    return new Promise(resolve => {
+    return new Promise((resolve, reject) => {
         const entry = {};
         const changed = daemon.connect('changed', (_daemon, key) => {
-            if (key === 'nowPlaying' && ready()) {
-                entry.stop();
-                resolve(run());
+            if (key === 'nowPlaying' && ready() && entry.stop()) {
+                try { resolve(run()); } catch (e) { reject(e); }
             }
         });
         const giveUp = after(PLAYER_WAIT_MS, () => {
-            entry.stop();
-            resolve(failed(`${app.get_name()} did not start playing in time`));
+            if (entry.stop())
+                resolve(failed(`${app.get_name()} did not start playing in time`));
         });
         entry.stop = () => {
             if (!pending.delete(entry))
-                return;
+                return false;
             daemon.disconnect(changed);
             giveUp();
+            return true;
+        };
+        entry.cancel = () => {
+            if (entry.stop()) resolve(failed('Isle was disabled'));
         };
         pending.add(entry);
     });
@@ -1490,6 +1496,7 @@ function playMusic(query, uri) {
         openUri(`spotify:search:${encodeURIComponent(query)}`);
         return 'searched Spotify';
     }
+    const started = generation;
     const play = () => Gio.DBus.session.call(SPOTIFY_BUS, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player',
         'OpenUri', new GLib.Variant('(s)', [uri]), null, Gio.DBusCallFlags.NONE, -1, null, (bus, result) => {
             try {
@@ -1497,7 +1504,8 @@ function playMusic(query, uri) {
             } catch (e) {
                 // Spotify then at least shows it.
                 console.warn(`Isle: Spotify would not play ${uri}: ${e.message}`);
-                openUri(uri);
+                if (generation === started)
+                    openUri(uri);
             }
         });
     // Just started, it takes a moment past joining the bus before it plays what it's given.
@@ -1615,15 +1623,16 @@ function openUri(uri) {
 function whenOnBus(name, ms, callback) {
     const entry = {};
     const watch = Gio.bus_watch_name(Gio.BusType.SESSION, name, Gio.BusNameWatcherFlags.NONE, () => {
-        entry.stop();
-        callback();
+        if (entry.stop())
+            callback();
     }, null);
     const giveUp = after(ms, () => entry.stop());
     entry.stop = () => {
         if (!pending.delete(entry))
-            return;
+            return false;
         Gio.bus_unwatch_name(watch);
         giveUp();
+        return true;
     };
     pending.add(entry);
 }
@@ -1789,6 +1798,8 @@ export async function runActions(actions, isle) {
             console.warn(`Isle: voice action ${action.type} failed: ${e.message}`);
             outcome = failed(e.message);
         }
+        if (generation !== started)
+            break;
         results.push({type: action.type, ...outcomeOf(outcome)});
     }
     return results;
@@ -1822,6 +1833,7 @@ function windowsUntil(app, test, ms) {
             giveUp();
             resolve(found);
         };
+        entry.cancel = () => entry.stop(false);
         pending.add(entry);
     });
 }

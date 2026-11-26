@@ -234,6 +234,11 @@
       <summary>World clocks on the Calendar page</summary>
       <description>A globe on the Calendar page shows the time in the cities of GNOME’s World Clocks.</description>
     </key>
+    <key name="weather" type="b">
+      <default>true</default>
+      <summary>Weather on the Calendar page</summary>
+      <description>The sky and temperature now beside the day on the Calendar page, for GNOME Weather’s place (the same as GNOME’s calendar menu). Needs GNOME Weather.</description>
+    </key>
     <key name="hidden-pages" type="as">
       <default>[]</default>
       <summary>Pages left out of the island</summary>
@@ -506,6 +511,38 @@
     <key name="chimes" type="b">
       <default>true</default>
       <summary>Play a sound when a focus session or break ends, and for reminders</summary>
+    </key>
+  
+    <key name="local-large-width" type="i">
+      <default>860</default>
+      <range min="760" max="1000"/>
+    </key>
+    <key name="local-large-height" type="i">
+      <default>300</default>
+      <range min="280" max="400"/>
+    </key>
+    <key name="local-font-factor" type="d">
+      <default>1.03</default>
+      <range min="0.5" max="2.0"/>
+    </key>
+    <key name="local-bms" type="b">
+      <default>true</default>
+    </key>
+    <key name="local-atmosphere" type="b">
+      <default>true</default>
+    </key>
+    <key name="local-intensity" type="i">
+      <default>200</default>
+      <range min="0" max="200"/>
+    </key>
+    <key name="local-graph" type="b">
+      <default>true</default>
+    </key>
+    <key name="local-city" type="b">
+      <default>true</default>
+    </key>
+    <key name="local-weather-animation" type="b">
+      <default>true</default>
     </key>
   </schema>
 </schemalist>

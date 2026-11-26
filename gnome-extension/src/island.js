@@ -230,6 +230,15 @@ export const Island = GObject.registerClass({
         // The glass theme's blurred backdrop, under the shape (see glass.js).
         this._backdrop = new GlassBackdrop();
         this.add_child(this._backdrop);
+
+        // Blur My Shell integration
+        this._bmsActive = false;
+        this._bmsTarget = new St.Widget({
+            reactive: false,
+            visible: false,
+            style_class: 'bms-popup-blur-target bms-redraw-blur-instant',
+        });
+        this.add_child(this._bmsTarget);
         this._shape = new St.Widget({x: -SHAPE_PAD});
         this._fill = new ShapeFill();
         this._shape.add_effect(this._fill);
@@ -263,6 +272,11 @@ export const Island = GObject.registerClass({
         this._viewsLayer.add_child(this._stage);
         this.add_child(this._viewsLayer);
         this._stageEnd = fence(this._stage);
+        this._bmsTarget.connect('notify::style-class', () => {
+            if (this._backdropShape)
+                this._sync();
+        });
+
         this.connect('destroy', () => this._onDestroy());
     }
 
@@ -844,7 +858,7 @@ export const Island = GObject.registerClass({
             body: [left + shift, right + shift, top, height],
             corner: [radius, shoulder, 0, 0],
             pill: [crown, gap],
-            fill: Theme.fill(),
+            fill: this._bmsActive ? [0, 0, 0, 0] : Theme.fill(),
             tint: tinted ? [...this._tint, this._tintStrength] : [0, 0, 0, 0],
             style: {wash: 1, glow: 2}[this._tintStyle] ?? 0,
             edge: edge ? [...edge.color, 1] : [0, 0, 0, 0],
@@ -855,7 +869,7 @@ export const Island = GObject.registerClass({
     /** The theme changed: the shape in its colour, glass blurring what is behind, and everything Cairo paints in
      * the island's colour (the bot's badge ring, a call's corners) drawn again. A rare change: a walk is fine. */
     refreshTheme() {
-        this._backdrop.look = Theme.blur();
+        this._backdrop.look = this._bmsActive ? null : Theme.blur();
         this._sync();
         // Parts with more to change than a drawing (a call's rounded preview) follow in `syncTheme`; disabled
         // buttons take the look's dimming.
@@ -928,7 +942,41 @@ export const Island = GObject.registerClass({
     /** The glass backdrop over the island as it is now drawn (see `_sync`): its body, corners and shoulders (see
      * `_box`), where auto-hide has drawn it (see `_setLift`). */
     _placeBackdrop() {
-        if (!this._monitor || !this._backdropShape || !Theme.blur())
+        if (!this._monitor || !this._backdropShape)
+            return;
+
+        const bmsHeight = this._backdropShape.height;
+        const bmsBox = this._box(bmsHeight);
+        const bmsEligible = this.localBmsEnabled !== false && Boolean(Theme.blur()) &&
+            this._pillGap !== null;
+
+        const bmsY = Math.max(0, bmsBox.gap + this._lift);
+        const bmsWidth = Math.max(0, bmsBox.right - bmsBox.left);
+        const bmsBlurHeight = Math.max(0, bmsHeight + this._lift - bmsY);
+
+        this._bmsTarget.set_position(bmsBox.left, bmsY);
+        this._bmsTarget.set_size(bmsWidth, bmsBlurHeight);
+
+        const bmsRadius = Math.min(
+            bmsBox.radius, bmsWidth / 2, bmsBlurHeight / 2
+        ) / uiScale();
+
+        const bmsCss = `border-radius: ${bmsRadius.toFixed(2)}px;`;
+
+        if (this._bmsTarget.get_style() !== bmsCss)
+            this._bmsTarget.set_style(bmsCss);
+
+        this._bmsTarget.visible = bmsEligible && bmsWidth > 0 && bmsBlurHeight > 0;
+
+        const bmsActive = bmsEligible &&
+            this._bmsTarget.has_style_class_name('bms-popup-blurred');
+
+        if (bmsActive !== this._bmsActive) {
+            this._bmsActive = bmsActive;
+            this._backdrop.look = bmsActive ? null : Theme.blur();
+        }
+
+        if (bmsActive || !Theme.blur())
             return;
         const {height, margin, width, room} = this._backdropShape;
         const {top, radius, crown, gap} = this._box(height);

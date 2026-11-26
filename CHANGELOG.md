@@ -6,6 +6,25 @@ All notable changes to Isle are listed here. The format follows
 
 ## [Unreleased]
 
+### Development
+
+- Give regular tabs more shared vertical space and integrate the Weather Overview tint into the page.
+  Use the extra room for a taller hourly graph and fully visible five-day forecast.
+- Let the Weather Overview plot give up height so every row of the five-day forecast fits.
+- Fill the regular Weather Overview with stacked conditions, a taller hourly graph and five vertical forecast groups.
+- Open Weather at the regular tab size with current conditions, the next ten hours and a
+  five-day forecast. Expand the existing dashboard for the full day and additional metrics.
+- Give the Weather graphs two more pixels of drawing space within the same card and let
+  Weather details use the spare height above Daily peaks.
+- Restore the Pollen, Sun and Moon order with a compact pollen summary and align the lower
+  columns at both edges. Let all four Weather plots use seven more pixels when there is room.
+- Keep all hourly samples for the selected city-local day in Temperature, Wind, Humidity and Rain graphs,
+  including earlier hours when viewing today late in the evening.
+- Add a regression runner that exercises upstream extension tests and the fork’s working-copy Weather,
+  Calendar, BMS, lifecycle, media, shutdown and Devkit coverage.
+- Add a private GNOME Devkit launcher that stages the working tree and compiles its schemas in the
+  temporary build. It uses the installed compatible Isle daemon through the private bus.
+
 ## [1.7.3] - 2026-11-18
 
 Put the tabs in your own order, Pi in the voice assistant, the clock where you want it, lyrics you can pin

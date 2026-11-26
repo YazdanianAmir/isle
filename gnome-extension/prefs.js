@@ -456,6 +456,54 @@ export default class IslePreferences extends ExtensionPreferences {
             settings.set_string('super-v', 'calendar');
         page.add(shortcutsGroup(settings));
         page.add(appUsageGroup(settings, window));
+        // Phase 10b: Calendar weather retired; use the Advanced Weather page switch.
+        // BEGIN ISLE LIVE CUSTOMIZATIONS
+        {
+            const group = new Adw.PreferencesGroup({title: 'Local customizations',
+                description: 'Live settings. Changes apply in this GNOME session immediately. Weather appearance applies to the Advanced Weather tab.'});
+            const localConnections = [];
+            const bindInteger = (key, target) => {
+                const refresh = () => { target.value = settings.get_int(key); };
+                refresh();
+                localConnections.push(settings.connect(`changed::${key}`, refresh));
+                target.connect('notify::value', () => {
+                    const value = Math.round(target.value);
+                    if (value !== settings.get_int(key)) settings.set_int(key, value);
+                });
+            };
+            const toggle = (key, title, subtitle) => {
+                const row = new Adw.SwitchRow({title, subtitle});
+                settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+                group.add(row);
+                return row;
+            };
+            // Native page sizes; no local size controls.
+            toggle('local-bms', 'Blur My Shell integration', 'Use BMS when available; otherwise use Isle’s native blur');
+            const atmosphere = toggle('local-atmosphere', 'Atmospheric weather', 'Condition-dependent weather styling');
+            const intensityRow = new Adw.ActionRow({title: 'Weather background intensity', subtitle: '0 = transparent, 100 = original, 200 = stronger'});
+            const intensity = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 200, 1);
+            intensity.set_draw_value(true);
+            intensity.set_digits(0);
+            intensity.set_size_request(160, -1);
+            intensity.valign = Gtk.Align.CENTER;
+            bindInteger('local-intensity', intensity.get_adjustment());
+            intensityRow.add_suffix(intensity);
+            group.add(intensityRow);
+            const graph = toggle('local-graph', 'Temperature graph', 'Requires atmospheric weather; replaces hourly cards with the temperature graph');
+            toggle('local-weather-animation', 'Animated weather illustrations', 'Keep static icons when off');
+            const sensitivity = () => {
+                intensityRow.sensitive = atmosphere.active;
+                graph.sensitive = atmosphere.active;
+            };
+            atmosphere.connect('notify::active', sensitivity);
+            sensitivity();
+            window.connect('close-request', () => {
+                for (const id of localConnections.splice(0)) settings.disconnect(id);
+                return false;
+            });
+            page.add(group);
+        }
+        // END ISLE LIVE CUSTOMIZATIONS
         page.add(worldClocksGroup(settings, window));
 
         const alerts = new Adw.PreferencesGroup({title: 'Alerts'});
@@ -990,10 +1038,11 @@ const PAGES = [
     ['reminders', 'Reminders', 'object-select-symbolic', 'Your to-do list'],
     ['shelf', 'Shelf', 'edit-paste-symbolic', 'Clipboard history (Super+V), the files tray and sharing with a phone'],
     ['calendar', 'Calendar', 'x-office-calendar-symbolic', 'The month, its events and world clocks'],
+    ['weather', 'Advanced Weather tab', 'weather-few-clouds-symbolic', 'Detailed seven-day weather dashboard'],
 ];
 
 /** The pages a shortcut of their own may open from anywhere, as the controller's SHORTCUT_PAGES, with their names. */
-const SHORTCUT_PAGES = [...PAGES.map(([name, title, iconName]) => [name, title, iconName]),
+const SHORTCUT_PAGES = [...PAGES.filter(([name]) => name !== 'weather').map(([name, title, iconName]) => [name, title, iconName]),
     ['apps', 'Apps', 'view-app-grid-symbolic'], ['devices', 'Devices', 'bluetooth-active-symbolic'],
     ['usage', 'AI Usage', 'power-profile-performance-symbolic']];
 

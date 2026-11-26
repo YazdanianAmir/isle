@@ -20,12 +20,11 @@ import {Bars, PrivacyDots, RecordingDot, Ring, easeTo, fence, icon, iconButton, 
 export const EXPANDED_WIDTH = 600;
 /** The least room between the tabs and the status on the right. */
 const HEADER_GAP = 16;
-export const PAGE_HEIGHT = 150;
+export const PAGE_HEIGHT = 254;
 /** Settings → Appearance → Size: Large makes the open island wider and every page taller, each laying itself out for
- * the room (a larger cover, ring and month, more rows and cards); the type keeps its size. 210 holds the calendar's
- * five or six weeks whole. */
+ * the room (a larger cover, ring and month, more rows and cards); the type keeps its size. */
 export const LARGE_WIDTH = 720;
-export const LARGE_PAGE_HEIGHT = 210;
+export const LARGE_PAGE_HEIGHT = 304;
 /** Room below the page, as at its sides (.isle-page): 20 px all round, cards' 12 px corners concentric with the 32. */
 export const BOTTOM_PADDING = 20;
 
@@ -38,6 +37,7 @@ const TABS = {
     reminders: {icon: 'isle-tasks', label: 'Reminders'},
     shelf: {icon: 'isle-shelf', label: 'Shelf'},
     calendar: {icon: 'isle-calendar', label: 'Calendar'},
+    weather: {icon: 'weather-few-clouds-symbolic', label: 'Weather'},
     apps: {icon: 'isle-apps', label: 'Apps'},
     devices: {icon: 'isle-headphones', label: 'Devices'},
     usage: {icon: 'isle-gauge', label: 'Usage'},
@@ -129,6 +129,10 @@ export const ExpandedView = GObject.registerClass({
             page.connect('width-changed', () => {
                 if (page === this.page)
                     this._syncWidth();
+            });
+            page.connect('height-changed', () => {
+                if (page === this.page)
+                    this.syncHeight();
             });
             page.connect('tint-changed', () => {
                 if (page === this.page)
@@ -259,7 +263,7 @@ export const ExpandedView = GObject.registerClass({
                 y_align: Clutter.ActorAlign.CENTER,
             });
             // Drawn in lines; filled while its page is open (`-fill`, see `_syncTabs`).
-            const entry = {page, tab, icon: tabIcon, name, nameClip, badge, gicons: [icon(iconName), icon(`${iconName}-fill`)]};
+            const entry = {page, tab, icon: tabIcon, name, nameClip, badge, gicons: [icon(iconName), icon(page.name === 'weather' ? iconName : `${iconName}-fill`)]};
             // Its page wherever it is now: the tabs may be put in another order (`order`).
             tab.connect('clicked', () => this.showPage(this._pages.indexOf(page)));
             // Hovering fades its icon only: nothing else of the tabs changes.
@@ -375,8 +379,13 @@ export const ExpandedView = GObject.registerClass({
         if (large === this._large)
             return;
         this._large = large;
-        for (const page of this._pages)
-            page.pageHeight = large ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT;
+        const height = large ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT;
+        for (const page of this._pages) {
+            if (page.name === 'weather')
+                page.setSizePreset(height, large);
+            else
+                page.pageHeight = height;
+        }
         this._syncWidth();
         this.syncHeight();
     }

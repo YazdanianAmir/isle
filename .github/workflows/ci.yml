@@ -122,18 +122,15 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx eslint
-      - name: Tests of the parts that need no GNOME Shell
-        run: node --experimental-default-type=module --test tests/extension/*.test.js
-      - name: Check the settings schema, and the tests that need GLib
+      - name: Install regression test dependencies
         run: |
           sudo rm -f /var/lib/man-db/auto-update
           # A mirror that stops answering fails and is tried again, rather than hanging the job.
           printf 'Acquire::Retries "5";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' |
             sudo tee /etc/apt/apt.conf.d/99retries >/dev/null
-          sudo apt-get update && sudo apt-get install -y libglib2.0-bin gjs
-          glib-compile-schemas --strict --dry-run gnome-extension/schemas
-          gjs -m tests/extension/format.gjs.js
-          gjs -m tests/extension/downloads.gjs.js
+          sudo apt-get update && sudo apt-get install -y dbus libglib2.0-bin gjs
+      - name: Extension and Devkit regression tests
+        run: bash scripts/test-isle-regressions.sh
 
   package:
     name: Release packages

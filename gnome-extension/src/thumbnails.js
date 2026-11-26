@@ -42,6 +42,7 @@ export class Thumbnails {
     /** `{gicon, image, whole, color, contentType}` for `uri` (`image` a preview path or null; `whole` when it is a
      * document's page, kept whole), or null if gone. */
     get(uri) {
+        if (this._cancellable.is_cancelled()) return Promise.resolve(null);
         if (!this._loads.has(uri)) {
             this._loads.set(uri, this._load(uri).catch(e => {
                 if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
@@ -54,6 +55,7 @@ export class Thumbnails {
 
     /** Forgets every file but those in `uris`, deleting their previews. */
     keepOnly(uris) {
+        if (this._cancellable.is_cancelled()) return;
         const kept = uris.join('\n');
         if (kept === this._kept)
             return;
@@ -64,8 +66,8 @@ export class Thumbnails {
         }
         const keep = new Set(uris.flatMap(uri => [this._previewName(uri), this._previewName(uri, true)]));
         forEachChild(this._dir, (child, info) => {
-            if (!keep.has(info.get_name()))
-                child.delete_async(GLib.PRIORITY_LOW, null, null);
+            if (!this._cancellable.is_cancelled() && !keep.has(info.get_name()))
+                child.delete_async(GLib.PRIORITY_LOW, this._cancellable, null);
         }, this._cancellable);
     }
 
@@ -103,6 +105,7 @@ export class Thumbnails {
         const preview = GLib.build_filenamev([this._dir, this._previewName(uri, whole)]);
         let square = await this._cached(preview, modified);
         if (!square) {
+            if (this._cancellable.is_cancelled()) return null;
             try {
                 square = await this._cut(source, whole);
                 await this._save(square, preview);
@@ -131,11 +134,13 @@ export class Thumbnails {
                 callback => file.read_async(GLib.PRIORITY_LOW, this._cancellable, callback),
                 (source, result) => source.read_finish(result));
             // Decoded on a worker thread.
-            const pixbuf = await call(
-                callback => GdkPixbuf.Pixbuf.new_from_stream_async(stream, this._cancellable, callback),
-                (_source, result) => GdkPixbuf.Pixbuf.new_from_stream_finish(result));
-            stream.close_async(GLib.PRIORITY_LOW, null, null);
-            return pixbuf;
+            try {
+                return await call(
+                    callback => GdkPixbuf.Pixbuf.new_from_stream_async(stream, this._cancellable, callback),
+                    (_source, result) => GdkPixbuf.Pixbuf.new_from_stream_finish(result));
+            } finally {
+                stream.close_async(GLib.PRIORITY_LOW, null, null);
+            }
         } catch {
             return null;
         }
@@ -144,17 +149,33 @@ export class Thumbnails {
     /** Writes `pixbuf` to `path` as a PNG, encoded on a worker thread. */
     async _save(pixbuf, path) {
         GLib.mkdir_with_parents(this._dir, 0o700);
-        const stream = await call(
-            callback => Gio.File.new_for_path(path).replace_async(null, false, Gio.FileCreateFlags.NONE,
-                GLib.PRIORITY_LOW, this._cancellable, callback),
-            (source, result) => source.replace_finish(result));
-        await call(
-            callback => pixbuf.save_to_streamv_async(stream, 'png', [], [], this._cancellable, callback),
-            (_source, result) => GdkPixbuf.Pixbuf.save_to_stream_finish(result));
-        // In place once closed.
-        await call(
-            callback => stream.close_async(GLib.PRIORITY_LOW, null, callback),
-            (source, result) => source.close_finish(result));
+        // A failed/cancelled encode must not publish a partial PNG or replace a valid preview.
+        const temp = `${path}.${GLib.uuid_string_random()}.tmp`;
+        const file = Gio.File.new_for_path(temp);
+        try {
+            const stream = await call(
+                callback => file.replace_async(null, false, Gio.FileCreateFlags.PRIVATE,
+                    GLib.PRIORITY_LOW, this._cancellable, callback),
+                (source, result) => source.replace_finish(result));
+            try {
+                const saved = await call(
+                    callback => pixbuf.save_to_streamv_async(stream, 'png', [], [], this._cancellable, callback),
+                    (_source, result) => GdkPixbuf.Pixbuf.save_to_stream_finish(result));
+                if (!saved) throw new Error('Thumbnail encode failed');
+            } finally {
+                // Always close, with no cancelled token. Publish only after a successful close.
+                const closed = await call(
+                    callback => stream.close_async(GLib.PRIORITY_LOW, null, callback),
+                    (source, result) => source.close_finish(result));
+                if (!closed) throw new Error('Thumbnail stream close failed');
+            }
+            if (this._cancellable.is_cancelled())
+                throw new Error('Thumbnail save cancelled');
+            if (!file.move(Gio.File.new_for_path(path), Gio.FileCopyFlags.OVERWRITE, this._cancellable, null))
+                throw new Error('Thumbnail publish failed');
+        } finally {
+            GLib.unlink(temp);
+        }
     }
 
     /** A thumbnail of the file at `uri` made by the desktop's thumbnailers (a PDF's first page, a video's frame),
@@ -167,6 +188,7 @@ export class Thumbnails {
     }
 
     async _makeThumbnail(uri, mime, modified) {
+        if (this._cancellable.is_cancelled()) return null;
         this._factory ??= GnomeDesktop.DesktopThumbnailFactory.new(GnomeDesktop.DesktopThumbnailSize.LARGE);
         const factory = this._factory;
         if (!mime || !factory.can_thumbnail(uri, mime, modified) || factory.has_valid_failed_thumbnail(uri, modified))
@@ -202,10 +224,14 @@ export class Thumbnails {
             callback => Gio.File.new_for_path(path).read_async(GLib.PRIORITY_LOW, this._cancellable, callback),
             (source, result) => source.read_finish(result));
         // Decoded and scaled on a worker thread.
-        const pixbuf = await call(
-            callback => GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, scaledWidth, scaledHeight, false, this._cancellable, callback),
-            (_source, result) => GdkPixbuf.Pixbuf.new_from_stream_finish(result));
-        stream.close_async(GLib.PRIORITY_LOW, null, null);
+        let pixbuf;
+        try {
+            pixbuf = await call(
+                callback => GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, scaledWidth, scaledHeight, false, this._cancellable, callback),
+                (_source, result) => GdkPixbuf.Pixbuf.new_from_stream_finish(result));
+        } finally {
+            stream.close_async(GLib.PRIORITY_LOW, null, null);
+        }
         if (whole) {
             const square = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, true, 8, PIXELS, PIXELS);
             square.fill(0);

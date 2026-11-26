@@ -22,9 +22,18 @@ export class NotificationCenter extends Signals.EventEmitter {
         super();
         this._tray = Main.messageTray;
         this._sources = new Map();
+        this._destroyed = false;
+        this._trayDestroyed = this._tray.connect('destroy', () => {
+            // The tray is going away with Shell; no banner restoration on a dying actor.
+            if (this._blocking)
+                delete this._tray.bannerBlocked;
+            this._blocking = false;
+            this._tray = null;
+            this._added = null;
+        });
 
         this._settings = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
-        this._settingsChanged = this._settings.connect('changed::show-banners', () => this.emit('dnd-changed'));
+        this._settingsChanged = this._settings.connect('changed::show-banners', () => this._tray && !this._destroyed && this.emit('dnd-changed'));
 
         this._isleSettings = isleSettings;
         /** Whether Isle's own event alert stands in for the calendar reminder with this id, as (id) => boolean. */
@@ -32,6 +41,8 @@ export class NotificationCenter extends Signals.EventEmitter {
         this._bannersChanged = isleSettings.connect('changed::gnome-banners', () => this._syncBanners());
         this._syncBanners();
         this._eventAlertsChanged = isleSettings.connect('changed::event-alerts', () => {
+            if (!this._tray || this._destroyed)
+                return;
             for (const source of this._sources.keys())
                 this._dropReminders(source);
         });
@@ -93,6 +104,8 @@ export class NotificationCenter extends Signals.EventEmitter {
 
     /** Blocks or unblocks GNOME's banners to match the setting. */
     _syncBanners() {
+        if (this._destroyed || !this._tray)
+            return;
         if (this._gnomeBanners && this._blocking)
             this._unblockBanners();
         else if (!this._gnomeBanners && !this._blocking)
@@ -130,21 +143,26 @@ export class NotificationCenter extends Signals.EventEmitter {
 
     /** Follows a source's notifications coming, going and asking for banners. */
     _watch(source) {
-        if (this._sources.has(source))
+        if (!this._tray || this._destroyed || this._sources.has(source))
             return;
         const ids = [
             source.connect('notification-added', (_source, notification) => {
+                if (!this._tray || this._destroyed)
+                    return;
                 if (this._standsInFor(source, notification)) {
                     // Once GNOME queued its banner, which this takes back too.
-                    Promise.resolve().then(() => notification.destroy(MessageTray.NotificationDestroyedReason.EXPIRED));
+                    Promise.resolve().then(() => {
+                        if (this._tray && !this._destroyed && this._sources.has(source) && source.notifications.includes(notification))
+                            notification.destroy(MessageTray.NotificationDestroyedReason.EXPIRED);
+                    });
                     return;
                 }
                 this._added = notification;
                 this.emit('changed');
             }),
-            source.connect('notification-removed', () => this.emit('changed')),
+            source.connect('notification-removed', () => this._tray && !this._destroyed && this.emit('changed')),
             source.connect('notification-request-banner', (_source, notification) => {
-                if (!this._standsInFor(source, notification))
+                if (this._tray && !this._destroyed && !this._standsInFor(source, notification))
                     this._onBannerRequest(notification);
             }),
         ];
@@ -179,7 +197,8 @@ export class NotificationCenter extends Signals.EventEmitter {
             return;
         ids.forEach(id => source.disconnect(id));
         this._sources.delete(source);
-        this.emit('changed');
+        if (this._tray && !this._destroyed)
+            this.emit('changed');
     }
 
     /** A banner asked for one already listed means it was updated in place: `updated` once complete. */
@@ -197,8 +216,10 @@ export class NotificationCenter extends Signals.EventEmitter {
 
     /** Whether it is still in the list, not dismissed meanwhile. */
     _listed(notification) {
-        const source = notification.source;
-        return this._sources.has(source) && source.notifications.includes(notification);
+        if (this._destroyed || !this._tray)
+            return false;
+        // Do not read a notification's properties after its source removed it.
+        return [...this._sources.keys()].some(source => source.notifications.includes(notification));
     }
 
     /** The same rules GNOME applies before showing a banner. */
@@ -226,16 +247,24 @@ export class NotificationCenter extends Signals.EventEmitter {
     /** Disconnects everything and gives GNOME its banners back. */
     destroy() {
         // Tell no one about changes made while tearing down.
+        if (this._destroyed)
+            return;
+        this._destroyed = true;
         this.disconnectAll();
-        this._tray.disconnect(this._sourceAdded);
-        this._tray.disconnect(this._sourceRemoved);
+        if (this._tray) {
+            this._tray.disconnect(this._trayDestroyed);
+            this._tray.disconnect(this._sourceAdded);
+            this._tray.disconnect(this._sourceRemoved);
+        }
         for (const source of [...this._sources.keys()])
             this._unwatch(source);
         this._settings.disconnect(this._settingsChanged);
         this._isleSettings.disconnect(this._bannersChanged);
         this._isleSettings.disconnect(this._eventAlertsChanged);
-        if (this._blocking)
+        if (this._blocking && this._tray)
             this._unblockBanners();
+        this._tray = null;
+        this._added = null;
     }
 }
 

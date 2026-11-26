@@ -41,6 +41,7 @@ import {isShelfCopy, saveToDownloads, showInFiles} from './downloads.js';
 import {AppsPage} from './pages/apps.js';
 import {CallPage} from './pages/call.js';
 import {CalendarPage} from './pages/calendar.js';
+import {WeatherPage} from './pages/weather.js';
 import {DevicesPage} from './pages/devices.js';
 import {MediaPage} from './pages/media.js';
 import {NotificationsPage} from './pages/notifications.js';
@@ -261,7 +262,21 @@ export class Controller {
             () => this._buildIsland(),
             () => this._connectAll(),
         ];
+        // GNOME may iterate its main context during shutdown, after its UI is gone.
+        // Install lifetime guards before the first deferred build step, not after Island exists.
+        this._shellWatches = new Map();
+        for (const actor of [global.stage, Main.messageTray, Main.screenshotUI]) {
+            this._shellWatches.set(actor, actor.connect('destroy', () => {
+                this._shellWatches.delete(actor);
+                this._quiesceShell();
+            }));
+        }
+        this._shutdownId = global.connect('shutdown', () => this._quiesceShell());
         this._building = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            if (this._destroying) {
+                this._building = 0;
+                return GLib.SOURCE_REMOVE;
+            }
             try {
                 this._buildSteps.shift()();
             } catch (e) {
@@ -324,9 +339,8 @@ export class Controller {
         // GNOME Shell shutting down takes the island with the stage, Isle still on, and GNOME 51 runs on a
         // moment after: nothing of Isle's may run on it then.
         this._island.connect('destroy', () => {
-            for (const name of [...this._timeouts.keys()])
-                this._cancel(name);
-            this._destroying = true;
+            if (!this._disposed && !this._failed)
+                this._quiesceShell();
             // The display outlives it, its windows still going (Xwayland's as it ends, others as they are freed,
             // when no JS may run): not followed. What else it watched may be gone already: see `_syncScanout`.
             if (this._focusChanged)
@@ -433,6 +447,7 @@ export class Controller {
             () => new TasksPage(this._daemon, size),
             () => new ShelfPage(this._daemon, this._clipboard, this._settings, size),
             () => new CalendarPage(this._daemon, this._settings, size),
+            () => new WeatherPage(this._daemon, this._settings, size),
             () => new AppsPage(this._daemon, this._appUsage, size),
             () => new DevicesPage(this._daemon, size),
             () => new UsagePage(this._daemon, size),
@@ -591,6 +606,7 @@ export class Controller {
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncEventAlerts()));
         for (const key of ['hidden-pages', 'world-clocks', 'app-usage', 'devices-page', 'open-size'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncPages()));
+        this._settingsChanged.push(this._settings.connect('changed::local-bms', () => this._syncTheme()));
         this._settingsChanged.push(this._settings.connect('changed::app-usage-clear', () => this._syncAppUsage()));
         this._settingsChanged.push(this._settings.connect('changed::page-order', () => {
             this._expanded.order = this._tabOrder();
@@ -1203,6 +1219,7 @@ export class Controller {
         this._syncLyrics();
         this._syncAppUsage();
         this._expanded.pageNamed('calendar').worldClocks = this._settings.get_boolean('world-clocks');
+        // Phase 10b: Calendar has no weather state.
         // Settings → Appearance → Size: the open island and every page larger, each laid out for it.
         this._expanded.large = this._settings.get_string('open-size') === 'large';
     }
@@ -1224,6 +1241,7 @@ export class Controller {
 
     /** The theme on `island` (the island, or a copy of it on another display): its style, shape and parts. */
     _styleIsland(island) {
+        island.localBmsEnabled = this._settings.get_boolean('local-bms');
         const see = Theme.translucent();
         // The controls follow the tint in three steps (CSS can't blend): clear, middle, and dark like GNOME's menus.
         const tint = see ? this._settings.get_int('glass-tint') : 0;
@@ -2650,7 +2668,7 @@ export class Controller {
         try {
             const json = await voiceContext(this._settings, this._notifications,
                 {apps: this._installedApps.names, selectedIn: this._selectedIn});
-            this._daemon.call('assistant', 'Warm', json);
+            if (!this._destroying) this._daemon.call('assistant', 'Warm', json);
         } catch (e) {
             console.warn(`Isle: could not get the AI ready: ${e.message}`);
         }
@@ -2689,10 +2707,11 @@ export class Controller {
             json = await voiceContext(this._settings, this._notifications,
                 {apps: this._installedApps.names, selectedIn: this._selectedIn});
         } catch (e) {
+            if (this._destroying) return;
             console.warn(`Isle: could not gather the request's context: ${e.message}`);
             json = JSON.stringify({...aiSettings(this._settings), actions: actionTypes(this._settings)});
         }
-        if (this._voiceOpen && request === this._listenRequest)
+        if (!this._destroying && this._voiceOpen && request === this._listenRequest)
             this._sendRequest(request, 'Ask', text, json);
     }
 
@@ -2701,7 +2720,7 @@ export class Controller {
     async _sendRequest(request, method, ...args) {
         this._sentRequest = request;
         const {result, error} = await this._daemon.attempt('assistant', method, ...args);
-        if (result || request !== this._listenRequest)
+        if (this._destroying || result || request !== this._listenRequest)
             return;
         // Closed meanwhile: nothing carries on in the background.
         if (!this._voiceOpen) {
@@ -2807,6 +2826,7 @@ export class Controller {
             json = await context;
         } catch (e) {
             // Never left listening for nothing: ask without the extras.
+            if (this._destroying) return;
             console.warn(`Isle: could not gather the request's context: ${e.message}`);
             json = JSON.stringify({
                 ...aiSettings(this._settings),
@@ -2816,7 +2836,7 @@ export class Controller {
             });
         }
         // Closed, or asked to listen again, meanwhile.
-        if (this._voiceOpen && request === this._listenRequest) {
+        if (!this._destroying && this._voiceOpen && request === this._listenRequest) {
             this._listenSent = true;
             this._sendRequest(request, 'Listen', json);
         }
@@ -2854,8 +2874,9 @@ export class Controller {
         if (ours && state.phase === 'acting' && state.step !== this._voiceStep) {
             this._voiceStep = state.step;
             const step = state.step;
-            runActions(state.actions, this._voiceActions()).then(results =>
-                this._daemon.call('assistant', 'Results', step, JSON.stringify(results)));
+            runActions(state.actions, this._voiceActions()).then(results => {
+                if (!this._destroying) this._daemon.call('assistant', 'Results', step, JSON.stringify(results));
+            });
         }
         this._syncAssistantBusy();
         if (!this._voiceOpen) {
@@ -3228,7 +3249,8 @@ export class Controller {
         this._cancel(name);
         this._timeouts.set(name, GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
             this._timeouts.delete(name);
-            callback();
+            if (!this._destroying)
+                callback();
             return GLib.SOURCE_REMOVE;
         }));
     }
@@ -3242,15 +3264,49 @@ export class Controller {
         }
     }
 
+    /** Terminal Shell shutdown is not ordinary extension disable: Shell owns the dying actors. */
+    _quiesceShell() {
+        if (this._shellStopping)
+            return;
+        this._shellStopping = true;
+        this._destroying = true;
+        this._stopBuilding();
+        for (const name of [...this._timeouts.keys()])
+            this._cancel(name);
+        this._saving?.cancel();
+        // Prevent new daemon-driven work during Shell's final main-loop iterations.
+        this._daemon.hold();
+        stopPending();
+    }
+
+    _stopBuilding() {
+        if (this._building)
+            GLib.source_remove(this._building);
+        this._building = 0;
+        this._buildSteps.length = 0;
+    }
+
+    _unwatchShellLifetime() {
+        for (const [actor, id] of this._shellWatches)
+            actor.disconnect(id);
+        this._shellWatches.clear();
+        if (this._shutdownId)
+            global.disconnect(this._shutdownId);
+        this._shutdownId = 0;
+    }
+
     /** Turns Isle off: agents' asks go back to their terminals, then all it built is torn down. */
     destroy() {
-        // Failed to start: what it built went then.
-        if (this._failed)
+        // Never repeat normal destruction or touch Shell-owned actors after terminal shutdown.
+        if (this._disposed)
+            return;
+        this._disposed = true;
+        this._unwatchShellLifetime();
+        if (this._shellStopping || this._failed)
             return;
         // Turned off while still being built (locked at once): only what was built goes.
         if (this._building) {
-            GLib.source_remove(this._building);
-            this._building = 0;
+            this._stopBuilding();
             this._destroyPartial();
             return;
         }
@@ -3347,6 +3403,8 @@ export class Controller {
     /** Frees what the steps of building (see the constructor) made before it was turned off: nothing
      * outside knows of it yet, but for what it built. */
     _destroyPartial() {
+        this._unwatchShellLifetime();
+        this._stopBuilding();
         this._destroying = true;
         for (const name of [...this._timeouts.keys()])
             this._cancel(name);

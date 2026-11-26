@@ -86,7 +86,7 @@ export class SpringDriver {
 
     /** Starts stepping on the next frame, if not running already. */
     start() {
-        if (this._timeline.is_playing())
+        if (!this._timeline || this._timeline.is_playing())
             return;
         this._lastFrame = GLib.get_monotonic_time();
         this._timeline.start();
@@ -94,6 +94,9 @@ export class SpringDriver {
 
     /** Steps every spring by the real time since the last frame; stops once all rest. */
     _tick() {
+        const timeline = this._timeline;
+        if (!timeline)
+            return;
         const now = GLib.get_monotonic_time();
         const dt = (now - this._lastFrame) / 1e6;
         this._lastFrame = now;
@@ -102,14 +105,18 @@ export class SpringDriver {
         for (const spring of this._springs)
             settled = spring.step(dt) && settled;
         this._onFrame();
-        if (settled)
-            this._timeline.stop();
+        if (settled && this._timeline === timeline)
+            timeline.stop();
     }
 
     /** Stops and frees the frame clock. */
     destroy() {
-        this._timeline.stop();
-        this._timeline.run_dispose();
+        const timeline = this._timeline;
+        if (!timeline)
+            return;
         this._timeline = null;
+        timeline.stop();
+        timeline.run_dispose();
+        this._onFrame = null;
     }
 }

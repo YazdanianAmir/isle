@@ -46,10 +46,7 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 npm ci && npx eslint                                  # the extension (eslint.config.mjs)
-node --experimental-default-type=module --test tests/extension/*.test.js   # its parts that need no GNOME Shell
-gjs -m tests/extension/format.gjs.js                  # and those that need GLib
-gjs -m tests/extension/downloads.gjs.js
-glib-compile-schemas --strict --dry-run gnome-extension/schemas
+bash scripts/test-isle-regressions.sh                   # upstream and fork extension/Devkit checks
 shellcheck get.sh install.sh uninstall.sh scripts/*.sh scripts/isle-charge-limit scripts/ci/*.sh packaging/aur/update.sh
 cargo deny check                                      # advisories and licences (deny.toml)
 ```
@@ -66,25 +63,19 @@ docker run --rm -v "$PWD:/src:ro" ubuntu:24.04 /src/scripts/ci/smoke-test.sh /sr
 
 ## Trying the extension without logging out
 
-GNOME Shell can run nested inside your session:
+Start the fork’s private GNOME Shell Devkit from the project root:
 
 ```sh
-dbus-run-session -- gnome-shell --nested --wayland     # GNOME 46 to 48
-dbus-run-session -- gnome-shell --devkit --wayland     # GNOME 49 and newer
+python3 scripts/devkit.py
 ```
 
-Isle supports GNOME Shell 46 to 51. Where they differ (see the porting
-guides on [gjs.guide](https://gjs.guide/extensions/upgrading/)), the
-difference goes in `src/compat.js` so the rest of the code reads the same on
-all of them; check a change on the oldest and the newest.
+Devkit stages the current extension for each launch and retains the session log.
+See [Devkit](docs/DEVKIT.md) for dependencies and diagnostic modes and
+[testing](docs/TESTING.md) for desktop checks.
 
-GNOME Shell caches extension code, so restart the nested shell after each
-change. Logs:
-
-```sh
-journalctl --user -u isled -f                        # the daemon
-journalctl -f /usr/bin/gnome-shell | grep -i isle    # the extension
-```
+The extension supports GNOME Shell 46 to 51. Keep Shell-version differences in
+`gnome-extension/src/compat.js` and check a change on the oldest and newest
+supported versions where available.
 
 ## Code style
 

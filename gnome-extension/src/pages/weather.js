@@ -1,0 +1,1005 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Weather overview and dashboard. GNOME supplies locations and units only.
+import Cairo from 'cairo';
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
+import GWeather from 'gi://GWeather?version=4.0';
+import GObject from 'gi://GObject';
+import Pango from 'gi://Pango';
+import St from 'gi://St';
+import Soup from 'gi://Soup?version=3.0';
+import * as Theme from '../theme.js';
+import {VERTICAL, px, onUiScale} from '../compat.js';
+import * as WorldClocks from '../worldClocks.js';
+import * as Format from '../format.js';
+import {cityBounds} from '../cityWeather.js';
+import {label} from '../widgets.js';
+import {Page} from './page.js';
+import * as Weather from '../weather.js';
+import {WeatherGraph, ForecastMarkerLayout, forecastMarker, emptyForecastMarkers} from '../weatherGraph.js';
+import {dayEvents, lunarPhase, solarProfile} from '../weatherAstronomy.js';
+import * as Local from '../localSettings.js';
+import {tint, weatherDetail, forecastPanelStyle, detailLabel, detailTile, detailPair, detailColumnGap, loadingDashboard, forecastRow, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse} from '../weatherWidgets.js';
+
+const civil = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const plusDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const sameCity = (a, b) => a === b || (!!a && !!b && a.location.equal(b.location));
+const RANGE = 7; // Today plus six city-local calendar days; no pagination.
+const cleanDate = text => text.replace(/\s+/g, ' ').trim();
+function localCityName(client) {
+    try {
+        const location=client?.info?.get_location?.();
+        return location?.get_city_name?.()?.trim() || location?.get_name?.()?.trim() || 'Local weather';
+    } catch (_) {return 'Local weather';}
+}
+// Unit conversion is presentation-only; the cache always holds SI weather data.
+function temperatureUnit() {
+    try {return GWeather.TemperatureUnit.to_real(GWeather.TemperatureUnit.DEFAULT);} catch (_) {return GWeather.TemperatureUnit.CENTIGRADE;}
+}
+function displayTemp(c,unit=temperatureUnit()) {
+    return unit===GWeather.TemperatureUnit.FAHRENHEIT?c*9/5+32:unit===GWeather.TemperatureUnit.KELVIN?c+273.15:c;
+}
+function localSource(client) {
+    try {
+        const location=client?.info?.get_location?.();
+        if(!coordinateKey(location))return null;
+        return {location,name:localCityName(client),timezone:location.get_timezone()??GLib.TimeZone.new_local()};
+    }catch(_){return null;}
+}
+function dayBounds(date,city){return cityBounds(date,city.timezone);}
+function localDate(city,now=Date.now()){
+    const d=GLib.DateTime.new_from_unix_utc(Math.floor(now/1000)).to_timezone(city.timezone);
+    return new Date(d.get_year(),d.get_month()-1,d.get_day_of_month());
+}
+function civilKey(date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;}
+// WMO codes mapped onto the existing native symbols and animated Sky actor.
+function condition(code,daytime=true){
+    let icon='weather-severe-alert',summary='Conditions unavailable';
+    if(code===0){icon=daytime?'weather-clear':'weather-clear-night';summary='Clear sky';}
+    else if(code===1||code===2){icon=daytime?'weather-few-clouds':'weather-few-clouds-night';summary=code===1?'Mainly clear':'Partly cloudy';}
+    else if(code===3){icon='weather-overcast';summary='Overcast';}
+    else if([45,48].includes(code)){icon='weather-fog';summary=code===48?'Rime fog':'Fog';}
+    else if([51,53,55,56,57].includes(code)){icon='weather-showers-scattered';summary=code>=56?'Freezing drizzle':'Drizzle';}
+    else if([61,63,65,66,67,80,81,82].includes(code)){icon='weather-showers';summary=code===66||code===67?'Freezing rain':code>=80?'Rain showers':'Rain';}
+    else if([71,73,75,77,85,86].includes(code)){icon='weather-snow';summary=code>=85?'Snow showers':'Snow';}
+    else if([95,96,99].includes(code)){icon='weather-storm';summary=code===95?'Thunderstorm':'Thunderstorm with hail';}
+    return {icon:icon+'-symbolic',summary};
+}
+function modelSample(state,date,city,now=Date.now()){
+    const bounds=dayBounds(date,city),today=now>=bounds[0]&&now<bounds[1];
+    const current=state?.current;
+    const rows=daySupplement(state?.rows,bounds).filter(r=>Number.isFinite(r.temperature_2m));
+    if(today&&current&&Number.isFinite(current.temperature_2m)&&current.time>=bounds[0]&&current.time<bounds[1]&&Math.abs(current.time-now)<=2*3600000)return current;
+    const target=today?now:bounds[2];
+    return rows.reduce((a,b)=>!a||Math.abs(b.time-target)<Math.abs(a.time-target)?b:a,null);
+}
+function tempText(c,unit=temperatureUnit()){
+    if(!Number.isFinite(c))return null;
+    const suffix=unit===GWeather.TemperatureUnit.FAHRENHEIT?'°F':unit===GWeather.TemperatureUnit.KELVIN?' K':'°C';
+    return `${Number(displayTemp(c,unit).toFixed(1))}${suffix}`;
+}
+
+function rangeGeometry(day,low,high) {
+    if (![day.low,day.high,low,high].every(Number.isFinite)||high<low||day.high<day.low) return null;
+    const span=Math.max(1,high-low);
+    return {start:Math.max(0,Math.min(1,(day.low-low)/span)),end:Math.max(0,Math.min(1,(day.high-low)/span))};
+}
+function forecastHour(row, city, unit) {
+    const value = displayTemp(row.temperature_2m, unit);
+    const time = GLib.DateTime.new_from_unix_utc(Math.floor(row.time / 1000)).to_timezone(city.timezone);
+    return {time:row.time, icon:condition(row.weather_code,row.is_day!==0).icon,
+        temp:Math.round(value), value, labelTime:Format.timeOfDay(time)};
+}
+
+function rollingHours(rows, city, now, unit) {
+    const end = now + 10 * 3600000;
+    return (rows ?? []).filter(row => row.time >= now && row.time < end &&
+        Number.isFinite(row.temperature_2m)).map(row => forecastHour(row,city,unit));
+}
+
+export function forecastDays(state,city,now=new Date(),unit=temperatureUnit(),overview=false) {
+    if(!state?.rows||!city)return [];
+    const today=localDate(city,+now),days=[];
+    for(let i=0;i<(overview ? 5 : RANGE);i++){
+        const date=plusDays(today,i),bounds=dayBounds(date,city);
+        const rows=daySupplement(state.rows,bounds).filter(r=>Number.isFinite(r.temperature_2m));
+        const main=modelSample(state,date,city,+now);
+        if(!main)continue;
+        const daily=state.daily?.[civilKey(date)];
+        const temps=[main,...rows].map(r=>displayTemp(r.temperature_2m,unit));
+        const high=Number.isFinite(daily?.temperature_2m_max)?displayTemp(daily.temperature_2m_max,unit):Math.max(...temps);
+        const low=Number.isFinite(daily?.temperature_2m_min)?displayTemp(daily.temperature_2m_min,unit):Math.min(...temps);
+        const weather=condition(main.weather_code,main.is_day!==0);
+        const details=[
+            Number.isFinite(main.apparent_temperature)?`Feels ${Math.round(displayTemp(main.apparent_temperature,unit))}°`:'Feels —',
+            Number.isFinite(main.wind_speed_10m)?`Wind ${Number(main.wind_speed_10m.toFixed(1))} km/h`:'Wind —',
+            Number.isFinite(main.relative_humidity_2m)?`Humidity ${Math.round(main.relative_humidity_2m)}%`:'Humidity —',
+        ];
+        // A selected day is a full city-local calendar day, including earlier
+        // hours when viewing today late in the evening.
+        const hours=overview ? [] : rows.map(row => forecastHour(row,city,unit));
+        // Daily icon represents the daily weather code, not the current night.
+        days.push({date,today:i===0,icon:condition(daily?.weather_code??main.weather_code,true).icon,
+            day:{...weather,temp:Math.round(displayTemp(main.temperature_2m,unit)),high:Math.round(Math.max(high,low)),low:Math.round(Math.min(high,low)),details,hours}});
+    }
+    return days;
+}
+
+
+function windBearing(sample) {
+    const degrees=sample?.wind_direction_10m;
+    const compass=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+    return Number.isFinite(degrees)?{degrees:degrees%360,name:compass[Math.round(degrees/22.5)%16]}:null;
+}
+const durationText=ms=>{const minutes=Math.round(ms/60000);return `${Math.floor(minutes/60)}h ${minutes%60}m`;};
+
+// All advanced forecasts use one provider with two cached endpoints.
+// At most two in-flight requests for the visible location; only active-page timers.
+const SUPPLEMENT_TTL = 60*60000, RETRY_TTL = 5*60000;
+const MAX_STALE = 6*60*60000, REQUEST_GAP = 15000, MANUAL_REQUEST_GAP = 3000, DAILY_REQUEST_CAP = 240;
+function responseHeader(message,name) {try{return message.get_response_headers()?.get_one(name)??'';}catch(_){return '';}}
+function retryDelay(message,now) {
+    const header=responseHeader(message,'Retry-After').trim();
+    if(!header)return 0;
+    const ms=/^\d+$/.test(header)?Number(header)*1000:Date.parse(header)-now;
+    return Number.isFinite(ms)?Math.max(0,ms):0;
+}
+function freshness(message,now) {
+    const control=responseHeader(message,'Cache-Control');
+    const match=control.match(/(?:^|,)\s*max-age=(\d+)/i);
+    const expires=Date.parse(responseHeader(message,'Expires'))-now;
+    return Math.max(SUPPLEMENT_TTL,match?Number(match[1])*1000:0,Number.isFinite(expires)?expires:0);
+}
+const POLLEN_FIELDS=['alder_pollen','birch_pollen','grass_pollen','mugwort_pollen','olive_pollen','ragweed_pollen'];
+const CURRENT_FIELDS=['temperature_2m','apparent_temperature','relative_humidity_2m','weather_code','is_day','wind_speed_10m','wind_direction_10m','pressure_msl'];
+const SUPPLEMENT_FIELDS = {weather:[...CURRENT_FIELDS,'dew_point_2m','visibility','wind_gusts_10m','precipitation_probability','precipitation','uv_index'], air:['european_aqi']};
+const DAILY_FIELDS=['temperature_2m_max','temperature_2m_min','weather_code','sunrise','sunset'];
+function pollenCoverage(key){if(!key)return false;const [lat,lon]=key.split(',').map(Number);return lat>=30&&lat<=72&&lon>=-25&&lon<=45;}
+function supplementFields(key,kind){return kind==='air'&&pollenCoverage(key)?[...SUPPLEMENT_FIELDS.air,...POLLEN_FIELDS]:SUPPLEMENT_FIELDS[kind];}
+function pollenPeaks(rows){return POLLEN_FIELDS.map(field=>({name:field.split('_')[0],value:maxMetric(rows,field)})).filter(p=>p.value!==null).sort((a,b)=>b.value-a.value);}
+function coordinateKey(location) {
+    try {if(!location?.has_coords())return null;const [lat,lon]=location.get_coords();
+        return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?`${lat.toFixed(2)},${lon.toFixed(2)}`:null;
+    }catch(_){return null;}
+}
+function numericMetric(field,n){
+    if(typeof n!=='number'||!Number.isFinite(n))return null;
+    if(['temperature_2m','apparent_temperature','dew_point_2m','temperature_2m_min','temperature_2m_max'].includes(field))return n>=-100&&n<=80?n:null;
+    if(field==='pressure_msl')return n>=800&&n<=1100?n:null;
+    if(field==='visibility')return n>=0&&n<=1000000?n:null;
+    if(field==='weather_code')return Number.isInteger(n)&&n>=0&&n<=99?n:null;
+    if(field==='is_day')return n===0||n===1?n:null;
+    if(field==='wind_direction_10m')return n>=0&&n<=360?n:null;
+    const ceiling=field.includes('probability')||field==='relative_humidity_2m'?100:field==='uv_index'?30:field.endsWith('_pollen')?Infinity:1000;
+    return n>=0&&n<=ceiling?n:null;
+}
+function epoch(n){return typeof n==='number'&&Number.isFinite(n)&&n>0&&n<4e9?n*1000:null;}
+function parseSupplement(json,fields) {
+    const hourly=json?.hourly,times=hourly?.time;
+    if(!Array.isArray(times)||times.length>240||!times.length)throw Error('Invalid hourly response');
+    const indexed=new Map();
+    for(let i=0;i<times.length;i++){
+        const time=epoch(times[i]);if(time===null)continue;
+        const row={time};for(const field of fields)row[field]=numericMetric(field,hourly[field]?.[i]);
+        indexed.set(time,row);
+    }
+    if(!indexed.size)throw Error('No valid forecast timestamps');
+    return [...indexed.values()].sort((a,b)=>a.time-b.time);
+}
+function parseWeather(json){
+    const rows=parseSupplement(json,SUPPLEMENT_FIELDS.weather);
+    if(!rows.some(r=>Number.isFinite(r.temperature_2m)))throw Error('No valid temperature forecast');
+    let current=null;
+    if(epoch(json?.current?.time)!==null){
+        current={time:epoch(json.current.time)};
+        for(const f of CURRENT_FIELDS)current[f]=numericMetric(f,json.current[f]);
+        // Current API does not offer dew point or visibility; use the nearest hourly forecast.
+        const nearest=rows.reduce((a,b)=>!a||Math.abs(b.time-current.time)<Math.abs(a.time-current.time)?b:a,null);
+        for(const f of ['dew_point_2m','visibility'])current[f]=nearest&&Math.abs(nearest.time-current.time)<=3600000?nearest[f]:null;
+    }
+    const daily=Object.create(null),d=json?.daily,offset=json?.utc_offset_seconds;
+    if(Array.isArray(d?.time)&&d.time.length<=7&&Number.isFinite(offset)&&Math.abs(offset)<=86400){
+        for(let i=0;i<d.time.length;i++){
+            const time=epoch(d.time[i]);if(time===null)continue;
+            // The provider applies its request-time UTC offset to daily boundaries.
+            const key=new Date(time+offset*1000).toISOString().slice(0,10);
+            const entry={};for(const f of DAILY_FIELDS)entry[f]=f==='sunrise'||f==='sunset'?epoch(d[f]?.[i]):numericMetric(f,d[f]?.[i]);
+            daily[key]=entry;
+        }
+    }
+    return {rows,current,daily};
+}
+function supplementURL(key,kind) {
+    const [lat,lon]=key.split(',');
+    const host=kind==='air'?'https://air-quality-api.open-meteo.com/v1/air-quality':'https://api.open-meteo.com/v1/forecast';
+    const weather=kind==='weather'?`&current=${CURRENT_FIELDS.join(',')}&daily=${DAILY_FIELDS.join(',')}&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm`:'';
+    return `${host}?latitude=${lat}&longitude=${lon}&hourly=${supplementFields(key,kind).join(',')}&timezone=auto&timeformat=unixtime&forecast_days=${kind==='air'?5:7}${weather}`;
+}
+
+class SupplementCache {
+    constructor(changed){this.changed=changed;this.cache=new Map();this.key=null;this.pending=new Map();this.session=null;this.next=new Map();this.blocked=new Map();this.requests=[];this.manual=new Set();}
+    select(key,manual=false){if(key!==this.key){this.stop();this.key=key;if(key&&manual)this.manual=new Set(Object.keys(SUPPLEMENT_FIELDS));} }
+    stop(){this.key=null;this.manual.clear();const entries=[...this.pending.entries()];this.pending.clear();for(const [id,token] of entries){
+        // A canceled HTTP request may already have reached the server.
+        const old=this.cache.get(id);this.save(id,{...old,rows:old?.rows??null,until:Math.max(old?.until??0,Date.now()+60000)});token.cancel();
+    }
+        // No idle connection pool when the page closes or changes cities.
+        this.session?.abort();this.session=null;
+    }
+    destroy(){this.stop();this.cache.clear();this.next.clear();this.blocked.clear();this.requests=[];this.changed=null;}
+    state(kind,now=Date.now()){
+        const entry=this.cache.get(`${this.key}:${kind}`);
+        if(!entry)return null;
+        return {...entry,rows:entry.rows&&now<=Math.max(entry.freshUntil??0,entry.fetched+MAX_STALE)?entry.rows:null,stale:!!entry.rows&&now>=(entry.freshUntil??0)};
+    }
+    // The latest applicable gate wins. Pending requests have no retry deadline.
+    gate(kind,now=Date.now()){
+        const id=`${this.key}:${kind}`,entry=this.cache.get(id);
+        if(this.pending.has(id))return {at:Infinity,reason:'pending'};
+        let at=now,reason='ready';
+        const add=(deadline,why)=>{if(deadline>at){at=deadline;reason=why;}};
+        const next=this.next.get(kind)??0;
+        add(this.manual.has(kind)?next-(REQUEST_GAP-MANUAL_REQUEST_GAP):next,'spacing');
+        add(entry?.until??0,entry?.failures?'failure':entry?.rows&&entry.until<=(entry.freshUntil??0)?'fresh':'cooldown');
+        add(this.blocked.get(kind)??0,'backoff');
+        const recent=this.requests.filter(t=>now-t<86400000);
+        if(recent.length>=DAILY_REQUEST_CAP)add(Math.min(...recent)+86400000,'budget');
+        return {at,reason};
+    }
+    retryAt(now=Date.now()){
+        if(!this.key)return Infinity;
+        let at=Infinity;
+        for(const kind of Object.keys(SUPPLEMENT_FIELDS)){
+            const gate=this.gate(kind,now);
+            // Fresh entries already have a normal minute refresh. Wake only for
+            // blocked work, not for successful-cache expiry or pending HTTP.
+            if(gate.reason!=='fresh'&&gate.at>now)at=Math.min(at,gate.at);
+        }
+        return at;
+    }
+    status(kind,now=Date.now()){
+        const gate=this.gate(kind,now);
+        return ({pending:'Loading forecast…',spacing:'Waiting for request limit…',cooldown:'Waiting for retry cooldown…',failure:'Weather unavailable · retry scheduled',backoff:'Provider backoff · retry scheduled',budget:'Daily request limit reached'})[gate.reason]??'Waiting for forecast…';
+    }
+    ensure(key,now=Date.now(),manual=false){
+        this.select(key,manual);if(!key)return;
+        this.requests=this.requests.filter(t=>now-t<86400000);
+        for(const kind of Object.keys(SUPPLEMENT_FIELDS)){
+            const id=`${key}:${kind}`;
+            const entry=this.cache.get(id);
+            // A cache hit must not leave manual intent behind for a future automatic refresh.
+            if(entry?.rows&&now<(entry.freshUntil??0))this.manual.delete(kind);
+            if(this.gate(kind,now).at>now)continue;
+            this.manual.delete(kind);
+            const token=new Gio.Cancellable();this.pending.set(id,token);this.next.set(kind,now+REQUEST_GAP);this.requests.push(now);
+            try{
+                this.session??=new Soup.Session({timeout:15,user_agent:'Isle Weather/10a (personal desktop extension)'});
+                const message=Soup.Message.new('GET',supplementURL(key,kind));
+                this.session.send_and_read_async(message,GLib.PRIORITY_DEFAULT,token,(session,result)=>{
+                    let payload=null,status=0;
+                    try{const bytes=session.send_and_read_finish(result);if(this.pending.get(id)!==token)return;status=message.get_status();if(status!==200||bytes.get_size()>250000)throw Error('Weather response unavailable');
+                        const json=JSON.parse(new TextDecoder().decode(bytes.get_data()));
+                        payload=kind==='weather'?parseWeather(json):{rows:parseSupplement(json,supplementFields(key,kind))};
+                    }catch(_){try{status=message.get_status();}catch(_){}}
+                    if(this.pending.get(id)!==token)return;
+                    this.pending.delete(id);
+                    const done=Date.now();
+                    if(payload){const until=done+freshness(message,done);this.save(id,{...payload,fetched:done,freshUntil:until,until,failures:0});}
+                    else this.failure(id,kind,status,retryDelay(message,done),done);
+                    if(this.key===key)this.changed?.();
+                });
+            }catch(_){this.pending.delete(id);this.failure(id,kind,0,0,now);}
+        }
+    }
+    failure(id,kind,status,retry,now){
+        const old=this.cache.get(id),failures=(old?.failures??0)+1;
+        const delay=Math.max(retry,status===403?24*3600000:status===429?15*60000:status>=400&&status<500?6*3600000:Math.min(60*60000,RETRY_TTL*2**Math.min(4,failures-1)));
+        // Throttling/refusal applies across cities, not just this coordinate.
+        if(status===429||status===403||retry>0)this.blocked.set(kind,Math.max(this.blocked.get(kind)??0,now+delay));
+        this.save(id,{...old,rows:old?.rows??null,fetched:old?.fetched??0,freshUntil:old?.freshUntil??0,until:now+delay,failures,status});
+    }
+    save(id,entry){this.cache.delete(id);this.cache.set(id,entry);
+        while(this.cache.size>24)this.cache.delete(this.cache.keys().next().value);}
+}
+function daySupplement(rows,bounds){return (rows??[]).filter(r=>r.time>=bounds[0]&&r.time<bounds[1]);}
+function maxMetric(rows,field){const values=rows.map(r=>r[field]).filter(Number.isFinite);return values.length?Math.max(...values):null;}
+function aqiCategory(n){return n<=20?'Good':n<=40?'Fair':n<=60?'Moderate':n<=80?'Poor':n<=100?'Very poor':'Extremely poor';}
+function uvCategory(n){return n<3?'Low':n<6?'Moderate':n<8?'High':n<11?'Very high':'Extreme';}
+function pickerStyle(blurred=false){
+    const edge=Theme.edge();const alpha=edge?Math.max(.08,edge.top):.12;
+    // Neutral glass fallback from the current Isle theme, not a green-black tint.
+    const base=Theme.solid(), luminance=.2126*base[0]+.7152*base[1]+.0722*base[2];
+    const rgb=base.map(v=>Math.round(Math.min(1,luminance+(v-luminance)*.15+.065)*255));
+    return `padding: 5px; border-radius: 11px; background-color: ${blurred?`rgba(${rgb.join(',')},0.98)`:`rgb(${rgb.join(',')})`}; border: 1px solid rgba(255,255,255,${alpha});`;
+}
+const alternateMetrics={Wind:['wind_speed_10m','km/h','weather-windy-symbolic'],Humidity:['relative_humidity_2m','%','weather-fog-symbolic'],Rain:['precipitation_probability','%','weather-showers-symbolic']};
+// CSS height is the preferred plot height. Keep the minimum request unchanged
+// so Clutter can give the extra space back before the viewport needs to scroll.
+const plotHeight = pageHeight => pageHeight >= 620 ? 59 : 51;
+// Use the former gap above the markers for drawing without moving the markers.
+const graphPlotHeight = pageHeight => plotHeight(pageHeight) + 2;
+// A common time coordinate for curve, bars and text. Missing samples are
+// never interpolated across; the endpoints are the actual available hours.
+function metricSeries(rows,field){
+    const valid=rows.filter(r=>Number.isFinite(r.time)&&Number.isFinite(r[field]));
+    if(!valid.length)return {rows:[],markers:[],start:0,end:0};
+    const start=valid[0].time,end=valid.at(-1).time;
+    const selected=new Set(Array.from({length:Math.min(6,valid.length)},(_,i)=>Math.round(i*(valid.length-1)/Math.max(1,Math.min(6,valid.length)-1))));
+    return {rows:rows.filter(r=>r.time>=start&&r.time<=end),markers:[...selected].map(i=>valid[i]),start,end};
+}
+const metricFraction=(series,time)=>series.end>series.start?(time-series.start)/(series.end-series.start):.5;
+const metricInset=width=>Math.min(px(38),width/4);
+const metricX=(series,time,width)=>metricInset(width)+(width-2*metricInset(width))*metricFraction(series,time);
+function alternatePlot(series,field,height){
+    const area=new St.DrawingArea({style:`height: ${height}px;`,x_expand:true});
+    area.connect('repaint',a=>{const cr=a.get_context();try{const [w,h]=a.get_surface_size();if(w<2||h<2||!series.rows.length)return;
+        const isRain=field==='precipitation_probability',max=field==='wind_speed_10m'?Math.max(1,maxMetric(series.rows,field)??0):100;
+        const x=t=>metricX(series,t,w),bottom=h-px(3),y=v=>bottom-(h-px(8))*v/max;
+        const left=metricInset(w),right=w-left;
+        const color=field==='relative_humidity_2m'?[.52,.86,.91]:[.51,.77,1];
+        for(const f of [.25,.5,.75]){tint(cr,1,1,1,.065);cr.setLineWidth(px(.7));cr.moveTo(left,h*f);cr.lineTo(right,h*f);cr.stroke();}
+        cr.setLineCap(1);cr.setLineJoin(1);
+        const groups=[];let current=[];
+        for(const r of series.rows){if(!Number.isFinite(r[field])||(current.length&&r.time-current.at(-1).time>5400000)){if(current.length)groups.push(current);current=[];}if(Number.isFinite(r[field]))current.push(r);}if(current.length)groups.push(current);
+        const trace=group=>{const first=group[0];cr.moveTo(x(first.time),y(first[field]));for(let i=1;i<group.length;i++){const p=group[i-1],q=group[i],mid=(x(p.time)+x(q.time))/2;cr.curveTo(mid,y(p[field]),mid,y(q[field]),x(q.time),y(q[field]));}};
+        for(const group of groups){
+            if(isRain){const step=series.end>series.start?(right-left)*3600000/(series.end-series.start):px(12);const bw=Math.max(1,Math.min(px(20),step*.65));for(const r of group){const v=r[field];if(v<=0)continue;const g=new Cairo.LinearGradient(0,y(v),0,bottom);g.addColorStopRGBA(0,...color,.95);g.addColorStopRGBA(1,...color,.20);cr.setSource(g);cr.rectangle(x(r.time)-bw/2,y(v),bw,bottom-y(v));cr.fill();}}
+            else if(group.length>1){trace(group);cr.lineTo(x(group.at(-1).time),bottom);cr.lineTo(x(group[0].time),bottom);cr.closePath();const fill=new Cairo.LinearGradient(0,0,0,h);fill.addColorStopRGBA(0,...color,.24);fill.addColorStopRGBA(1,...color,.015);cr.setSource(fill);cr.fill();for(const [width,alpha] of [[6,.055],[3.5,.15],[1.8,.98]]){trace(group);tint(cr,...color,alpha);cr.setLineWidth(px(width));cr.stroke();}}
+        }
+        for(const r of series.markers){const cx=x(r.time),cy=y(r[field]);tint(cr,...color,.14);cr.setLineWidth(px(.7));cr.moveTo(cx,cy);cr.lineTo(cx,bottom);cr.stroke();tint(cr,...color,.14);cr.arc(cx,cy,px(4.5),0,2*Math.PI);cr.fill();tint(cr,...color,.98);cr.arc(cx,cy,px(2.2),0,2*Math.PI);cr.fill();}
+    }finally{cr.$dispose();}});return area;
+}
+function metricAnnotations(series, field, unit, city) {
+    const strip = new St.Widget({style_class: 'isle-weather-graph-strip',
+        layout_manager: new ForecastMarkerLayout(), x_expand: true});
+    if (!series.markers.length) {
+        emptyForecastMarkers(strip, 'Forecast unavailable');
+        return strip;
+    }
+    for (const row of series.markers) {
+        const dt = GLib.DateTime.new_from_unix_utc(Math.floor(row.time / 1000));
+        const time = Format.timeOfDay(city ? dt.to_timezone(city.timezone) : dt.to_local());
+        const value = `${Math.round(row[field])}${unit === '%' ? '%' : ''}`;
+        strip.add_child(forecastMarker(row, value, time));
+    }
+    return strip;
+}
+export const WeatherPage = GObject.registerClass(class WeatherPage extends Page {
+    _init(daemon, settings, {height}) {
+        super._init(daemon, {style_class: 'isle-page isle-calendar-roomy', layout_manager: new Clutter.BoxLayout({orientation: Clutter.Orientation.VERTICAL}), height});
+        this.name = 'weather';
+        this._regularHeight = height;
+        this._large = false;
+        this._dashboard = false;
+        this._settings = settings;
+        this._selectedCity=null;
+        this._worldSettings=WorldClocks.shellSettings();
+        this._cities=WorldClocks.readCities(this._worldSettings).filter(c=>coordinateKey(c.location));
+        const worldChanged=this._worldSettings?.connect('changed::locations',()=>{
+            this._cities=WorldClocks.readCities(this._worldSettings).filter(c=>coordinateKey(c.location));
+            if(this.active)this._sync();
+        });
+        this._date = null;
+        this._sourceCity = undefined;
+        this._metric='Temperature';
+        this._pulse=new LoadingPulse(this);
+        this.connect('notify::mapped',()=>this._syncLoadingPulse());
+        const animationSettings=St.Settings.get();
+        const animationSignal=animationSettings.connect('notify::enable-animations',()=>this._syncLoadingPulse());
+        this._supplement=new SupplementCache(()=>{if(this.active)this._sync();});
+        const root = this._root = new St.BoxLayout({...VERTICAL, x_expand:true, y_expand:true});
+        this.add_child(root);
+        const header = this._header = new St.BoxLayout({style:'spacing: 6px;', y_align:Clutter.ActorAlign.CENTER});
+        const selectorContent = new St.BoxLayout({style:'spacing: 8px;',y_align:Clutter.ActorAlign.CENTER});
+        this._selectorLabel = label('Local weather','isle-cal-day-name',{y_align:Clutter.ActorAlign.CENTER});
+        selectorContent.add_child(this._selectorLabel);
+        selectorContent.add_child(new St.Icon({icon_name:'pan-down-symbolic',icon_size:14,y_align:Clutter.ActorAlign.CENTER}));
+        this._citySelector = new St.Button({style_class:'isle-cal-today',child:selectorContent,can_focus:true,accessible_name:'Choose weather location'});
+        this._citySelector.connect('clicked',()=>{this._pickingCity=!this._pickingCity;this._sync();});
+        this._selectorLabel.clutter_text.ellipsize=Pango.EllipsizeMode.END;
+        this._citySelector.set_style('border-radius: 9px; padding: 4px 9px;');
+        header.add_child(this._citySelector);
+        this._dateLabel = label('', 'isle-cal-day-name',{x_expand:true,x_align:Clutter.ActorAlign.END});
+        this._dateLabel.clutter_text.ellipsize=Pango.EllipsizeMode.END;
+        header.add_child(this._dateLabel);
+        this._dashboardToggle = new St.Button({style_class:'isle-cal-today',can_focus:true});
+        this._dashboardToggle.connect('clicked', () => this._setDashboard(!this._dashboard));
+        this._expandContent = new St.BoxLayout({style:'spacing: 6px;'});
+        this._expandContent.add_child(label('Expand dashboard',''));
+        this._expandContent.add_child(new St.Icon({icon_name:'view-fullscreen-symbolic',icon_size:14,
+            y_align:Clutter.ActorAlign.CENTER}));
+        header.add_child(this._dashboardToggle);
+        root.add_child(header);
+        // Keep the dropdown within Isle's own actor tree: no global modal grab,
+        // external popup or pointer-leave interaction with the island.
+        this._content = new St.Widget({layout_manager:new Clutter.BinLayout(),x_expand:true,y_expand:true});
+        root.add_child(this._content);
+        this._message = label('', 'isle-cal-city-weather-status',{x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER,visible:false});
+        this._content.add_child(this._message);
+        const card = this._buildWeather();
+        // Scroll the entire forecast body, not the card alone. The card and graph
+        // keep their natural heights, so annotations cannot fall into a separate
+        // clipped viewport while the daily strip remains fixed below them.
+        card.y_expand = false;
+        card.y_align = Clutter.ActorAlign.START;
+        this._body = new St.BoxLayout({x_expand:true,y_expand:false,style:'spacing: 8px;'});
+        this._main = new St.BoxLayout({...VERTICAL,x_expand:true,y_align:Clutter.ActorAlign.START,style:'spacing: 5px;'});
+        this._sidebar = new St.BoxLayout({...VERTICAL,y_align:Clutter.ActorAlign.START,x_expand:false,visible:false,style:forecastPanelStyle});
+        this._sideColumn=new St.BoxLayout({...VERTICAL,x_expand:false,y_align:Clutter.ActorAlign.START,style:'spacing: 6px;'});
+        this._body.add_child(this._main);this._body.add_child(this._sideColumn);this._sideColumn.add_child(this._sidebar);
+        this._main.add_child(card);
+        this._scroll = new St.ScrollView({style_class:'isle-weather-dashboard-scroll', hscrollbar_policy:St.PolicyType.NEVER,
+            vscrollbar_policy:St.PolicyType.AUTOMATIC,x_expand:true,y_expand:true,visible:false});
+        this._scroll.set_child(this._body);
+        this._content.add_child(this._scroll);
+        // A single Isle-styled surface, not a PopupMenu nested in a ScrollView.
+        // Its short list is a natural-height box; only long lists get a viewport.
+        this._picker = new St.BoxLayout({...VERTICAL,reactive:true,visible:false,
+            x_align:Clutter.ActorAlign.START,y_align:Clutter.ActorAlign.START,
+            style:pickerStyle()});
+        this._pickerLayer = new St.Widget({layout_manager:new Clutter.FixedLayout(),x_expand:true,y_expand:true,
+            x_align:Clutter.ActorAlign.FILL,y_align:Clutter.ActorAlign.FILL,reactive:false,visible:false});
+        // Same separation as Isle's island: a dedicated BMS backdrop below
+        // the foreground. Register before attaching, not on the first click.
+        this._pickerFrame=new St.Widget({layout_manager:new Clutter.BinLayout(),x_align:Clutter.ActorAlign.START,y_align:Clutter.ActorAlign.START});
+        this._pickerBlur=new St.Widget({reactive:false,visible:false,x_align:Clutter.ActorAlign.FILL,y_align:Clutter.ActorAlign.FILL,style:'border-radius: 11px;'});
+        this._pickerBlur.connect('notify::style-class',()=>this._syncPickerStyle());
+        this._pickerFrame.add_child(this._pickerBlur);
+        this._pickerFrame.add_child(this._picker);
+        this._pickerFrame.set_position(0,0);
+        this._syncPickerStyle();
+        this._pickerLayer.add_child(this._pickerFrame);
+        this.connect('style-changed',()=>this._syncPickerStyle());
+        const bmsSignal=this._settings.connect?.('changed::local-bms',()=>this._syncPickerStyle());
+        this._content.add_child(this._pickerLayer);
+        root.connect('captured-event',(_actor,event)=>{
+            if(this._pickingCity&&event.type()===Clutter.EventType.BUTTON_PRESS){
+                let source=event.get_source?.();
+                if(!source&&typeof global!=='undefined'){
+                    const [x,y]=event.get_coords();
+                    source=global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE,x,y);
+                }
+                if(source&&!this._picker.contains(source)&&!this._citySelector.contains(source))this._closePicker();
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+        const escape=(_actor,event)=>{
+            if(this._pickingCity&&event.get_key_symbol()===Clutter.KEY_Escape){this._closePicker();this._citySelector.grab_key_focus();return Clutter.EVENT_STOP;}
+            return Clutter.EVENT_PROPAGATE;
+        };
+        this._picker.connect('key-press-event',escape);
+        this._citySelector.connect('key-press-event',escape);
+        // Attribution is right aligned in both the card and the overview header.
+        this._cityCredit.clutter_text.ellipsize=Pango.EllipsizeMode.END;
+        this._cityCredit.x_expand = true;
+        this._cityCredit.x_align = Clutter.ActorAlign.END;
+        this._cityCredit.set_style('color: rgba(255,255,255,0.64);');
+        this._cityName.x_expand = false;
+        this._cityName.x_align = Clutter.ActorAlign.START;
+        this._weatherTop.set_style('spacing: 8px; padding: 0 2px;');
+        this._weatherGraph.y_expand = false;
+        this._weatherGraph.set_style('spacing: 0px;');
+        this._stripHeader = new St.BoxLayout({style:'spacing: 6px;',visible:false});
+        this._stripHeader.add_child(label('Forecast','isle-cal-day-name',{x_expand:true}));
+        this._sidebar.add_child(this._stripHeader);
+        this._strip = new St.BoxLayout({...VERTICAL,style:'spacing: 2px;',x_expand:true,visible:false});
+        this._sidebar.add_child(this._strip);
+        this._extra = new St.BoxLayout({...VERTICAL,style:'spacing: 5px;',x_expand:true,visible:false});
+        this._main.add_child(this._extra);
+        this._detailPair=detailPair();
+        this._detailLeft=new St.BoxLayout({...VERTICAL,x_expand:true});
+        this._detailRight=new St.BoxLayout({...VERTICAL,x_expand:true});
+        this._detailPair.add_child(this._detailLeft);this._detailPair.add_child(this._detailRight);
+        this._extra.add_child(this._detailPair);
+        this._detailsHost=new St.Widget({layout_manager:new Clutter.BinLayout(),x_expand:true,y_expand:true});
+        this._detailLeft.add_child(this._detailsHost);
+        this._detailLeft.add_child(detailColumnGap(false));
+        this._pollenTile=detailTile(null,true);
+        this._pollenTile.y_expand=false;
+        this._detailRight.add_child(this._pollenTile);
+        this._detailRight.add_child(detailColumnGap());
+        this._astroHost=new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:false,style:'spacing: 5px;'});
+        this._detailRight.add_child(this._astroHost);
+        this._metricSelector=new St.BoxLayout({style_class:'isle-segmented',style:'spacing: 1px;',x_expand:true});
+        this._metricButtons=new Map();
+        for(const name of ['Temperature','Wind','Humidity','Rain']){
+            const b=new St.Button({style_class:'isle-segment',label:name==='Wind'?'Wind · km/h':name==='Rain'?'Rain chance':name,can_focus:true,checked:name===this._metric,x_expand:true,style:'padding: 3px 6px;'});
+            b.connect('clicked',()=>{this._metric=name;this._sync();const adjustment=this._scroll.vadjustment;if(adjustment)adjustment.value=adjustment.lower;});this._metricButtons.set(name,b);this._metricSelector.add_child(b);
+        }
+        // Keep the native temperature graph; alternate views occupy its slot.
+        card.insert_child_above(this._metricSelector,this._weatherTop);
+        this._alternate=new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:false,style:'spacing: 0px;',visible:false});
+        card.insert_child_above(this._alternate,this._weatherGraph);
+        this._supplementTile=detailTile('Additional forecast',true);
+        this._supplementTile.y_expand=false;
+        this._detailLeft.add_child(this._supplementTile);
+        this._overviewHero = new St.BoxLayout({x_expand:true,y_expand:true,style_class:'isle-weather-overview-hero'});
+        this._overviewConditions = new St.BoxLayout({style:'spacing: 6px;'});
+        card.add_child(this._overviewHero);
+        this._placePresentation();
+        this._applyCardSize();
+        onUiScale(this,()=>this._applyCardSize(),{now:false});
+        const weatherKeys=['local-atmosphere','local-intensity','local-graph','local-weather-animation'];
+        const weatherSignals=weatherKeys.map(k=>this._settings.connect?.(`changed::${k}`,()=>{
+            if(this.active){this._shownWeather=null;this._sync();}
+        })).filter(Boolean);
+        this.connect('destroy',()=>{
+            this._pulse?.stop(false);this._pulse=null;
+            animationSettings.disconnect(animationSignal);
+            if(bmsSignal)this._settings.disconnect(bmsSignal);
+            this.cancel('weather-eligibility');
+            this._supplement.destroy();
+            this._disconnectLocation();
+            weatherSignals.forEach(id=>this._settings.disconnect(id));
+            if(worldChanged)this._worldSettings.disconnect(worldChanged);
+        });
+    }
+    _placePresentation() {
+        const dashboard = this._dashboard;
+        const card = this._weatherView;
+        if (dashboard)
+            this.set_style(null);
+        const conditions = dashboard ? this._overviewConditions : this._weatherTop;
+        conditions.remove_child(this._sky);
+        conditions.remove_child(this._weatherNow);
+        for (const [actor, parent] of [
+            [this._weatherTop, dashboard ? this._overviewHero : card],
+            [this._weatherGraph, dashboard ? this._overviewHero : card],
+            [this._strip, dashboard ? card : this._sidebar],
+            [this._cityCredit, dashboard ? this._header : this._cityBar],
+        ])
+            parent.remove_child(actor);
+
+        if (dashboard) {
+            this._weatherTop.remove_child(this._overviewConditions);
+            this._weatherTop.insert_child_at_index(this._sky,0);
+            this._weatherTop.insert_child_at_index(this._weatherNow,1);
+            card.insert_child_at_index(this._weatherTop, card.get_children().indexOf(this._metricSelector));
+            card.insert_child_at_index(this._weatherGraph, card.get_children().indexOf(this._alternate));
+            this._sidebar.add_child(this._strip);
+            this._cityBar.add_child(this._cityCredit);
+        } else {
+            this._overviewConditions.add_child(this._sky);
+            this._overviewConditions.add_child(this._weatherNow);
+            this._weatherTop.insert_child_at_index(this._overviewConditions,0);
+            this._overviewHero.add_child(this._weatherTop);
+            this._overviewHero.add_child(this._weatherGraph);
+            card.add_child(this._strip);
+            this._header.insert_child_at_index(this._cityCredit, this._header.get_children().indexOf(this._dashboardToggle));
+        }
+        this._strip.layout_manager.orientation = dashboard ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
+        this._strip.layout_manager.homogeneous = !dashboard;
+        this._strip.set_style(dashboard ? 'spacing: 2px;' :
+            'spacing: 4px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.12);');
+        this._weatherTop.layout_manager.orientation = dashboard ? Clutter.Orientation.HORIZONTAL : Clutter.Orientation.VERTICAL;
+        this._weatherTop.set_style(dashboard ? 'spacing: 8px; padding: 0 2px;' : 'spacing: 8px;');
+        this._weatherTop.x_expand = dashboard;
+        this._weatherTop.y_align = dashboard ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.CENTER;
+        this._weatherGraph.y_align = Clutter.ActorAlign.FILL;
+        this._weatherGraph.y_expand = !dashboard;
+        this._weatherGraph._plot.y_expand = !dashboard;
+        this._main.y_align = dashboard ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL;
+        card.y_align = dashboard ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL;
+        card.y_expand = !dashboard;
+        this._root.set_style(dashboard ? 'spacing: 6px;' : 'spacing: 8px;');
+        this._citySelector.set_style('border-radius: 9px; padding: 4px 9px;');
+        this._overviewHero.visible = !dashboard;
+        this._metricSelector.visible = dashboard;
+        this._dashboardToggle.accessible_name = dashboard ? 'Collapse dashboard' : 'Expand dashboard';
+        if (dashboard)
+            this._dashboardToggle.label = 'Collapse dashboard';
+        else {
+            this._dashboardToggle.label = null;
+            this._dashboardToggle.set_child(this._expandContent);
+        }
+        this._shownWeather = this._stripKey = null;
+    }
+
+    _setDashboard(dashboard) {
+        if (dashboard === this._dashboard)
+            return;
+        this._closePicker();
+        this._pickerSources = null;
+        this._dashboard = dashboard;
+        this._placePresentation();
+        this.pageHeight = dashboard ? (this._large ? 620 : 580) : this._regularHeight;
+        const adjustment = this._scroll.vadjustment;
+        if (adjustment)
+            adjustment.value = adjustment.lower;
+        this.emit('width-changed');
+        this.emit('height-changed');
+    }
+
+    setSizePreset(height, large) {
+        this._regularHeight = height;
+        this._large = large;
+        this.pageHeight = this._dashboard ? (large ? 620 : 580) : height;
+    }
+
+    _buildSkeleton(){
+        const {view,status,plot,sidebar,bars}=loadingDashboard(plotHeight(this.pageHeight));
+        this._skeleton=view;this._skeletonStatus=status;this._skeletonPlot=plot;this._skeletonSidebar=sidebar;this._skeletonBars=bars;
+        this._content.insert_child_above(view,this._scroll);
+        this._applyCardSize();
+    }
+    _buildWeather() {
+        const card=weatherCard(new WeatherGraph(),this._localGraph);
+        for(const [name,actor] of Object.entries(card))this[`_${name}`]=actor;
+        return card.weatherView;
+    }
+
+    _renderWeatherDay(day, city) {
+        const sky = Weather.skyOf(day.icon);
+        const atmosphere = this._settings.get_boolean('local-atmosphere');
+        let classes = 'isle-cal-weather-view';
+        if (atmosphere)
+            classes += this._dashboard ? ` isle-weather-atmosphere isle-weather-sky-${sky}` : ` isle-weather-sky-${sky}`;
+        if (!this._dashboard)
+            classes += this._large ? ' isle-weather-overview isle-weather-overview-large' : ' isle-weather-overview';
+        if (this._weatherView.style_class !== classes) this._weatherView.style_class = classes;
+        const intensity = atmosphere ? this._settings.get_int('local-intensity') : 0;
+        const style = this._dashboard ? (atmosphere ? Local.weatherGradient(sky,intensity) : '') +
+            ' padding: 6px 10px; spacing: 2px;' : null;
+        if (this._weatherView.get_style() !== style) this._weatherView.set_style(style);
+        if (!this._dashboard) {
+            const surface = atmosphere ? Local.weatherGradient(sky,intensity,true) : null;
+            if (this.get_style() !== surface)
+                this.set_style(surface);
+        }
+        Local.setWeatherIllustration(this._sky, day.icon, atmosphere, this._settings.get_boolean('local-weather-animation'));
+        // Redraw only when normalized data or display settings change.
+        const shown = JSON.stringify([day, city?.name, Format.uses12Hour(), atmosphere, this._large]);
+        if (shown !== this._shownWeather) {
+            this._shownWeather = shown;
+            this._weatherBig.text = `${day.temp}°`;
+            this._weatherSummary.text = [day.summary, `↑${day.high}° ↓${day.low}°`].filter(Boolean).join('  ·  ');
+            this._weatherDetails.destroy_all_children();
+            for (const text of day.details)
+                this._weatherDetails.add_child(weatherDetail(text, atmosphere));
+            this._weatherHours.destroy_all_children();
+            this._weatherGraph.setHours(day.hours);
+            const fallback = this._dashboard && !this._localGraph;
+            const step = Math.max(1, Math.ceil(day.hours.length / 7));
+            for (const hour of fallback ? day.hours.filter((_hour, i) => i % step === 0) : []) {
+                const cell = new St.BoxLayout({...VERTICAL, style_class: 'isle-cal-weather-hour', x_expand: true});
+                cell.add_child(label(hour.labelTime ?? Format.timeOfDay(GLib.DateTime.new_from_unix_local(hour.time / 1000)),
+                    'isle-cal-weather-hour-time', {x_align: Clutter.ActorAlign.CENTER}));
+                cell.add_child(new St.Icon({icon_name: hour.icon, style_class: 'isle-cal-weather-hour-icon',
+                    x_align: Clutter.ActorAlign.CENTER}));
+                cell.add_child(label(`${hour.temp}°`, 'isle-cal-weather-hour-temp', {x_align: Clutter.ActorAlign.CENTER}));
+                this._weatherHours.add_child(cell);
+            }
+        }
+        // Started once: a reload of the same weather must not restart it.
+        if (!this.active || !this._settings.get_boolean('local-weather-animation'))
+            this._sky.stop();
+        else if (!this._sky.playing)
+            this._sky.play();
+    }
+
+    get preferredWidth() { return this._dashboard ? px(this._large ? 860 : 720) : null; }
+    get _localGraph() {return this._settings.get_boolean('local-atmosphere') && this._settings.get_boolean('local-graph');}
+    _sources() {return [null, ...this._cities];}
+    // The existing island refreshTheme walk invokes this on theme/tint changes.
+    syncTheme(){this._syncPickerStyle();}
+    _syncPickerStyle() {
+        if(this._stylingPicker||!this._pickerBlur)return;
+        this._stylingPicker=true;
+        try{
+            const eligible=this._settings.get_boolean('local-bms')&&!!Theme.blur?.();
+            for(const cls of ['bms-popup-blur-target','bms-redraw-blur-instant']){
+                if(eligible&&!this._pickerBlur.has_style_class_name(cls))this._pickerBlur.add_style_class_name(cls);
+                else if(!eligible&&this._pickerBlur.has_style_class_name(cls))this._pickerBlur.remove_style_class_name(cls);
+            }
+            this._pickerBlur.visible=eligible&&!!this._picker.visible;
+            const active=this._pickerBlur.visible&&this._pickerBlur.has_style_class_name('bms-popup-blurred');
+            const style=pickerStyle(active);if(this._picker.get_style()!==style)this._picker.set_style(style);
+        }finally{this._stylingPicker=false;}
+    }
+    _closePicker() {
+        this._pickingCity=false;
+        this._picker.hide();this._pickerLayer.hide();this._syncPickerStyle();
+    }
+    _buildPicker(sources, city) {
+        this._picker.destroy_all_children();
+        const list=this._pickerList=new St.BoxLayout({...VERTICAL,style:'spacing: 2px;',x_expand:true});
+        const rows=[];
+        for(const source of sources){
+            const selected=sameCity(source,city), name=source?.name??localCityName(Weather.shellClient());
+            const content=new St.BoxLayout({style:'spacing: 8px;',x_expand:true,y_align:Clutter.ActorAlign.CENTER});
+            const mark=new St.Icon({icon_name:'object-select-symbolic',icon_size:14,opacity:selected?255:0,y_align:Clutter.ActorAlign.CENTER});
+            content.add_child(mark);
+            const title=label(name,'isle-cal-world-city',{x_expand:true,x_align:Clutter.ActorAlign.START});
+            title.clutter_text.ellipsize=Pango.EllipsizeMode.END;
+            content.add_child(title);
+            const button=new St.Button({style_class:'isle-tab',child:content,x_expand:true,can_focus:true,accessible_name:name+(selected?', selected':''),checked:selected,style:'padding: 5px 8px; border-radius: 7px;'});
+            button.connect('clicked',()=>{this._chooseCity(source);this._citySelector.grab_key_focus();});
+            list.add_child(button);rows.push(button);
+        }
+        // Attach before measuring: St resolves text and theme sizes in its tree.
+        this._picker.add_child(list);
+        const overviewLimit = px(this.pageHeight - 48);
+        const many = this._dashboard ? sources.length > 6 : list.get_preferred_height(-1)[1] > overviewLimit;
+        if(many){
+            this._picker.remove_child(list);
+            const scroll=new St.ScrollView({hscrollbar_policy:St.PolicyType.NEVER,vscrollbar_policy:St.PolicyType.AUTOMATIC,x_expand:true});
+            scroll.set_child(list);this._picker.add_child(scroll);
+            const height=rows.slice(0,6).reduce((sum,row)=>sum+Math.ceil(row.get_preferred_height(-1)[1]),0)+px(12);
+            scroll.set_height(Math.min(height,this._dashboard ? px(this.pageHeight-64) : overviewLimit));
+        }
+        // Measure the actual label widths, not the number of rows times a guessed height.
+        const natural=Math.ceil(list.get_preferred_width(-1)[1])+px(many?28:12);
+        const width=Math.max(px(180),Math.min(px(300),natural));
+        this._picker.set_size(width,-1);
+        this._pickerFrame.set_size(width,-1);
+    }
+    _chooseCity(city) {
+        this._closePicker();
+        this._selectedCity=city;
+        this._sync(true);
+    }
+    _pick(date) {
+        this._pickingCity=false;this._date=date.getTime(); this._stripKey=null; this._sync();
+    }
+    _tick() {
+        if (!this.active) return;
+        this._sync();
+        this.later('weather-refresh',60000,()=>this._tick());
+    }
+    _disconnectLocation(){
+        if(this._locationSignal)this._locationClient.disconnect(this._locationSignal);
+        this._locationSignal=0;this._locationClient=null;
+    }
+    onActivate() {
+        this._setDashboard(false);
+        this._disconnectLocation();
+        this._locationClient=Weather.shellClient();
+        this._locationSignal=this._locationClient?.connect?.('changed',()=>{if(this.active)this._sync();})??0;
+        this._tick();
+    }
+    onDeactivate() {
+        this._pulse.stop();
+        this.cancel('weather-eligibility');
+        this._disconnectLocation();
+        this._closePicker();
+        this._sky.stop();
+        this._supplement.stop();
+    }
+    _applyCardSize() {
+        if (!this._weatherGraph) return;
+        if (!this._dashboard) {
+            const sky = this._large ? 62 : 54;
+            this._sky.set_style(`width: ${sky}px; height: ${sky}px;`);
+            // St's height also sets a minimum unless overridden. Let the
+            // expandable plot yield space to the full, measured forecast strip.
+            this._weatherGraph._plot?.set_style(`height: ${this._large ? 96 : 72}px; min-height: 0px;`);
+            return;
+        }
+        const large = this._large;
+        const height = plotHeight(this.pageHeight);
+        this._sidebar.set_style(forecastPanelStyle);
+        this._sidebar.width=px(large?220:192);
+        this._sideColumn.width=this._sidebar.width;
+        if(this._skeletonSidebar){
+            this._skeletonSidebar.width=this._sidebar.width;
+            this._skeletonPlot.set_style(`height: ${height}px; border-radius: 8px; background-color: rgba(255,255,255,0.08);`);
+        }
+        this._sidebar.x_expand=false;
+        this._sidebar.x_align=Clutter.ActorAlign.END;
+        const sky = large ? 64 : 58;
+        this._sky.set_style(`width: ${sky}px; height: ${sky}px;`);
+        // Temperature and alternate metrics request the same drawing height.
+        this._weatherGraph._plot?.set_style(`height: ${graphPlotHeight(this.pageHeight)}px;`);
+        this._alternateKey=null;
+    }
+    onPageHeight() {
+        this._applyCardSize();
+        if (this._picker?.visible)
+            this._buildPicker(this._sources(),this._selectedCity);
+        if (this.active)
+            this._render();
+    }
+    clockChanged() {if(this.active){this._shownWeather=null;this._sync();}}
+    _syncExtra(state,city,date) {
+        const sample=modelSample(state,date,city);
+        const bounds=dayBounds(date,city);
+        const location=city.location;
+        let coords=null,eventKey=null;
+        try {
+            if(location?.has_coords()){
+                coords=location.get_coords();
+                eventKey=JSON.stringify([coords,bounds[0],bounds[1]]);
+            }
+        }catch(_){}
+        if(eventKey!==this._eventKey){this._eventKey=eventKey;this._events=eventKey?dayEvents(coords,bounds):null;}
+        const pressure=sample?.pressure_msl??null,visibility=sample?.visibility??null;
+        const bearing=windBearing(sample),windName=bearing?.name??null;
+        const pressureText=pressure===null?null:`${Math.round(pressure)} hPa`;
+        const dew=tempText(sample?.dew_point_2m);
+        const visText=visibility===null?null:`${Number((visibility/1000).toFixed(1))} km`;
+        const time=t=>{
+            if(t===null||t===undefined)return '—';
+            const dt=GLib.DateTime.new_from_unix_utc(Math.round(t/1000));
+            return Format.timeOfDay(city?dt.to_timezone(city.timezone):dt.to_local());
+        };
+        const daily=state.daily?.[civilKey(date)];
+        const nativeTime=t=>Number.isFinite(t)&&t>=bounds[0]&&t<bounds[1]?t:null;
+        const nativeRise=nativeTime(daily?.sunrise),nativeSet=nativeTime(daily?.sunset);
+        const sun=this._events?.sun,moon=this._events?.moon;
+        const rise=nativeRise??sun?.rise, set=nativeSet??sun?.set;
+        const daylight=Number.isFinite(rise)&&Number.isFinite(set)&&set>rise?set-rise:null;
+        const now=Date.now();
+        // Marker shows elapsed fraction of daylight, not physical altitude.
+        const profile=solarProfile(rise,set,this._events?.coords,bounds,now);
+        const phase=lunarPhase((bounds[0]+bounds[1])/2);
+        const eventText=(value,known)=>value===null||value===undefined?(known?'No event':'—'):time(value);
+        const sunRows=[eventText(rise,!!sun),eventText(set,!!sun)];
+        const moonRows=[eventText(moon?.rise,!!moon),eventText(moon?.set,!!moon)];
+        const sunTitle='Sun'+(nativeRise!==null&&nativeSet!==null?'':' · approx.');
+        const key=JSON.stringify([pressure,pressureText,dew,visText,windName,bearing,sunTitle,sunRows,moonRows,daylight,profile,phase]);
+        if(key===this._extraKey)return;
+        this._extraKey=key;this._detailsHost.destroy_all_children();this._astroHost.destroy_all_children();
+        this._detailsHost.add_child(weatherDetails({pressure,pressureText,dew,visText,windName,bearing}));
+        for(const tile of astronomyTiles({sunTitle,sunRows,moonRows,profile,phase,daylight,daylightText:daylight===null?'Daylight unavailable':`${durationText(daylight)} daylight`}))this._astroHost.add_child(tile);
+    }
+    _syncSupplement(city,date) {
+        const key=coordinateKey(city.location);
+        const bounds=city?cityBounds(date,city.timezone):[+civil(date),+plusDays(date,1)];
+        const weatherState=this._supplement.state('weather'),airState=this._supplement.state('air');
+        const weather=daySupplement(weatherState?.rows,bounds);
+        const air=daySupplement(airState?.rows,bounds);
+        const gust=maxMetric(weather,'wind_gusts_10m'),rain=maxMetric(weather,'precipitation_probability'),amount=maxMetric(weather,'precipitation'),uv=maxMetric(weather,'uv_index'),aqi=maxMetric(air,'european_aqi');
+        const airGate=this._supplement.gate('air');
+        const loading=!airState?.rows&&['pending','spacing','cooldown','ready'].includes(airGate.reason);
+        const airStatus=loading?(airGate.reason==='pending'?'Loading…':'Waiting…'):
+            airGate.reason==='budget'?'Daily request limit reached':
+            airGate.reason==='backoff'?'Provider backoff':airGate.reason==='failure'?'Air forecast unavailable':null;
+        const pollenToday=city?GLib.DateTime.new_from_unix_utc(Math.floor(Date.now()/1000)).to_timezone(city.timezone):null;
+        const civilToday=pollenToday?new Date(pollenToday.get_year(),pollenToday.get_month()-1,pollenToday.get_day_of_month()):civil(new Date());
+        const pollenDay=+date>=+civilToday&&+date<+plusDays(civilToday,4);
+        const pollen=pollenCoverage(key)&&pollenDay?pollenPeaks(air):[];
+        const pollenKey=JSON.stringify([key,+date,pollen,airStatus,!!airState?.stale]);
+        if(pollenKey!==this._pollenKey){
+            this._pulse.stop();this._pollenBar=null;this._pollenKey=pollenKey;this._pollenTile.destroy_all_children();
+            this._pollenBar=renderPollen(this._pollenTile,{pollen,covered:pollenCoverage(key),pollenDay,airStatus,loading,stale:airState?.stale});
+        }
+        const stale=!!(weatherState?.stale&&weather.length||airState?.stale&&air.length);
+        const signature=JSON.stringify([key,+date,gust,rain,amount,uv,aqi,airStatus,stale]);
+        if(signature!==this._supplementKey){
+            this._pulse.stop();this._aqiBar=null;this._supplementKey=signature;this._supplementTile.destroy_all_children();
+            this._aqiBar=renderDailyPeaks(this._supplementTile,{gust,rain,amount,uv,aqi,uvText:uv===null?'':uvCategory(uv),aqiText:aqi===null?'':aqiCategory(aqi),stale,loading});
+        }
+        this._syncLoadingPulse();
+        for(const [name,b] of this._metricButtons)b.checked=name===this._metric;
+        const other=this._metric!=='Temperature';this._alternate.visible=other;
+        this._weatherGraph.visible=!other&&this._localGraph;this._weatherHours.visible=!other&&!this._localGraph;
+        if(!other)return;
+        const [field,unit]=alternateMetrics[this._metric];
+        // All metrics show the full selected city-local day, including today.
+        const series=metricSeries(weather,field);
+        const plotKey=JSON.stringify([key,+date,this._metric,this.pageHeight,series.rows]);if(plotKey===this._alternateKey)return;
+        this._alternateKey=plotKey;this._alternate.destroy_all_children();
+        const height=graphPlotHeight(this.pageHeight);
+        this._alternate.add_child(alternatePlot(series,field,height));
+        const markers=metricAnnotations(series,field,unit,city);
+        this._alternate.add_child(markers);
+    }
+    _syncLoadingPulse(){
+        if(!this._pulse)return;
+        const active=this.active&&this.mapped&&St.Settings.get().enable_animations;
+        if (!this._dashboard) {
+            this._pulse.sync([], false);
+            return;
+        }
+        const loading=this._skeleton?.visible&&['pending','spacing','cooldown','ready'].includes(this._supplement?.gate('weather').reason);
+        const bars=loading?this._skeletonBars:this._scroll?.visible?[this._pollenBar,this._aqiBar].filter(Boolean):[];
+        this._pulse.sync(bars??[],active);
+    }
+    _scheduleEligibility(){
+        this.cancel('weather-eligibility');
+        if(!this.active)return;
+        const now=Date.now(),at=this._supplement.retryAt(now);
+        // The minute tick handles distant deadlines, avoiding an extra long timer.
+        // Each sync replaces the one short wake-up; no polling or countdown.
+        if(Number.isFinite(at)&&at-now<=60000)
+            this.later('weather-eligibility',Math.max(1,Math.ceil(at-now)),()=>{if(this.active)this._sync();});
+    }
+    _sync(manual=false) {
+        const locationClient=Weather.shellClient();
+        const city=this._cities.find(c=>sameCity(c,this._selectedCity))??null;
+        this._selectedCity=city;
+        const source=city??localSource(locationClient);
+        const key=coordinateKey(source?.location);
+        if (key!==this._sourceKey || !sameCity(city,this._sourceCity)) {this._date=null;this._stripKey=null;this._shownWeather=null;this._sourceCity=city;this._sourceKey=key;this._eventKey=undefined;this._events=null;}
+        const sources=this._sources();
+        const localName=localCityName(locationClient);
+        this._selectorLabel.text=city?.name??localName;
+        this._citySelector.reactive=sources.length>1;
+        this._citySelector.can_focus=sources.length>1;
+        this._picker.visible=!!this._pickingCity&&sources.length>1;
+        this._pickerLayer.visible=this._picker.visible;
+        if(this._picker.visible){
+            this._syncPickerStyle();
+            if(this._pickerLocalName!==localName||!this._pickerSources||this._pickerSources.length!==sources.length||sources.some((s,i)=>!sameCity(s,this._pickerSources[i]))||!sameCity(city,this._pickerSelected)){
+                this._pickerSources=sources;this._pickerSelected=city;this._pickerLocalName=localName;
+                this._buildPicker(sources,city);
+            }
+        }else {this._pickingCity=false;this._syncPickerStyle();}
+        // No GWeather forecast, refresh or city-cache calls. Select only the
+        // current location; even when loading, start the Open-Meteo request.
+        if(this.active)this._supplement.ensure(key,Date.now(),manual);
+        else if(this._supplement.key!==key)this._supplement.select(key);
+        this._scheduleEligibility();
+        this._renderSource = source;
+        this._render();
+    }
+
+    _render() {
+        const source = this._renderSource;
+        const dashboard = this._dashboard;
+        const state = this._supplement.state('weather');
+        const available = !!source && !!this._sourceKey;
+        const now = new Date();
+        const unit = temperatureUnit();
+        const days = available ? forecastDays(state,source,now,unit,!dashboard) : [];
+        const selected = dashboard
+            ? days.find(d=>d.date.getTime()===this._date)??days[0]
+            : days.find(d=>d.today);
+        if (dashboard)
+            this._date=selected?.date.getTime()??null;
+        this._dateLabel.text=dashboard&&selected?cleanDate(GLib.DateTime.new_local(selected.date.getFullYear(),selected.date.getMonth()+1,selected.date.getDate(),12,0,0).format('%A, %e %B')):'';
+        this._scroll.visible=!!selected;this._weatherView.visible=!!selected;
+        if(dashboard&&available&&!selected&&!this._skeleton)this._buildSkeleton();
+        if(this._skeleton)this._skeleton.visible=dashboard&&available&&!selected;
+        this._message.visible=!available||(!dashboard&&!selected);
+        this._cityCredit.visible=!!selected;
+        const status=available?this._supplement.status('weather'):'Set a location in GNOME Weather or choose a World Clock city';
+        this._message.text=status;
+        if(this._skeleton?.visible&&this._skeletonStatus.text!==status)this._skeletonStatus.text=status;
+        this._sideColumn.visible=this._sidebar.visible=this._stripHeader.visible=this._extra.visible=dashboard&&!!selected;
+        this._strip.visible=!!selected;
+        if(!selected){
+            if(!dashboard&&this.get_style())this.set_style(null);
+            this._syncLoadingPulse();this._sky.stop();this._shownWeather=null;return;
+        }
+        this._cityBar.visible=dashboard;
+        if (dashboard)
+            this._cityName.text=state?.stale?'Cached forecast':this._supplement.pending.size?'Updating…':' ';
+        this._cityCredit.text='Data: Open-Meteo · CAMS ENSEMBLE';
+        this._cityCredit.visible=!!this._cityCredit.text;
+        this._cityStatus.visible=false;this._weatherTop.visible=true;
+        if (!dashboard) {
+            this._alternate.visible=false;
+            this._weatherHours.visible=false;
+            this._weatherGraph.visible=true;
+        }
+        const day = dashboard ? selected.day : {...selected.day, hours:rollingHours(state?.rows,source,+now,unit)};
+        this._renderWeatherDay(day,source);
+        if (this._sky._icon) {
+            const iconStyle = !dashboard ? `icon-size: ${this._large ? 60 : 52}px;` :
+                this._sky._localArt ? `icon-size: ${this._large ? 58 : 50}px;` : '';
+            if (this._sky._icon.get_style() !== iconStyle) this._sky._icon.set_style(iconStyle);
+        }
+        if (dashboard) {
+            this._syncExtra(state,source,selected.date);
+            this._syncSupplement(source,selected.date);
+        } else {
+            this._syncLoadingPulse();
+        }
+        const colorful = this._settings.get_boolean('local-atmosphere');
+        const low=dashboard ? Math.min(...days.map(d=>d.day.low).filter(Number.isFinite)) : null;
+        const high=dashboard ? Math.max(...days.map(d=>d.day.high).filter(Number.isFinite)) : null;
+        const stripKey=JSON.stringify([this._date,colorful,!dashboard&&this._large,days.map(d=>[+d.date,d.icon,d.day.summary,d.day.high,d.day.low,d.today])]);
+        if(stripKey===this._stripKey)return;
+        this._stripKey=stripKey;this._strip.destroy_all_children();
+        for(const item of days){
+            const day=item.day;
+            const selected=item.date.getTime()===this._date;
+            const title=item.today?'Today':cleanDate(GLib.DateTime.new_local(item.date.getFullYear(),item.date.getMonth()+1,item.date.getDate(),12,0,0).format('%a %e'));
+            this._strip.add_child(dashboard
+                ? forecastRow(item,title,selected,colorful,rangeGeometry(day,low,high),()=>this._pick(item.date))
+                : forecastRow(item,title,false,colorful,null,null,null,this._large ? 26 : 22));
+        }
+    }
+});

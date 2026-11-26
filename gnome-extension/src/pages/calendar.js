@@ -15,6 +15,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {REMINDER_LATE_MS, occurrenceKey, parseReminderId, spanOf, standsInFor} from '../calendarRules.js';
 import {VERTICAL, onUiScale, px} from '../compat.js';
+import {PAGE_HEIGHT} from '../expanded.js';
 import * as Format from '../format.js';
 import {icon, iconButton, label} from '../widgets.js';
 import * as WorldClocks from '../worldClocks.js';
@@ -23,12 +24,12 @@ import {onHover} from './tasks.js';
 
 /** The month grid's height, shared by its rows: what the page has under the title and weekdays (39 of its
  * 144 inside); sizes in CSS pixels (see `px`). Five weeks fill it, six take smaller days (`isle-cal-six-weeks`).
- * A taller page (Settings → Size) gives the grid its extra height and its days more room
+ * A taller page gives the grid its extra height and its days more room
  * (`isle-cal-tall`), rows no taller than TALL_ROW_HEIGHT. */
 const GRID_HEIGHT = 105;
 const MAX_ROW_HEIGHT = 21;
-const STANDARD_PAGE_HEIGHT = 150;
-const TALL_ROW_HEIGHT = 32;
+const BASE_GRID_PAGE_HEIGHT = 150;
+const TALL_ROW_HEIGHT = 35;
 /** Events of a desktop calendar with no colour of its own (blue), and Isle's own (orange), as RGB. */
 const SYSTEM_COLOR = [10, 132, 255];
 const OWN_COLOR = [255, 159, 10];
@@ -40,7 +41,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** An event's ×: a 10 px icon and 3 px around it. */
 const REMOVE_SIZE = 16;
 /** Cities the strip under the events names; the rest are counted ("+2"). */
-const STRIP_CITIES = 3;
+// Native page sizes: use a wider month column without widening the island.
+function calendarLayout(height) {
+    const large = height > PAGE_HEIGHT;
+    return {cell: large ? 38 : 32, month: large ? 266 : 224,
+        gap: large ? 22 : 16, stripCities: large ? 3 : 2,
+        grid: GRID_HEIGHT + Math.max(0, height - BASE_GRID_PAGE_HEIGHT)};
+}
+
+// Cumulative rounding avoids fractional-scale gaps and keeps weekdays aligned.
+function calendarCellWidth(index, cell, scale) {
+    return Math.round((index + 1) * cell * scale) - Math.round(index * cell * scale);
+}
 /** The time the line typed reads as shows this long (ms) after the last key. */
 const PREVIEW_DELAY_MS = 120;
 /** How long the field says an event was kept on this computer instead (ms). */
@@ -133,8 +145,12 @@ export const CalendarPage = GObject.registerClass({
             height,
         });
         this.name = 'calendar';
-        this._gridHeight = GRID_HEIGHT + Math.max(0, (height ?? STANDARD_PAGE_HEIGHT) - STANDARD_PAGE_HEIGHT);
-        onUiScale(this, scale => (this.layout_manager.spacing = 24 * scale));
+        this._calendarLayout = calendarLayout(height ?? PAGE_HEIGHT);
+        this._gridHeight = this._calendarLayout.grid;
+        onUiScale(this, scale => {
+            this._calendarScale = scale;
+            this._applyCalendarLayout();
+        });
         this._today = startOfDay(new Date());
         /** The day whose events are listed. */
         this._selected = this._today;
@@ -158,8 +174,10 @@ export const CalendarPage = GObject.registerClass({
         /** Whether the list shows where new events go, in place of the events. */
         this._picking = false;
 
-        this.add_child(this._buildMonth());
+        this._monthColumn = this._buildMonth();
+        this.add_child(this._monthColumn);
         this.add_child(this._buildAgenda());
+        this._applyCalendarLayout();
         this._targetChanged = settings.connect('changed::event-calendar', () => this._syncTarget());
         this.connect('destroy', () => settings.disconnect(this._targetChanged));
         this._loadCalendars();
@@ -172,7 +190,6 @@ export const CalendarPage = GObject.registerClass({
         this._worldSettings = WorldClocks.shellSettings();
         this._worldChanged = this._worldSettings?.connect('changed::locations', () => this._syncWorld()) ?? 0;
         this.connect('destroy', () => this._worldChanged && this._worldSettings.disconnect(this._worldChanged));
-
         this.watch(['events'], () => {
             this._refresh();
             this._scheduleAlarm();
@@ -292,6 +309,18 @@ export const CalendarPage = GObject.registerClass({
 
     // Building
 
+    _applyCalendarLayout() {
+        const {cell, month, gap, grid} = this._calendarLayout;
+        const scale = this._calendarScale ?? 1;
+        this.layout_manager.spacing = Math.round(gap * scale);
+        if (!this._monthColumn) return;
+        this._monthColumn.width = Math.round(month * scale);
+        this._grid.height = Math.round(grid * scale);
+        this._weekdayLabels.forEach((actor, i) => (actor.width = calendarCellWidth(i, cell, scale)));
+        for (const row of this._grid.get_children())
+            row.get_children().forEach((actor, i) => (actor.width = calendarCellWidth(i, cell, scale)));
+    }
+
     /** Header with month, year and arrows, the weekday letters, and the empty grid. */
     _buildMonth() {
         const column = new St.BoxLayout({...VERTICAL, style_class: 'isle-cal-month', y_align: Clutter.ActorAlign.CENTER});
@@ -300,6 +329,7 @@ export const CalendarPage = GObject.registerClass({
         const header = new St.BoxLayout({style_class: 'isle-cal-month-header'});
         const title = new St.BoxLayout({style_class: 'isle-cal-month-title-box'});
         this._monthName = label('', 'isle-cal-month-name');
+        this._monthName.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         this._year = label('', 'isle-cal-year');
         title.add_child(this._monthName);
         title.add_child(this._year);
@@ -315,22 +345,30 @@ export const CalendarPage = GObject.registerClass({
         column.add_child(header);
 
         const weekdays = new St.BoxLayout({style_class: 'isle-cal-weekdays'});
+        this._weekdayLabels = [];
         this._weekStart = Shell.util_get_week_start();
         this._weekend = Format.weekendDays(GLib.getenv('LC_ALL') || GLib.getenv('LC_TIME') || GLib.getenv('LANG') || '');
         // 4 Jan 1970 was a Sunday.
         const days = [...Array(7).keys()].map(i => new Date(1970, 0, 4 + (this._weekStart + i) % 7));
         const names = days.map(day => dateTime(day).format('%a'));
-        // A letter each, unless that says too little: two where most days share one ("CN T2 T3" in Vietnamese).
-        const initials = names.map(name => name.slice(0, 1).toUpperCase());
-        const short = new Set(initials).size < 4 ? names.map(name => name.slice(0, 2).toUpperCase()) : initials;
+        // Two locale-aware letters make Tuesday/Thursday and Saturday/Sunday distinct.
+        const short = names.map(name => Array.from(name).slice(0, 2).join('').toLocaleUpperCase());
         days.forEach((day, i) => {
             const weekend = this._weekend.includes(day.getDay());
-            weekdays.add_child(label(short[i], `isle-cal-weekday${weekend ? ' weekend' : ''}`, {x_align: Clutter.ActorAlign.CENTER}));
+            // Size the cell, not the label: the original CSS gives the label a
+            // narrow width. Center its actual text actor in the same bin used by dates.
+            const cell = new St.Widget({layout_manager: new Clutter.BinLayout(), style_class: 'isle-cal-cell'});
+            const actor = label(short[i], `isle-cal-weekday${weekend ? ' weekend' : ''}`,
+                {x_expand: true, x_align: Clutter.ActorAlign.CENTER, accessible_name: dateTime(day).format('%A')});
+            actor.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+            actor.clutter_text.line_alignment = Pango.Alignment.CENTER;
+            cell.add_child(actor);
+            this._weekdayLabels.push(cell);
+            weekdays.add_child(cell);
         });
         column.add_child(weekdays);
 
         this._grid = new St.BoxLayout({...VERTICAL, style_class: 'isle-cal-grid', y_align: Clutter.ActorAlign.START});
-        onUiScale(this._grid, scale => (this._grid.height = this._gridHeight * scale));
         column.add_child(this._grid);
         return column;
     }
@@ -344,7 +382,7 @@ export const CalendarPage = GObject.registerClass({
         this._dayName.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         header.add_child(this._dayName);
         this._worldButton = iconButton('isle-globe', 'isle-button-flat isle-cal-world-toggle',
-            () => this._setShowingWorld(!this._showingWorld), {size: 13, accessibleName: 'World clocks'});
+            () => this._setShowingWorld(!this._showingWorld), {size: this.pageHeight > PAGE_HEIGHT ? 15 : 13, accessibleName: 'World clocks'});
         this._worldButton.y_align = Clutter.ActorAlign.CENTER;
         this._worldButton.visible = false;
         // Drawn white: dimmed while off, as the tabs' icons.
@@ -441,9 +479,9 @@ export const CalendarPage = GObject.registerClass({
         return column;
     }
 
+    // Phase 10b: Calendar is independent of the Advanced Weather page.
     // World clocks
 
-    /** The globe and the strip while there are cities; with none left, back to the events. */
     _syncWorld() {
         this._cities = this._worldEnabled ? WorldClocks.readCities(this._worldSettings) : [];
         this._worldButton.visible = this._cities.length > 0;
@@ -456,8 +494,9 @@ export const CalendarPage = GObject.registerClass({
 
     /** Swaps the events for the world clocks, or back; the globe button follows. */
     _setShowingWorld(showing) {
-        if (showing)
+        if (showing) {
             this._setPicking(false);
+        }
         this._showingWorld = showing;
         this._worldButton.checked = showing;
         this._worldButton.child.opacity = showing ? 255 : 150;
@@ -477,11 +516,15 @@ export const CalendarPage = GObject.registerClass({
         this._worldStrip.child.destroy_all_children();
         this._worldList.destroy_all_children();
         this._worldClocks = [];
-        for (const [i, {name, timezone}] of this._cities.entries()) {
+        const stripCities = this._calendarLayout.stripCities;
+        for (const [i, clockCity] of this._cities.entries()) {
+            const {name, timezone} = clockCity;
             const clock = {timezone};
-            if (i < STRIP_CITIES) {
-                const chip = new St.BoxLayout({style_class: 'isle-cal-world-chip'});
-                chip.add_child(label(name, 'isle-cal-world-chip-city'));
+            if (i < stripCities) {
+                const chip = new St.BoxLayout({style_class: 'isle-cal-world-chip', x_expand: true});
+                const cityName = label(name, 'isle-cal-world-chip-city', {x_expand: true});
+                cityName.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+                chip.add_child(cityName);
                 clock.chipTime = label('', 'isle-cal-world-chip-time');
                 chip.add_child(clock.chipTime);
                 this._worldStrip.child.add_child(chip);
@@ -499,8 +542,8 @@ export const CalendarPage = GObject.registerClass({
             this._worldList.add_child(row);
             this._worldClocks.push(clock);
         }
-        if (this._cities.length > STRIP_CITIES)
-            this._worldStrip.child.add_child(label(`+${this._cities.length - STRIP_CITIES}`, 'isle-cal-world-chip-city'));
+        if (this._cities.length > stripCities)
+            this._worldStrip.child.add_child(label(`+${this._cities.length - stripCities}`, 'isle-cal-world-chip-city'));
         this._tickWorld();
     }
 
@@ -679,8 +722,13 @@ export const CalendarPage = GObject.registerClass({
 
     /** Taller or back (Settings → Size): the month drawn again for its new room. */
     onPageHeight(height) {
-        this._gridHeight = GRID_HEIGHT + Math.max(0, height - STANDARD_PAGE_HEIGHT);
-        this._grid.height = px(this._gridHeight);
+        const previous = this._calendarLayout.stripCities;
+        this._calendarLayout = calendarLayout(height);
+        this._gridHeight = this._calendarLayout.grid;
+        if (this._worldButton) this._worldButton.child.icon_size = height > PAGE_HEIGHT ? 15 : 13;
+        this._applyCalendarLayout();
+        if (previous !== this._calendarLayout.stripCities && this._cities?.length)
+            this._buildWorld();
         this._shownMonth = null;
         this._refresh();
         this.markCold();
@@ -753,6 +801,7 @@ export const CalendarPage = GObject.registerClass({
             }
             this._grid.add_child(week);
         }
+        this._applyCalendarLayout();
     }
 
     /** A day's style: today, picked, or a weekend day. */
