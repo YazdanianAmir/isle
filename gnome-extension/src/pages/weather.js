@@ -27,6 +27,7 @@ const plusDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() +
 const sameCity = (a, b) => a === b || (!!a && !!b && a.location.equal(b.location));
 const RANGE = 7; // Today plus six city-local calendar days; no pagination.
 const OVERVIEW_RANGE = 5;
+const OVERVIEW_METRIC_ICON_SIZE = 12;
 const cleanDate = text => text.replace(/\s+/g, ' ').trim();
 function localCityName(client) {
     try {
@@ -115,18 +116,35 @@ export function forecastDays(state,city,now=new Date(),unit=temperatureUnit(),{o
         const high=Number.isFinite(daily?.temperature_2m_max)?displayTemp(daily.temperature_2m_max,unit):Math.max(...temps);
         const low=Number.isFinite(daily?.temperature_2m_min)?displayTemp(daily.temperature_2m_min,unit):Math.min(...temps);
         const weather=condition(main.weather_code,main.is_day!==0);
+        const feelsLabel = overview ? 'Feels like' : 'Feels';
         const details=[
-            Number.isFinite(main.apparent_temperature)?`Feels ${Math.round(displayTemp(main.apparent_temperature,unit))}°`:'Feels —',
+            Number.isFinite(main.apparent_temperature)?`${feelsLabel} ${Math.round(displayTemp(main.apparent_temperature,unit))}°`:`${feelsLabel} —`,
             Number.isFinite(main.wind_speed_10m)?`Wind ${Number(main.wind_speed_10m.toFixed(1))} km/h`:'Wind —',
             Number.isFinite(main.relative_humidity_2m)?`Humidity ${Math.round(main.relative_humidity_2m)}%`:'Humidity —',
         ];
+        let rain = null;
+        if (overview && (i === 0 || +date === selectedDate)) {
+            // Each probability covers the hour ending at its timestamp.
+            const hour = 3600000;
+            const rainSample = i === 0
+                ? state.rows.find(row => row.time > +now && row.time <= +now + hour)
+                : main;
+            const chance = rainSample?.precipitation_probability;
+            if (Number.isFinite(chance)) {
+                const period = [rainSample.time - hour, rainSample.time].map(time =>
+                    GLib.DateTime.new_from_unix_utc(Math.floor(time / 1000)).to_timezone(city.timezone));
+                const offsetChanges = period[0].get_utc_offset() !== period[1].get_utc_offset();
+                const times = period.map(dt => Format.timeOfDay(dt) + (offsetChanges ? ` ${dt.format('%Z')}` : ''));
+                rain = {chance: Math.round(chance), period: times.join('–')};
+            }
+        }
         // Overview only needs full-day samples for a selected future date.
         // Dashboard also includes earlier hours when viewing today.
         const fullDay = !overview || (i > 0 && +date === selectedDate);
         const hours=fullDay ? rows.map(row => forecastHour(row,city,unit)) : [];
         // Daily icon represents the daily weather code, not the current night.
         days.push({date,today:i===0,icon:condition(daily?.weather_code??main.weather_code,true).icon,
-            day:{...weather,temp:Math.round(displayTemp(main.temperature_2m,unit)),high:Math.round(Math.max(high,low)),low:Math.round(Math.min(high,low)),details,hours}});
+            day:{...weather,temp:Math.round(displayTemp(main.temperature_2m,unit)),high:Math.round(Math.max(high,low)),low:Math.round(Math.min(high,low)),details,hours,...(rain ? {rain} : {})}});
     }
     return days;
 }
@@ -560,6 +578,11 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         scrollContent.add_child(this._body);
         this._scroll.set_child(scrollContent);
         this._content.add_child(this._scroll);
+        this._rainTooltipLayer = new St.Widget({layout_manager: new Clutter.FixedLayout(),
+            x_expand: true, y_expand: true, reactive: false});
+        this._rainTooltip = label('', 'isle-weather-rain-tooltip', {visible: false, reactive: false});
+        this._rainTooltipLayer.add_child(this._rainTooltip);
+        this._content.add_child(this._rainTooltipLayer);
         // A single Isle-styled surface, not a PopupMenu nested in a ScrollView.
         // Its short list is a natural-height box; only long lists get a viewport.
         this._picker = new St.BoxLayout({...VERTICAL,reactive:true,visible:false,
@@ -642,12 +665,6 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._detailLeft.add_child(this._supplementTile);
         this._overviewHero = new St.BoxLayout({x_expand:true,y_expand:true,style_class:'isle-weather-overview-hero'});
         this._overviewConditions = new St.BoxLayout({style:'spacing: 6px;'});
-        // Move only the painted summary. Its original allocation keeps the
-        // temperature row, metrics and graph at their existing sizes.
-        this._weatherNow.connect('notify::allocation', () => {
-            if (!this._dashboard)
-                this._weatherSummary.translation_x = -this._weatherNow.get_allocation_box().x1;
-        });
         card.add_child(this._overviewHero);
         this._placePresentation();
         this._applyCardSize();
@@ -673,13 +690,12 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const dashboard = this._dashboard;
         const card = this._weatherView;
         this._shownWeather = this._stripKey = null;
+        this._rainTooltip.hide();
         if (this._sky.playing)
             this._sky.stop();
         this.set_style(dashboard ? null : 'padding: 0;');
-        if (dashboard) {
+        if (dashboard)
             this._overviewTint.hide();
-            this._weatherSummary.translation_x = 0;
-        }
         // In the compact header, let the city name ellipsize first.
         this._cityCredit.clutter_text.ellipsize = dashboard ? Pango.EllipsizeMode.END : Pango.EllipsizeMode.NONE;
         const conditions = dashboard ? this._overviewConditions : this._weatherTop;
@@ -690,6 +706,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             [this._weatherGraph, dashboard ? this._overviewHero : card],
             [this._strip, dashboard ? card : this._sidebar],
             [this._cityCredit, dashboard ? this._header : this._cityBar],
+            [this._weatherSummary, dashboard ? this._weatherTop : this._weatherNow],
         ])
             parent.remove_child(actor);
 
@@ -697,6 +714,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._weatherTop.remove_child(this._overviewConditions);
             this._weatherTop.insert_child_at_index(this._sky,0);
             this._weatherTop.insert_child_at_index(this._weatherNow,1);
+            this._weatherNow.add_child(this._weatherSummary);
             card.insert_child_at_index(this._weatherTop, card.get_children().indexOf(this._metricSelector));
             card.insert_child_at_index(this._weatherGraph, card.get_children().indexOf(this._alternate));
             this._sidebar.add_child(this._strip);
@@ -705,6 +723,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._overviewConditions.add_child(this._sky);
             this._overviewConditions.add_child(this._weatherNow);
             this._weatherTop.insert_child_at_index(this._overviewConditions,0);
+            this._weatherTop.insert_child_at_index(this._weatherSummary,1);
             this._overviewHero.add_child(this._weatherTop);
             this._overviewHero.add_child(this._weatherGraph);
             card.add_child(this._strip);
@@ -716,8 +735,9 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._strip.set_style(dashboard ? 'spacing: 2px;' :
             'spacing: 4px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.12);');
         this._weatherTop.layout_manager.orientation = dashboard ? Clutter.Orientation.HORIZONTAL : Clutter.Orientation.VERTICAL;
-        this._weatherTop.set_style(dashboard ? 'spacing: 8px; padding: 0 2px;' : 'spacing: 8px;');
+        this._weatherTop.set_style(dashboard ? 'spacing: 8px; padding: 0 2px;' : null);
         this._weatherTop.x_expand = dashboard;
+        this._weatherNow.x_expand = dashboard;
         // Keep the sky's expanding layers from growing the Dashboard summary.
         this._weatherTop.y_expand = !dashboard;
         this._weatherTop.y_align = dashboard ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.CENTER;
@@ -725,7 +745,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._weatherGraph.overview = !dashboard;
         card.y_expand = true;
         // Keep the content inset while letting the Overview tint span the full page.
-        this._root.set_style(dashboard ? 'spacing: 6px;' : 'spacing: 8px; padding: 6px 20px 0;');
+        this._root.set_style(dashboard ? 'spacing: 6px;' : 'spacing: 2px; padding: 6px 20px 0;');
         this._citySelector.set_style('border-radius: 9px; padding: 4px 9px;');
         this._overviewHero.visible = !dashboard;
         this._metricSelector.visible = dashboard;
@@ -771,6 +791,45 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         return card.weatherView;
     }
 
+    _addRainReading({chance, period}) {
+        const text = `Rain ${chance}%`;
+        const row = weatherDetail(text, true, OVERVIEW_METRIC_ICON_SIZE);
+        row.reactive = row.track_hover = row.can_focus = true;
+        row.accessible_name = `${text} · ${period}`;
+        const tooltip = this._rainTooltip;
+        const layer = this._rainTooltipLayer;
+        const sync = () => {
+            if (!this.active || this._dashboard || this._pickingCity || !(row.hover || row.has_key_focus())) {
+                tooltip.hide();
+                return;
+            }
+            const [stageX, stageY] = row.get_transformed_position();
+            const [ok, x, y] = layer.transform_stage_point(stageX, stageY);
+            if (!ok) {
+                tooltip.hide();
+                return;
+            }
+            tooltip.text = period;
+            const [, width] = tooltip.get_preferred_width(-1);
+            const [, height] = tooltip.get_preferred_height(width);
+            tooltip.set_position(
+                Math.max(0, Math.min(x + row.width + px(6), layer.width - width)),
+                Math.max(0, Math.min(y + (row.height - height) / 2, layer.height - height)));
+            tooltip.show();
+        };
+        row.connect('notify::hover', sync);
+        row.connect('key-focus-in', sync);
+        row.connect('key-focus-out', sync);
+        row.connect('key-press-event', (_actor, event) => {
+            if (tooltip.visible && event.get_key_symbol() === Clutter.KEY_Escape) {
+                tooltip.hide();
+                return Clutter.EVENT_STOP;
+            }
+            return Clutter.EVENT_PROPAGATE;
+        });
+        this._weatherDetails.add_child(row);
+    }
+
     _renderWeatherDay(day, city) {
         const sky = Weather.skyOf(day.icon);
         const atmosphere = this._settings.get_boolean('local-atmosphere');
@@ -800,8 +859,13 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._weatherBig.text = `${day.temp}°`;
             this._weatherSummary.text = [day.summary, `↑${day.high}° ↓${day.low}°`].filter(Boolean).join('  ·  ');
             this._weatherDetails.destroy_all_children();
+            this._rainTooltip.hide();
             for (const text of day.details)
-                this._weatherDetails.add_child(weatherDetail(text, atmosphere));
+                this._weatherDetails.add_child(this._dashboard
+                    ? weatherDetail(text, atmosphere)
+                    : weatherDetail(text, true, OVERVIEW_METRIC_ICON_SIZE));
+            if (!this._dashboard && day.rain)
+                this._addRainReading(day.rain);
             this._weatherHours.destroy_all_children();
             this._weatherGraph.setHours(day.hours);
             const fallback = this._dashboard && !this._localGraph;
@@ -915,6 +979,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._tick();
     }
     onDeactivate() {
+        this._rainTooltip.hide();
         this._pulse.stop();
         this.cancel('weather-eligibility');
         this._disconnectLocation();
@@ -925,11 +990,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     _applyCardSize() {
         if (!this._weatherGraph) return;
         if (!this._dashboard) {
-            const sky = this._large ? 66 : 58;
-            this._sky.set_style(`width: ${sky}px; height: ${sky}px;`);
-            // St's height also sets a minimum unless overridden. Let the
-            // expandable plot yield space to the full, measured forecast strip.
-            this._weatherGraph._plot?.set_style(`height: ${this._large ? 96 : 72}px; min-height: 0px;`);
+            this._sky.set_style(null);
+            this._weatherGraph._plot?.set_style(null);
             return;
         }
         const large = this._large;
@@ -1135,7 +1197,10 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._message.text=status;
         if(this._skeleton?.visible&&this._skeletonStatus.text!==status)this._skeletonStatus.text=status;
         this._sideColumn.visible=this._sidebar.visible=this._stripHeader.visible=this._detailPair.visible=dashboard&&!!selected;
-        this._strip.visible=!!selected;
+        // Keep the five-day Overview strip hidden at the regular page height.
+        this._strip.visible=dashboard&&!!selected;
+        if (!selected || this._pickingCity)
+            this._rainTooltip.hide();
         if(!selected){
             this._overviewTint.hide();
             this._syncLoadingPulse();this._sky.stop();this._shownWeather=null;return;
@@ -1156,8 +1221,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             : selected.day;
         this._renderWeatherDay(day,source);
         if (this._sky._icon) {
-            const iconStyle = !dashboard ? `icon-size: ${this._large ? 64 : 56}px;` :
-                this._sky._localArt ? `icon-size: ${this._large ? 58 : 50}px;` : '';
+            const iconStyle = dashboard && this._sky._localArt ? `icon-size: ${this._large ? 58 : 50}px;` : '';
             if (this._sky._icon.get_style() !== iconStyle) this._sky._icon.set_style(iconStyle);
         }
         if (dashboard) {

@@ -20,11 +20,12 @@ import {Bars, PrivacyDots, RecordingDot, Ring, easeTo, fence, icon, iconButton, 
 export const EXPANDED_WIDTH = 600;
 /** The least room between the tabs and the status on the right. */
 const HEADER_GAP = 16;
-export const PAGE_HEIGHT = 254;
+export const PAGE_HEIGHT = 150;
 /** Settings → Appearance → Size: Large makes the open island wider and every page taller, each laying itself out for
- * the room (a larger cover, ring and month, more rows and cards); the type keeps its size. */
+ * the room (a larger cover, ring and month, more rows and cards); the type keeps its size. 210 holds the calendar's
+ * five or six weeks whole. */
 export const LARGE_WIDTH = 720;
-export const LARGE_PAGE_HEIGHT = 304;
+export const LARGE_PAGE_HEIGHT = 210;
 /** Room below the page, as at its sides (.isle-page): 20 px all round, cards' 12 px corners concentric with the 32. */
 export const BOTTOM_PADDING = 20;
 

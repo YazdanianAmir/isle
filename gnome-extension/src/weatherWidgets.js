@@ -17,12 +17,13 @@ const metricPaths = {
     Feels: '<path d="M9 3a3 3 0 0 1 6 0v10a5 5 0 1 1-6 0Z"/><path d="M12 8v9"/><circle cx="12" cy="18" r="1.7" fill="#d4e6f6" stroke="none"/>',
     Wind: '<path d="M3 8h13a2.5 2.5 0 1 0-2.5-2.5M3 12h17a2 2 0 1 1-2 2M3 16h10a2.5 2.5 0 1 1-2.5 2.5"/>',
     Humidity: '<path d="M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13Z"/><path d="M8 15a4 4 0 0 0 4 4"/>',
+    Rain: '<path d="M3 12a9 9 0 0 1 18 0H3Zm9 0v7a2.5 2.5 0 0 0 5 0M12 3V2"/>',
 };
 const metricIcons = new Map();
 
-function weatherDetail(text, atmosphere, iconSize=15) {
+function weatherDetail(text, showIcon, iconSize=15) {
     const detail = label(text, 'isle-cal-weather-detail');
-    if (!atmosphere)
+    if (!showIcon)
         return detail;
     const kind = text.split(' ', 1)[0];
     if (!Object.hasOwn(metricPaths, kind))

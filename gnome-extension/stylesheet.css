@@ -1801,9 +1801,8 @@
 /* END ISLE WEATHER APPEARANCE */
 
 /* BEGIN ISLE WEATHER GRAPH */
-/* Native graph for the roomy Calendar only; no change to the compact preset. */
+/* Hourly graph shared by Weather Overview and Dashboard. */
 #isleIsland .isle-calendar-roomy .isle-weather-graph { spacing: 4px; }
-#isleIsland .isle-calendar-roomy .isle-weather-graph-plot { height: 68px; }
 #isleIsland .isle-calendar-roomy .isle-weather-graph-marker { spacing: 2px; }
 #isleIsland .isle-calendar-roomy .isle-weather-graph-icon-slot { height: 17px; }
 #isleIsland .isle-calendar-roomy .isle-weather-graph-temp { font-size: 10.0425pt; font-weight: 600; color: #ffffff; }
@@ -1816,11 +1815,24 @@
 #isleIsland .isle-calendar-roomy .isle-weather-overview { spacing: 8px; }
 .isle-weather-overview-hero { spacing: 10px; }
 .isle-weather-overview-day { spacing: 2px; }
-#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-details { spacing: 6px; }
+#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-top { spacing: 0; padding: 0; }
+#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-details { spacing: 0; }
 #isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-big { font-size: 35.7pt; }
 #isleIsland .isle-calendar-roomy .isle-weather-overview-large .isle-cal-weather-big { font-size: 37.4pt; }
+#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-sky { width: 58px; height: 58px; }
+#isleIsland .isle-calendar-roomy .isle-weather-overview-large .isle-sky { width: 66px; height: 66px; }
+#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-sky-icon { icon-size: 56px; }
+#isleIsland .isle-calendar-roomy .isle-weather-overview-large .isle-sky-icon { icon-size: 64px; }
 #isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-summary { font-size: 9.27pt; }
-#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-detail { font-size: 9.27pt; }
+#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-detail { font-size: 8.4975pt; }
+.isle-weather-rain-tooltip {
+  padding: 4px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: #252527;
+  color: #ffffff;
+  font-size: 9.27pt;
+}
 
 /* BEGIN ISLE CITY WEATHER */
 /* Advanced Weather city name, attribution and status. */

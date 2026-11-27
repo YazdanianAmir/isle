@@ -18,6 +18,8 @@ All notable changes to Isle are listed here. The format follows
 
 ### Development
 
+- Restore the larger temperature and condition art in Weather Overview and stack its secondary readings below the condition summary. Show the rain probability beside the umbrella and move the city-local forecast hour into a tooltip.
+- Restore the upstream regular tab sizes of 600 × 150 in Standard and 720 × 210 in Large. Keep the five-day strip hidden in Weather Overview, fit the conditions beside the flexible hourly graph, and show available rain probability below humidity.
 - Plot the Moon’s city-local elevation in the Weather Dashboard with a vertically centered silver-blue trajectory and a horizon that moves with it at the existing elevation scale. Show Today’s horizon status and highlight the elapsed part of the current interval. Keep the disk, phase, illumination and rise and set times alongside the plot.
 - Plot a full city-local solar trajectory in the Weather Dashboard Sun card, with a fading horizon, more separation at low elevations, and a marker that highlights the elapsed portion of the current day or night interval. Show daylight duration in the heading and group rise and set times beside the full-height plot.
 - Document current JavaScript Weather behavior as the reference for backend extraction, with Devkit scenarios and verification guidance.

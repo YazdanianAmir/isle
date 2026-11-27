@@ -115,6 +115,16 @@ const remote=forecastDays(state,other,new Clock(base+23*3600000));assert.equal(r
 // Today's graph retains every sample in the city-local day, even at 23:30.
 const lateToday=forecastDays(state,local,new Clock(base+23.5*3600000))[0];
 assert.equal(lateToday.day.hours.length,24);assert.equal(lateToday.day.hours[0].time,base);assert.equal(lateToday.day.hours.at(-1).time,base+23*3600000);
+const rainyMidnight = structuredClone(state);
+rainyMidnight.rows[24].precipitation_probability = 0;
+const justBeforeMidnight = new Clock(base + 23.5 * 3600000);
+assert.deepEqual({...forecastDays(rainyMidnight,local,justBeforeMidnight,3,{overview:true})[0].day.rain},
+    {chance:0,period:'23:00–00:00'});
+const atMidnight = new Clock(base + 86400000);
+assert.deepEqual({...forecastDays(rainyMidnight,local,atMidnight,3,{overview:true})[0].day.rain},
+    {chance:20,period:'00:00–01:00'});
+rainyMidnight.rows[24].precipitation_probability = null;
+assert.equal(forecastDays(rainyMidnight,local,justBeforeMidnight,3,{overview:true})[0].day.rain,undefined);
 const selectedToday=state.rows.filter(r=>r.time>=base&&r.time<base+86400000);
 for(const field of ['temperature_2m','wind_speed_10m','relative_humidity_2m','precipitation_probability'])
     assert.equal(metricSeries(selectedToday,field).rows.length,24,field);
@@ -617,6 +627,8 @@ const displayedPollen = page._pollenTile.children[0];
 page._dashboardToggle.clicked();
 assert.equal(page.pageHeight,LARGE_PAGE_HEIGHT);
 assert.equal(page.preferredWidth,null);
+assert.equal(page._strip.visible,false);
+// Exercise the retained Overview strip through its handlers while it is hidden.
 assert.equal(page._strip.children.length,5);
 assert.ok(page._strip.children.every(row=>row.clicked && row.can_focus && row.reactive));
 assert.equal(page._strip.children[1].checked,true);
@@ -626,9 +638,31 @@ assert.equal(page._dateLabel.text,'Forecast');
 assert.equal(page._strip.layout_manager.homogeneous,true);
 assert.equal(page._overviewTint.visible,true);
 assert.equal(page._weatherGraph.overview,true);
-assert.deepEqual(page._weatherTop.children,[page._overviewConditions,page._weatherDetails]);
+assert.deepEqual(page._weatherTop.children,[page._overviewConditions,page._weatherSummary,page._weatherDetails]);
 assert.deepEqual(page._overviewConditions.children,[page._sky,page._weatherNow]);
-assert.deepEqual(page._weatherNow.children,[page._weatherBig,page._weatherSummary]);
+assert.deepEqual(page._weatherNow.children,[page._weatherBig]);
+assert.equal(page._weatherGraph._plot.style,null);
+const [feels, wind, humidity, rain] = page._weatherDetails.children;
+assert.deepEqual([feels,wind,humidity,rain].map(row=>row.children[1].text),
+    ['Feels like -6°','Wind 10 km/h','Humidity 80%','Rain 20%']);
+const [umbrella] = rain.children;
+assert.ok(umbrella.gicon);
+assert.equal(umbrella.icon_size,humidity.children[0].icon_size);
+assert.equal(rain.accessible_name,'Rain 20% · 12:00–13:00');
+assert.equal(page._rainTooltip.visible,false);
+Object.assign(rain,{
+    hover:true, width:85, height:16,
+    get_transformed_position:()=>[160,65],
+    has_key_focus:()=>false,
+});
+Object.assign(page._rainTooltipLayer,{width:560,height:110,transform_stage_point:(x,y)=>[true,x,y]});
+page._rainTooltip.show = () => {page._rainTooltip.visible=true;};
+rain['notify::hover']();
+assert.equal(page._rainTooltip.visible,true);
+assert.equal(page._rainTooltip.text,'12:00–13:00');
+rain.hover = false;
+rain['notify::hover']();
+assert.equal(page._rainTooltip.visible,false);
 assert.ok(page._strip.children.every(row=>row.child.children[1].icon_size===33));
 assert.equal(page._weatherGraph.hours.length,24);
 assert.equal(page._weatherGraph.hours[0].time,base+86400000);
@@ -636,7 +670,6 @@ assert.equal(page._weatherGraph.hours.at(-1).time,base+47*3600000);
 assert.equal(page._weatherGraph.hours[0].celsius,-4);
 assert.equal(page._weatherBig.text,`${days[1].day.temp}°`);
 assert.equal(page._weatherSummary.text,`${days[1].day.summary}  ·  ↑8° ↓-4°`);
-assert.equal(page._weatherDetails.children[0].children[1].text,'Feels -6°');
 assert.ok(!page._detailPair.visible && !page._sideColumn.visible && !page._metricSelector.visible);
 assert.equal(page._events,currentEvents);
 assert.equal(page._pollenTile.children[0],displayedPollen);
@@ -658,6 +691,7 @@ page._dashboardToggle.clicked();
 assert.equal(page.pageHeight,620);
 assert.equal(page._date,dashboardDate);
 assert.equal(page._metric,'Humidity');
+assert.equal(page._strip.visible,true);
 assert.equal(page._strip.children.length,7);
 assert.equal(page._strip.layout_manager.homogeneous,false);
 assert.equal(page._overviewTint.visible,false);
@@ -668,6 +702,7 @@ assert.deepEqual(dateGroup.children,[page._dateLabel,page._cityTimeLabel]);
 assert.equal(page._dateLabel.x_align,context.Clutter.ActorAlign.START);
 assert.deepEqual(page._weatherTop.children,[page._sky,page._weatherNow,page._weatherDetails]);
 assert.deepEqual(page._weatherNow.children,[page._weatherBig,page._weatherSummary]);
+assert.equal(page._weatherDetails.children.length,3);
 assert.equal(page._weatherGraph.hours.length,24);
 assert.equal(networkCalls,2);
 const reusedSky = page._sky;
