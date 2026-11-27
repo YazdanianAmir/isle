@@ -9,7 +9,7 @@
 | `src/island.js`, `src/controller.js` | BMS target and acknowledgment, native fallback, settings and Shell lifecycle |
 | `src/voice.js`, `src/clipboard.js`, `src/thumbnails.js`, `src/widgets.js` | Cancelled operations, stream cleanup, atomic thumbnail writes and cover caching |
 
-For Glass + Pill, Isle delegates blur once BMS acknowledges the target with `bms-popup-blurred`. Missing acknowledgment, Notch, and a disabled integration retain the native rendering path. The Weather city picker has a separate target and an opaque fallback. Both use BMS’s normal Popups pipeline and preferences.
+For Glass + Pill, Isle delegates blur once BMS acknowledges the target with `bms-popup-blurred`. Missing acknowledgment, Notch, and a disabled integration retain the native rendering path. The Weather city picker has a separate target and an opaque fallback. Both use BMS’s normal Popups pipeline and preferences. The controller applies changes to the integration setting through the island’s theme refresh, which also updates the picker.
 
 The controller owns the open island’s pin state. The shared navigation bar displays it and requests changes. The pin applies to all tabs and resets when the island closes. Fullscreen hiding and non-transient alerts follow the former Music pin’s dismissal rules.
 

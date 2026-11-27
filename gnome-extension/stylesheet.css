@@ -855,24 +855,17 @@
 .isle-cal-event-time { font-size: 8.4975pt; font-weight: 500; color: rgba(255, 255, 255, 0.65); }
 /* World clocks, in place of the events: as their rows, untinted. */
 .isle-cal-weather-temp { font-size: 9.27pt; font-weight: 600; font-feature-settings: "tnum"; }
-/* Advanced Weather card and hourly fallback. */
+/* Weather Overview and Dashboard. */
 .isle-cal-weather-view { spacing: 6px; }
 .isle-cal-weather-top { spacing: 10px; padding: 0 2px; }
 .isle-sky { width: 52px; height: 52px; }
 .isle-sky-icon { icon-size: 36px; color: #ffffff; }
 .isle-sky-flash { background-color: rgba(255, 255, 255, 0.35); border-radius: 12px; }
-.isle-sky-drop { width: 2px; height: 6px; border-radius: 1px; background-color: rgba(120, 190, 255, 0.95); }
-.isle-sky-flake { width: 3px; height: 3px; border-radius: 2px; background-color: #ffffff; }
 .isle-sky-star { width: 2px; height: 2px; border-radius: 1px; background-color: #ffffff; }
 .isle-cal-weather-big { font-size: 20.085pt; font-weight: 700; font-feature-settings: "tnum"; }
 .isle-cal-weather-summary { font-size: 8.4975pt; font-weight: 500; color: rgba(255, 255, 255, 0.65); }
 .isle-cal-weather-details { spacing: 1px; }
 .isle-cal-weather-detail { font-size: 8.4975pt; font-weight: 500; color: rgba(255, 255, 255, 0.65); }
-.isle-cal-weather-hours { spacing: 4px; }
-.isle-cal-weather-hour { spacing: 2px; padding: 4px 0; border-radius: 7px; background-color: rgba(255, 255, 255, 0.07); }
-.isle-cal-weather-hour-time { font-size: 7.725pt; font-weight: 500; color: rgba(255, 255, 255, 0.55); }
-.isle-cal-weather-hour-icon { icon-size: 14px; color: rgba(255, 255, 255, 0.9); }
-.isle-cal-weather-hour-temp { font-size: 8.4975pt; font-weight: 600; font-feature-settings: "tnum"; }
 .isle-cal-world-toggle { padding: 4px; border-radius: 999px; transition-duration: 120ms; }
 .isle-cal-world-toggle:hover { background-color: rgba(255, 255, 255, 0.1); }
 .isle-cal-world-toggle:checked { background-color: rgba(255, 255, 255, 0.18); }
@@ -1290,7 +1283,6 @@
 #isleIsland.isle-translucent .isle-cal-world-meta,
 #isleIsland.isle-translucent .isle-cal-weather-summary,
 #isleIsland.isle-translucent .isle-cal-weather-detail,
-#isleIsland.isle-translucent .isle-cal-weather-hour-time,
 #isleIsland.isle-translucent .isle-cal-world-chip-city,
 #isleIsland.isle-translucent .isle-cal-empty { color: rgba(255, 255, 255, 0.7); }
 #isleIsland.isle-translucent .isle-notifications-heading { color: rgba(255, 255, 255, 0.73); }
@@ -1377,7 +1369,6 @@
 #isleIsland.isle-translucent .isle-notification-row,
 #isleIsland.isle-translucent .isle-cal-event,
 #isleIsland.isle-translucent .isle-cal-world-row,
-#isleIsland.isle-translucent .isle-cal-weather-hour,
 #isleIsland.isle-translucent .isle-clip,
 #isleIsland.isle-translucent .isle-output-button.active {
   background-color: rgba(255, 255, 255, 0.08);
@@ -1575,7 +1566,6 @@
 #isleIsland.isle-glass-dark .isle-notification-row,
 #isleIsland.isle-glass-dark .isle-cal-event,
 #isleIsland.isle-glass-dark .isle-cal-world-row,
-#isleIsland.isle-glass-dark .isle-cal-weather-hour,
 #isleIsland.isle-glass-dark .isle-clip,
 #isleIsland.isle-glass-dark .isle-output-button.active { background-color: rgba(255, 255, 255, 0.1); }
 #isleIsland.isle-glass-dark .isle-notification-row:hover,
@@ -1715,50 +1705,20 @@
 /* END ISLE NATIVE LARGE PRESET */
 
 /* BEGIN ISLE WEATHER APPEARANCE */
-/* Phase 2: only the weather card, only when the native roomy preset is active.
- * St gradients are native theme backgrounds; the outer BMS surface is untouched. */
-#isleIsland .isle-calendar-roomy .isle-cal-weather-view.isle-weather-atmosphere {
-  padding: 12px;
-  spacing: 12px;
+/* Weather draws its condition tint using the saved background intensity. */
+#isleIsland .isle-calendar-roomy .isle-cal-weather-view.isle-weather-dashboard {
   border: 1px solid rgba(255, 255, 255, 0.11);
   border-radius: 18px;
-  background-gradient-direction: vertical;
-  background-gradient-start: rgba(105, 127, 155, 0.27);
-  background-gradient-end: rgba(48, 58, 75, 0.14);
 }
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere.isle-weather-sky-sun {
-  background-gradient-start: rgba(166, 128, 66, 0.32);
-  background-gradient-end: rgba(85, 70, 45, 0.12);
-}
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere.isle-weather-sky-night {
-  background-gradient-start: rgba(83, 92, 164, 0.34);
-  background-gradient-end: rgba(39, 43, 87, 0.16);
-}
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere.isle-weather-sky-fog {
-  background-gradient-start: rgba(116, 154, 181, 0.34);
-  background-gradient-end: rgba(57, 82, 104, 0.13);
-}
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere.isle-weather-sky-rain {
-  background-gradient-start: rgba(62, 119, 164, 0.36);
-  background-gradient-end: rgba(30, 53, 86, 0.16);
-}
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere.isle-weather-sky-snow {
-  background-gradient-start: rgba(145, 180, 201, 0.33);
-  background-gradient-end: rgba(62, 87, 111, 0.16);
-}
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere.isle-weather-sky-storm {
-  background-gradient-start: rgba(112, 91, 155, 0.36);
-  background-gradient-end: rgba(49, 43, 81, 0.16);
-}
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-top {
+#isleIsland .isle-calendar-roomy .isle-weather-dashboard .isle-cal-weather-top {
   spacing: 14px;
   padding: 2px 4px 8px 2px;
 }
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-sky {
+#isleIsland .isle-calendar-roomy .isle-weather-dashboard .isle-sky {
   width: 80px;
   height: 80px;
 }
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-sky-icon {
+#isleIsland .isle-calendar-roomy .isle-weather-dashboard .isle-sky-icon {
   icon-size: 54px;
   color: #dce7f4;
 }
@@ -1768,32 +1728,15 @@
 #isleIsland .isle-calendar-roomy .isle-weather-sky-rain .isle-sky-icon { color: #a4d4f5; }
 #isleIsland .isle-calendar-roomy .isle-weather-sky-snow .isle-sky-icon { color: #e6f4ff; }
 #isleIsland .isle-calendar-roomy .isle-weather-sky-storm .isle-sky-icon { color: #d5c8f5; }
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-big {
-  font-size: 32.445pt;
-  font-weight: 600;
-  letter-spacing: -0.6px;
-}
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-summary {
+#isleIsland .isle-calendar-roomy .isle-weather-dashboard .isle-cal-weather-summary {
   font-size: 10.0425pt;
   color: rgba(255, 255, 255, 0.82);
 }
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-details { spacing: 5px; }
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-detail {
+#isleIsland .isle-calendar-roomy .isle-weather-dashboard .isle-cal-weather-details { spacing: 5px; }
+#isleIsland .isle-calendar-roomy .isle-weather-dashboard .isle-cal-weather-detail {
   font-size: 9.27pt;
   color: rgba(255, 255, 255, 0.83);
 }
-/* These are temporary until the single hourly graph replaces the tiles. */
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-hours { spacing: 6px; }
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-hour {
-  padding: 8px 0;
-  spacing: 4px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background-color: rgba(255, 255, 255, 0.065);
-}
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-hour-time { font-size: 8.4975pt; color: rgba(255, 255, 255, 0.75); }
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-hour-icon { icon-size: 18px; }
-#isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-hour-temp { font-size: 10.0425pt; }
 #isleIsland .isle-calendar-roomy .isle-weather-dashboard .isle-cal-weather-big {
   font-size: 35.7pt;
   font-weight: 600;
@@ -1819,7 +1762,6 @@
 /* The overview is laid directly on the page's translucent surface. */
 #isleIsland .isle-calendar-roomy .isle-weather-overview { spacing: 8px; }
 .isle-weather-overview-hero { spacing: 10px; }
-.isle-weather-overview-day { spacing: 2px; }
 #isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-top { spacing: 0; padding: 0; }
 #isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-details { spacing: 0; }
 #isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-big { font-size: 35.7pt; }
@@ -1845,7 +1787,6 @@
 /* BEGIN ISLE CITY WEATHER */
 /* Advanced Weather city name, attribution and status. */
 .isle-cal-city-weather-bar { spacing: 6px; }
-.isle-cal-city-weather-name { font-size: 8.4975pt; font-weight: 600; }
 .isle-cal-city-weather-credit { font-size: 6.9525pt; color: rgba(255, 255, 255, 0.70); }
 .isle-cal-city-weather-status { font-size: 9.27pt; color: rgba(255, 255, 255, 0.85); }
 .isle-cal-day-name.isle-weather-city-time { font-weight: 400; color: rgba(255, 255, 255, 0.80); }
@@ -1859,7 +1800,6 @@
 #isleIsland .isle-calendar-roomy .isle-cal-weather-temp { font-size: 10.81500pt; }
 #isleIsland .isle-calendar-roomy .isle-cal-world-toggle { padding: 3px; }
 #isleIsland .isle-calendar-roomy .isle-cal-today { font-size: 10.81500pt; padding: 2px 10px; }
-#isleIsland .isle-calendar-roomy .isle-cal-city-weather-name { font-size: 10.81500pt; }
 #isleIsland .isle-calendar-roomy .isle-cal-city-weather-credit { font-size: 9.27000pt; color: rgba(255, 255, 255, 0.85); }
 #isleIsland .isle-calendar .isle-cal-month-name, #isleIsland .isle-calendar .isle-cal-year { font-size: 10.81500pt; }
 #isleIsland .isle-calendar .isle-cal-weekday { font-size: 9.27000pt; }

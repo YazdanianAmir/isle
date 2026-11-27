@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Local customization settings, scoped to Isle. No background polling.
+// Weather palettes and shared condition artwork.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
 const palettes = {"cloud": [[105.0, 127.0, 155.0, 0.27], [48.0, 58.0, 75.0, 0.14]], "sun": [[166.0, 128.0, 66.0, 0.32], [85.0, 70.0, 45.0, 0.12]], "night": [[83.0, 92.0, 164.0, 0.34], [39.0, 43.0, 87.0, 0.16]], "fog": [[116.0, 154.0, 181.0, 0.34], [57.0, 82.0, 104.0, 0.13]], "rain": [[62.0, 119.0, 164.0, 0.36], [30.0, 53.0, 86.0, 0.16]], "snow": [[145.0, 180.0, 201.0, 0.33], [62.0, 87.0, 111.0, 0.16]], "storm": [[112.0, 91.0, 155.0, 0.36], [49.0, 43.0, 81.0, 0.16]]};
-// Phase 7a: native paint only. Preserve the original palette as the source
-// of each condition's hue; introduce a brighter upper light and deeper base.
+// The Dashboard uses a brighter upper light and deeper base from the same palette.
 export function weatherGradient(sky, intensity) {
     const [upper, lower] = palettes[sky] ?? palettes.cloud;
     const amount = Math.min(2, Math.max(0, intensity / 100));
@@ -26,8 +25,7 @@ export function weatherSurfaceTint(sky, intensity) {
     return [r / 255, g / 255, b / 255, alpha * 0.65 * amount];
 }
 
-// Phase 7b2: cohesive weather artwork, with separate motion and still variants.
-// The contributor's Sky actor owns and stops every existing animation.
+// The Sky actor supplies motion for the animated artwork.
 const artCache = new Map();
 const skyArtwork = new WeakMap();
 const artDefs = `<defs>
@@ -74,18 +72,15 @@ export function weatherArtwork(name, moving=false) {
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">${artDefs}${body}</svg>`;
 }
-export function setWeatherIllustration(sky, name, enabled, animate=true) {
-    const kind = enabled ? artKind(name) : null;
+export function setWeatherIllustration(sky, name, animate) {
+    const kind = artKind(name);
     const moving = Boolean(kind && animate && St.Settings.get().enable_animations);
-    const key = JSON.stringify([name, enabled, moving]);
+    const key = JSON.stringify([name, moving]);
     if (skyArtwork.get(sky) === key) return;
-    const wasPlaying = sky.playing;
-    // Stop first: the contributor's setter would otherwise restart with the old mode.
-    if (wasPlaying) sky.stop();
-    sky._localArt = Boolean(kind);
+    if (sky.playing) sky.stop();
+    sky.hasArtwork = false;
     sky.iconName = name;
     const icon = sky._icon;
-    icon.set_style(null);
     icon.fallback_icon_name = null;
     if (kind) {
         try {
@@ -96,14 +91,11 @@ export function setWeatherIllustration(sky, name, enabled, animate=true) {
             }
             icon.fallback_icon_name = name;
             icon.gicon = artCache.get(cacheKey);
-            icon.set_style('icon-size: 64px;');
+            sky.hasArtwork = true;
         } catch (error) {
-            sky._localArt = false;
             icon.icon_name = name;
-            icon.set_style(null);
             console.warn(`Isle weather illustration: ${error.message}`);
         }
     }
-    // Calendar remains the owner of play/stop; it restarts after this call if active.
     skyArtwork.set(sky, key);
 }

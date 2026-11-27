@@ -16,7 +16,7 @@ export function shellClient() {
     return Main.panel.statusArea.dateMenu?._weatherItem?._weatherClient ?? null;
 }
 
-/** What moves in the sky for a GWeather icon name. */
+/** Choose a sky palette and animation from the condition icon name. */
 export function skyOf(iconName) {
     for (const [part, sky] of [['storm', 'storm'], ['snow', 'snow'], ['showers', 'rain'], ['rain', 'rain'],
         ['fog', 'fog'], ['night', 'night'], ['clear', 'sun']]) {
@@ -28,12 +28,12 @@ export function skyOf(iconName) {
 
 /** Where stars sit, as fractions of the sky. */
 const STARS = [[0.14, 0.18], [0.82, 0.12], [0.76, 0.7]];
-/** Particles per sky: how many, their style, how long one falls or twinkles (ms), and how far it falls (px). */
+/** Particles per sky: how many, their style, and how long one falls or twinkles (ms). */
 const PARTICLES = {
-    rain: {count: 6, style: 'isle-sky-drop', ms: 650, fall: 24},
-    storm: {count: 6, style: 'isle-sky-drop', ms: 520, fall: 24},
-    snow: {count: 5, style: 'isle-sky-flake', ms: 2200, fall: 22},
-    night: {count: STARS.length, style: 'isle-sky-star', ms: 1400, fall: 0},
+    rain: {count: 6, ms: 650},
+    storm: {count: 6, ms: 520},
+    snow: {count: 5, ms: 2200},
+    night: {count: STARS.length, style: 'isle-sky-star', ms: 1400},
 };
 
 /** The day's sky, its icon large: the sun turns, clouds drift, rain and snow fall, a storm flashes, stars twinkle.
@@ -53,6 +53,7 @@ class Sky extends St.Widget {
         this.add_child(this._icon);
         this._sky = '';
         this._playing = false;
+        this.hasArtwork = false;
     }
 
     set iconName(name) {
@@ -60,8 +61,6 @@ class Sky extends St.Widget {
             return;
         this._icon.icon_name = name;
         this._sky = skyOf(name);
-        if (this._playing)
-            this.play();
     }
 
     get playing() {
@@ -91,59 +90,41 @@ class Sky extends St.Widget {
         const particles = PARTICLES[this._sky];
         if (!particles)
             return;
-        const refined = this._localArt === true;
-        const fallbackSize = px(refined ? 80 : 52);
+        const fallbackSize = px(80);
         const [width, height] = [this.width > 1 ? this.width : fallbackSize, this.height > 1 ? this.height : fallbackSize];
         for (let i = 0; i < particles.count; i++) {
-            const dot = new St.Widget({style_class: particles.style});
+            const dot = new St.Widget(this._sky === 'night' ? {style_class: particles.style} : {});
             this._particles.add_child(dot);
-            const delay = Math.round(particles.ms * i / particles.count);
-            if (!particles.fall) {
+            if (this._sky === 'night') {
+                const delay = Math.round(particles.ms * i / particles.count);
                 dot.set_position(STARS[i][0] * width, STARS[i][1] * height);
                 dot.opacity = 60;
                 dot.ease({opacity: 255, duration: particles.ms, delay, autoReverse: true, ...loop});
                 continue;
             }
-            if (refined) {
-                // Distinct lanes, soft precipitation; keep the original actors and transitions.
-                const snow = this._sky === 'snow';
-                const lane = (i * (snow ? 2 : 5)) % particles.count;
-                const x = width * (0.24 + 0.52 * lane / (particles.count - 1));
-                const y = height * (0.53 + 0.025 * (i % 3));
-                const fall = Math.min(px(snow ? 20 : 19), height * 0.25);
-                const drift = snow ? px(i % 2 ? 3 : -3) : -fall * 0.27;
-                const duration = Math.round(particles.ms * (0.88 + 0.055 * i));
-                const stagger = Math.round(duration * i / particles.count);
-                const size = snow ? 2 + (i % 3) * 0.5 : 1.25;
-                dot.set_style(snow
-                    ? `width: ${size}px; height: ${size}px; border-radius: ${size}px; background-color: rgba(225, 241, 255, 0.8);`
-                    : `width: ${size}px; height: ${5 + i % 3}px; border-radius: 1px; background-gradient-direction: vertical; background-gradient-start: rgba(180, 220, 250, 0.08); background-gradient-end: rgba(194, 232, 255, 0.80); background-color: transparent;`);
-                dot.set_position(x, y);
-                dot.rotation_angle_z = snow ? 0 : 15;
-                dot.opacity = 0;
-                dot.ease({translation_x: drift, translation_y: fall, duration, delay: stagger,
-                    repeatCount: -1, mode: Clutter.AnimationMode.LINEAR});
-                const fade = new Clutter.KeyframeTransition({property_name: 'opacity', duration,
-                    delay: stagger, repeat_count: -1});
-                fade.set_from(0);
-                fade.set_to(0);
-                fade.set_key_frames([0.24, 0.68]);
-                fade.set_values(snow ? [190, 150] : [215, 165]);
-                dot.add_transition('fade', fade);
-                continue;
-            }
-            // Spread across under the cloud, falling from its middle out at the bottom.
-            dot.set_position(width * (0.2 + 0.6 * ((i * 3) % particles.count) / (particles.count - 1)), height * 0.55);
+            const snow = this._sky === 'snow';
+            const lane = (i * (snow ? 2 : 5)) % particles.count;
+            const x = width * (0.24 + 0.52 * lane / (particles.count - 1));
+            const y = height * (0.53 + 0.025 * (i % 3));
+            const fall = Math.min(px(snow ? 20 : 19), height * 0.25);
+            const drift = snow ? px(i % 2 ? 3 : -3) : -fall * 0.27;
+            const duration = Math.round(particles.ms * (0.88 + 0.055 * i));
+            const stagger = Math.round(duration * i / particles.count);
+            const size = snow ? 2 + (i % 3) * 0.5 : 1.25;
+            dot.set_style(snow
+                ? `width: ${size}px; height: ${size}px; border-radius: ${size}px; background-color: rgba(225, 241, 255, 0.8);`
+                : `width: ${size}px; height: ${5 + i % 3}px; border-radius: 1px; background-gradient-direction: vertical; background-gradient-start: rgba(180, 220, 250, 0.08); background-gradient-end: rgba(194, 232, 255, 0.80); background-color: transparent;`);
+            dot.set_position(x, y);
+            dot.rotation_angle_z = snow ? 0 : 15;
             dot.opacity = 0;
-            dot.ease({translation_y: px(particles.fall), duration: particles.ms, delay, repeatCount: -1,
-                mode: Clutter.AnimationMode.EASE_IN_QUAD});
-            // In, then out before the bottom.
-            const fade = new Clutter.KeyframeTransition({property_name: 'opacity', duration: particles.ms,
-                delay, repeat_count: -1});
+            dot.ease({translation_x: drift, translation_y: fall, duration, delay: stagger,
+                repeatCount: -1, mode: Clutter.AnimationMode.LINEAR});
+            const fade = new Clutter.KeyframeTransition({property_name: 'opacity', duration,
+                delay: stagger, repeat_count: -1});
             fade.set_from(0);
             fade.set_to(0);
-            fade.set_key_frames([0.2, 0.75]);
-            fade.set_values([255, 200]);
+            fade.set_key_frames([0.24, 0.68]);
+            fade.set_values(snow ? [190, 150] : [215, 165]);
             dot.add_transition('fade', fade);
         }
     }
@@ -154,7 +135,7 @@ class Sky extends St.Widget {
         flash.set_from(0);
         flash.set_to(0);
         flash.set_key_frames([0.84, 0.86, 0.89, 0.91, 0.95]);
-        flash.set_values(this._localArt ? [0, 65, 0, 38, 0] : [0, 170, 0, 110, 0]);
+        flash.set_values([0, 65, 0, 38, 0]);
         this._flash.add_transition('flash', flash);
     }
 

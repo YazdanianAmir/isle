@@ -479,12 +479,10 @@ export default class IslePreferences extends ExtensionPreferences {
                 const row = new Adw.SwitchRow({title, subtitle});
                 settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
                 group.add(row);
-                return row;
             };
             // Native page sizes; no local size controls.
             toggle('local-bms', 'Blur My Shell integration', 'Use BMS when available; otherwise use Isle’s native blur');
-            const atmosphere = toggle('local-atmosphere', 'Atmospheric weather', 'Condition-dependent weather styling');
-            const intensityRow = new Adw.ActionRow({title: 'Weather background intensity', subtitle: '0 = transparent, 100 = original, 200 = stronger'});
+            const intensityRow = new Adw.ActionRow({title: 'Weather background intensity', subtitle: '0 removes the tint. Higher values strengthen it.'});
             const intensity = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 200, 1);
             intensity.set_draw_value(true);
             intensity.set_digits(0);
@@ -493,14 +491,7 @@ export default class IslePreferences extends ExtensionPreferences {
             bindInteger('local-intensity', intensity.get_adjustment());
             intensityRow.add_suffix(intensity);
             group.add(intensityRow);
-            const graph = toggle('local-graph', 'Temperature graph', 'Requires atmospheric weather; replaces hourly cards with the temperature graph');
-            toggle('local-weather-animation', 'Animated weather illustrations', 'Keep static icons when off');
-            const sensitivity = () => {
-                intensityRow.sensitive = atmosphere.active;
-                graph.sensitive = atmosphere.active;
-            };
-            atmosphere.connect('notify::active', sensitivity);
-            sensitivity();
+            toggle('local-weather-animation', 'Animated weather illustrations', 'Show still versions of the same artwork when off');
             window.connect('close-request', () => {
                 for (const id of localConnections.splice(0)) settings.disconnect(id);
                 return false;

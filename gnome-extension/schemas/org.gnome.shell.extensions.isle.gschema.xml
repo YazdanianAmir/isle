@@ -528,18 +528,9 @@
     <key name="local-bms" type="b">
       <default>true</default>
     </key>
-    <key name="local-atmosphere" type="b">
-      <default>true</default>
-    </key>
     <key name="local-intensity" type="i">
       <default>200</default>
       <range min="0" max="200"/>
-    </key>
-    <key name="local-graph" type="b">
-      <default>true</default>
-    </key>
-    <key name="local-city" type="b">
-      <default>true</default>
     </key>
     <key name="local-weather-animation" type="b">
       <default>true</default>

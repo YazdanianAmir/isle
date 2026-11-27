@@ -8,7 +8,7 @@ All notable changes to Isle are listed here. The format follows
 
 ### Added
 
-- Show the selected city’s local time after a centered dot on Today when its UTC offset differs from the system’s. Place it beside the city selector in Weather Overview and beside the date in Dashboard. Use Isle’s clock format and the existing Weather refresh.
+- Show the selected city’s local time on Today when its UTC offset differs from the system’s. Leave an 8 px gap after the city selector in Weather Overview and after the date in Dashboard. Match the Dashboard time to the date heading’s typography. Use Isle’s clock format and the existing Weather refresh.
 
 ### Changed
 
@@ -16,6 +16,8 @@ All notable changes to Isle are listed here. The format follows
 - Reorganize the expanded Weather Dashboard with the city picker and weather fetch age inside the primary card, two metric grids, a combined full-width Sun and Moon presentation, and a three-column forecast sidebar. Match the Dashboard loading skeleton to the new layout.
 - Give the Sun and Moon trajectories more drawing height and match the solar status to the live trajectory color. Balance the primary conditions, align the icon-led metric grids, and use consistent forecast columns with larger art and longer range tracks. Mirror the refinements in loading placeholders.
 - Show the provider's daily precipitation total and use compact severity pills for UV and EU AQI. Put Pollen in the Daily conditions heading for covered cities, with selected-date readings and recent cached activity in an overlay.
+- Make atmospheric styling, condition artwork and hourly graphs standard in Weather Overview and Dashboard. Remove the Atmospheric weather and Temperature graph settings, the hourly tile fallback and the hidden Overview forecast strip. Keep background intensity, still artwork when animation is off, and Blur My Shell integration.
+- Drop the unused Weather city setting key and update the Weather picker through the shared Blur My Shell theme refresh.
 
 ### Fixed
 
@@ -39,14 +41,14 @@ All notable changes to Isle are listed here. The format follows
 ### Development
 
 - Restore the larger temperature and condition art in Weather Overview and stack its secondary readings below the condition summary. Show the rain probability beside the umbrella and move the city-local forecast hour into a tooltip.
-- Restore the upstream regular tab sizes of 600 × 150 in Standard and 720 × 210 in Large. Keep the five-day strip hidden in Weather Overview, fit the conditions beside the flexible hourly graph, and show available rain probability below humidity.
+- Restore the upstream regular tab sizes of 600 × 150 in Standard and 720 × 210 in Large. Fit the Weather Overview conditions beside the flexible hourly graph and show available rain probability below humidity.
 - Plot the Moon’s city-local elevation in the Weather Dashboard with a vertically centered silver-blue trajectory and a horizon that moves with it at the existing elevation scale. Show Today’s horizon status and highlight the elapsed part of the current interval. Keep the disk, phase, illumination and rise and set times alongside the plot.
 - Plot a full city-local solar trajectory in the Weather Dashboard Sun card, with a fading horizon, more separation at low elevations, and a marker that highlights the elapsed portion of the current day or night interval. Show daylight duration in the heading and group rise and set times beside the full-height plot.
 - Document current JavaScript Weather behavior as the reference for backend extraction, with Devkit scenarios and verification guidance.
 - Align the expanded Weather forecast sidebar with the main column and share its extra height among the seven forecast rows in both size presets.
-- Make the five-day Weather Overview selectable. Today keeps current conditions and the rolling
-  temperature graph. Future dates show forecast conditions and a full city-local day. Overview
-  and Dashboard share the selected date and render date changes from cache.
+- Select dates in the Dashboard forecast sidebar and carry selections within the first five forecast days
+  into Overview. Today shows current conditions and the rolling temperature graph in Overview.
+  Future dates show forecast conditions and a full city-local day. Date changes render from cache.
 - Add Devkit-only Weather scenarios for deterministic Overview and Dashboard checks, with
   private fixtures, a fixed city-local clock, loading and provider failure states.
 - Keep visible Weather graph labels centered on their forecast timestamps.
@@ -54,12 +56,8 @@ All notable changes to Isle are listed here. The format follows
 - Align the Weather Overview summary and daily high/low with the left edge of current conditions.
 - Feather the Weather Overview tint into the island, enlarge its weather artwork, and keep
   small hourly temperature changes visually subtle. Move the Dashboard date beside the city.
-- Give regular tabs more shared vertical space and integrate the Weather Overview tint into the page.
-  Use the extra room for a taller hourly graph and fully visible five-day forecast.
-- Let the Weather Overview plot give up height so every row of the five-day forecast fits.
-- Fill the regular Weather Overview with stacked conditions, a taller hourly graph and five vertical forecast groups.
-- Open Weather at the regular tab size with current conditions, the next ten hours and a
-  five-day forecast. Expand the existing dashboard for the full day and additional metrics.
+- Open Weather at the regular tab size with stacked conditions and a rolling ten-hour graph.
+  Expand Dashboard for the full day and additional metrics.
 - Give the Weather graphs two more pixels of drawing space within the same card and let
   Weather details use the spare height above Daily peaks.
 - Restore the Pollen, Sun and Moon order with a compact pollen summary and align the lower

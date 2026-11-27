@@ -42,10 +42,10 @@ function metricIcon(kind, iconSize) {
     }
 }
 
-function weatherDetail(text, showIcon, iconSize=15) {
+function weatherDetail(text, iconSize=15) {
     const detail = label(text, 'isle-cal-weather-detail');
     const kind = text.split(' ', 1)[0];
-    if (!showIcon || !Object.hasOwn(metricPaths,kind))
+    if (!Object.hasOwn(metricPaths,kind))
         return detail;
     const row = new St.BoxLayout({y_align:Clutter.ActorAlign.CENTER, style:'spacing: 6px;'});
     row.add_child(metricIcon(kind,iconSize));
@@ -76,29 +76,25 @@ function conditionReading(name,labelText,value,bar=null) {
 // Static daily artwork, shared with the main illustration. No additional Sky
 // instances, particles, animations, or image downloads for the forecast tiles.
 const dailyArt = new Map();
-function dailyIcon(name, colorful, size=22) {
+function dailyIcon(name, size) {
     const props = {icon_size: size, x_align: Clutter.ActorAlign.CENTER};
-    if (colorful && typeof Local.weatherArtwork === 'function') {
-        try {
-            if (!dailyArt.has(name)) {
-                const svg = Local.weatherArtwork(name, false);
-                dailyArt.set(name, svg ? Gio.BytesIcon.new(new GLib.Bytes(new TextEncoder().encode(svg))) : null);
-            }
-            const art = dailyArt.get(name);
-            if (art) return new St.Icon({...props, gicon: art, fallback_icon_name: name});
-        } catch (_) { /* retain the native symbolic icon */ }
-    }
+    try {
+        if (!dailyArt.has(name)) {
+            const svg = Local.weatherArtwork(name);
+            dailyArt.set(name, svg ? Gio.BytesIcon.new(new GLib.Bytes(new TextEncoder().encode(svg))) : null);
+        }
+        const art = dailyArt.get(name);
+        if (art) return new St.Icon({...props, gicon: art, fallback_icon_name: name});
+    } catch (_) { /* retain the native symbolic icon */ }
     return new St.Icon({...props, icon_name: name});
 }
 // One shared surface around the week. Individual rows use native tab hover
 // and focus styling; only the selected day gets its own tinted highlight.
 const forecastPanelStyle = 'spacing: 5px; padding: 7px; border-radius: 12px; background-color: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.08);';
-function setForecastSelected(button, selected, compact, previousSelected=false) {
+function setForecastSelected(button, selected, previousSelected=false) {
     button.checked = selected;
-    const highlight = 'background-color: rgba(110,170,255,0.17);';
-    if (compact || selected) {
-        const inset = compact ? 'padding: 0;' : 'padding: 2px 5px; border: 1px solid rgba(151,199,255,0.25);';
-        button.set_style(`border-radius: 8px; ${inset}${selected ? ` ${highlight}` : ''}`);
+    if (selected) {
+        button.set_style('border-radius: 8px; padding: 2px 5px; border: 1px solid rgba(151,199,255,0.25); background-color: rgba(110,170,255,0.17);');
     } else {
         // Match the selected outline's content inset.
         button.set_style('border-radius: 8px; padding: 3px 6px;');
@@ -428,50 +424,34 @@ const DetailRowLayout=GObject.registerClass(class DetailRowLayout extends Clutte
 });
 function detailPair(){return new St.Widget({layout_manager:new DetailRowLayout(),x_expand:true});}
 
-function forecastRow(item,title,selected,colorful,geometry,onPick,bar=null,compactIconSize=0,separator=false,previousSelected=false){
+function forecastRow(item,title,selected,geometry,onPick,bar=null,separator=false,previousSelected=false){
     const day=item?.day;
     const iconSize = 42;
-    const expand = !compactIconSize;
-    const cell = new St.BoxLayout({...(compactIconSize ? VERTICAL : {}),x_expand:true,
-        y_align:expand ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.FILL});
-    if (compactIconSize) {
-        cell.style_class = 'isle-weather-overview-day';
-        const center = {x_align:Clutter.ActorAlign.CENTER};
-        const date = label(title,'isle-cal-weather-detail',center);
-        date.clutter_text.ellipsize=Pango.EllipsizeMode.END;
-        cell.add_child(date);
-        cell.add_child(dailyIcon(item.icon,colorful,compactIconSize));
-        cell.add_child(label(`${day.high}° / ${day.low}°`,'isle-cal-weather-temp',center));
-    } else {
-        cell.set_style('spacing: 4px;');
-        // The date track uses a font-relative width so every row leaves
-        // the same remaining space for the illustration and temperature bar.
-        const date = new St.BoxLayout({...VERTICAL, y_align:Clutter.ActorAlign.CENTER, style:'width: 3.8em;'});
-        const weekday = bar ? bar(33,12) : label(title,'isle-cal-world-city isle-weather-forecast-weekday');
-        if (!bar) weekday.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        date.add_child(weekday);
-        date.add_child(bar ? bar(30,9) : detailLabel(item.calendarDate,true));
-        cell.add_child(date);
-        const illustration = bar ? bar(iconSize,iconSize) : dailyIcon(item.icon,colorful,iconSize);
-        illustration.y_align = Clutter.ActorAlign.CENTER;
-        cell.add_child(illustration);
-        const range = new St.BoxLayout({...VERTICAL, x_expand:true, y_align:Clutter.ActorAlign.CENTER, style:'spacing: 2px;'});
-        const temperatures = new St.BoxLayout({style:'spacing: 4px;'});
-        const minimum=bar?bar(18,9):label(`${day.low}°`,'isle-cal-weather-temp',{opacity:195});
-        minimum.x_expand=true;
-        temperatures.add_child(minimum);
-        temperatures.add_child(bar?bar(18,9):label(`${day.high}°`,'isle-cal-weather-temp'));
-        range.add_child(temperatures);
-        range.add_child(bar?bar(0,8,true):graphic('range',geometry));
-        cell.add_child(range);
-    }
-    const button=new St.Button({style_class:'isle-tab',child:cell,x_expand:true,y_expand:expand,can_focus:!bar,reactive:!bar,
-        accessible_name:bar?'Forecast loading':`${title}${item.calendarDate ? `, ${item.calendarDate}` : ''}, ${day.summary}, high ${day.high}, low ${day.low}`});
+    const cell = new St.BoxLayout({x_expand:true,y_align:Clutter.ActorAlign.CENTER});
+    cell.set_style('spacing: 4px;');
+    // The date track uses a font-relative width so every row leaves
+    // the same remaining space for the illustration and temperature bar.
+    const date = new St.BoxLayout({...VERTICAL, y_align:Clutter.ActorAlign.CENTER, style:'width: 3.8em;'});
+    const weekday = bar ? bar(33,12) : label(title,'isle-cal-world-city isle-weather-forecast-weekday');
+    if (!bar) weekday.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+    date.add_child(weekday);
+    date.add_child(bar ? bar(30,9) : detailLabel(item.calendarDate,true));
+    cell.add_child(date);
+    const illustration = bar ? bar(iconSize,iconSize) : dailyIcon(item.icon,iconSize);
+    illustration.y_align = Clutter.ActorAlign.CENTER;
+    cell.add_child(illustration);
+    const range = new St.BoxLayout({...VERTICAL, x_expand:true, y_align:Clutter.ActorAlign.CENTER, style:'spacing: 2px;'});
+    const temperatures = new St.BoxLayout({style:'spacing: 4px;'});
+    const minimum=bar?bar(18,9):label(`${day.low}°`,'isle-cal-weather-temp',{opacity:195});
+    minimum.x_expand=true;
+    temperatures.add_child(minimum);
+    temperatures.add_child(bar?bar(18,9):label(`${day.high}°`,'isle-cal-weather-temp'));
+    range.add_child(temperatures);
+    range.add_child(bar?bar(0,8,true):graphic('range',geometry));
+    cell.add_child(range);
+    const button=new St.Button({style_class:'isle-tab',child:cell,x_expand:true,y_expand:true,can_focus:!bar,reactive:!bar,
+        accessible_name:bar?'Forecast loading':`${title}, ${item.calendarDate}, ${day.summary}, high ${day.high}, low ${day.low}`});
     if (!bar) button.connect('clicked',onPick);
-    if (compactIconSize) {
-        setForecastSelected(button,selected,compactIconSize);
-        return button;
-    }
 
     const entry = new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:true});
     if (separator) {
@@ -484,7 +464,7 @@ function forecastRow(item,title,selected,colorful,geometry,onPick,bar=null,compa
     }
     entry.add_child(button);
     entry.forecastButton = button;
-    setForecastSelected(button,!bar&&selected,0,previousSelected);
+    setForecastSelected(button,!bar&&selected,previousSelected);
     return entry;
 }
 const metricDividerColor = 'rgba(255,255,255,0.12)';
@@ -774,7 +754,7 @@ function renderDailyConditions({title,grid},{gust=null,rain=null,amount=null,aqi
             tooltip:'EU AQI · Good 0–20 · Fair >20–40 · Moderate >40–60 · Poor >60–80 · Very poor >80–100 · Extremely poor >100'},
     ], bar, attachTooltip);
 }
-function weatherCard(graph,graphEnabled) {
+function weatherCard(graph) {
         const view={};
         view.weatherView = new St.BoxLayout({...VERTICAL, style_class: 'isle-cal-weather-view', x_expand: true,
             y_expand: true, visible: false});
@@ -795,8 +775,6 @@ function weatherCard(graph,graphEnabled) {
         view.cityInfo.add_child(view.cityCredit);
         view.cityBar.add_child(view.cityInfo);
         view.weatherView.add_child(view.cityBar);
-        view.cityStatus = label('', 'isle-cal-city-weather-status', {visible: false, x_align: Clutter.ActorAlign.CENTER});
-        view.weatherView.add_child(view.cityStatus);
         const top = view.weatherTop = new St.BoxLayout({style_class: 'isle-cal-weather-top'});
         view.sky = new Weather.Sky();
         top.add_child(view.sky);
@@ -811,11 +789,7 @@ function weatherCard(graph,graphEnabled) {
             y_align: Clutter.ActorAlign.CENTER});
         top.add_child(view.weatherDetails);
         view.weatherView.add_child(top);
-        view.weatherHours = new St.BoxLayout({style_class: 'isle-cal-weather-hours', x_expand: true});
-        view.weatherView.add_child(view.weatherHours);
         view.weatherGraph = graph;
-        view.weatherGraph.visible = graphEnabled;
-        view.weatherHours.visible = !view.weatherGraph.visible;
         view.weatherView.add_child(view.weatherGraph);
         return view;
     }
@@ -864,7 +838,7 @@ function loadingDashboard(plotHeight){
     const sidebar=new St.BoxLayout({...VERTICAL,y_expand:true,style:forecastPanelStyle});
     sidebar.add_child(forecastHeading());
     const days = new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:true});
-    for(let i=0;i<7;i++) days.add_child(forecastRow(null,null,false,false,null,null,bar,0,i>0));
+    for(let i=0;i<7;i++) days.add_child(forecastRow(null,null,false,null,null,bar,i>0));
     sidebar.add_child(days);
     body.add_child(sidebar);
     const view=new St.ScrollView({style_class:'isle-weather-dashboard-scroll',hscrollbar_policy:St.PolicyType.NEVER,vscrollbar_policy:St.PolicyType.AUTOMATIC,x_expand:true,y_expand:true,visible:false});
