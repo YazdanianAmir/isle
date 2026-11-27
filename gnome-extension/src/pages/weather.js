@@ -218,10 +218,72 @@ function supplementURL(key,kind) {
     return `${host}?latitude=${lat}&longitude=${lon}&hourly=${supplementFields(key,kind).join(',')}&timezone=auto&timeformat=unixtime&forecast_days=${kind==='air'?5:7}${weather}`;
 }
 
+function loadWeatherSimulation() {
+    const scenario = GLib.getenv('ISLE_DEVKIT_WEATHER_SCENARIO');
+    if (!scenario || GLib.getenv('ISLE_DEVKIT_PRIVATE') !== '1')
+        return null;
+
+    const simulation = {
+        scenario,
+        local: {
+            name: 'Bucharest',
+            timezone: GLib.TimeZone.new_offset(7200),
+            location: {has_coords: () => true, get_coords: () => [44.43, 26.10]},
+        },
+    };
+    try {
+        const path = GLib.build_filenamev([GLib.get_user_data_dir(), 'isle-weather-fixture.json']);
+        const [ok, bytes] = GLib.file_get_contents(path);
+        if (!ok)
+            throw Error('Could not read staged fixture');
+        const fixture = JSON.parse(new TextDecoder().decode(bytes));
+        if (fixture?.scenario !== scenario)
+            throw Error('Staged fixture does not match the selected scenario');
+        simulation.fixture = fixture;
+    } catch (error) {
+        console.error(`Isle Weather simulation (${scenario}): ${error.message}`);
+    }
+    return simulation;
+}
+
+function simulatedForecast(fixture, key, timezone) {
+    const {weather, air} = fixture;
+    const time = epoch(fixture.now);
+    if (time === null || weather?.utc_offset_seconds !== 0)
+        throw Error('Expected a fixture clock and forecast timestamps in UTC');
+
+    // The fixture's UTC calendar describes a fixed week of local wall times.
+    // Shift the responses and the page's clock together into the selected city.
+    const stamp = new Date(time);
+    const date = new Date(stamp.getUTCFullYear(), stamp.getUTCMonth(), stamp.getUTCDate());
+    const midnight = Date.UTC(stamp.getUTCFullYear(), stamp.getUTCMonth(), stamp.getUTCDate());
+    const shift = (cityBounds(date, timezone)[0] - midnight) / 1000;
+    const shiftTime = t => epoch(t) === null ? t : t + shift;
+    const shiftTimes = times => times?.map(shiftTime);
+    const shiftHourly = hourly => ({...hourly, time: shiftTimes(hourly?.time)});
+    const daily = weather.daily;
+    return {
+        now: time + shift * 1000,
+        weather: parseWeather({
+            ...weather,
+            utc_offset_seconds: -shift,
+            current: weather.current ? {...weather.current, time: shiftTime(weather.current.time)} : undefined,
+            hourly: shiftHourly(weather.hourly),
+            daily: daily ? {...daily, time: shiftTimes(daily.time),
+                sunrise: shiftTimes(daily.sunrise), sunset: shiftTimes(daily.sunset)} : undefined,
+        }),
+        air: {rows: parseSupplement({hourly: shiftHourly(air?.hourly)}, supplementFields(key, 'air'))},
+    };
+}
+
 class SupplementCache {
-    constructor(changed){this.changed=changed;this.cache=new Map();this.key=null;this.pending=new Map();this.session=null;this.next=new Map();this.blocked=new Map();this.requests=[];this.manual=new Set();}
+    constructor(changed){
+        this.changed=changed;this.cache=new Map();this.key=null;this.pending=new Map();this.session=null;this.next=new Map();this.blocked=new Map();this.requests=[];this.manual=new Set();
+        this.simulation=loadWeatherSimulation();
+        this.simulated=null;
+    }
     select(key,manual=false){if(key!==this.key){this.stop();this.key=key;if(key&&manual)this.manual=new Set(Object.keys(SUPPLEMENT_FIELDS));} }
-    stop(){this.key=null;this.manual.clear();const entries=[...this.pending.entries()];this.pending.clear();for(const [id,token] of entries){
+    stop(){this.key=null;this.simulated=null;this.manual.clear();const entries=[...this.pending.entries()];this.pending.clear();for(const [id,token] of entries){
         // A canceled HTTP request may already have reached the server.
         const old=this.cache.get(id);this.save(id,{...old,rows:old?.rows??null,until:Math.max(old?.until??0,Date.now()+60000)});token.cancel();
     }
@@ -229,13 +291,16 @@ class SupplementCache {
         this.session?.abort();this.session=null;
     }
     destroy(){this.stop();this.cache.clear();this.next.clear();this.blocked.clear();this.requests=[];this.changed=null;}
+    forecastTime(){return this.simulated?.now??Date.now();}
     state(kind,now=Date.now()){
+        if(this.simulation)return this.simulated?.[kind]??null;
         const entry=this.cache.get(`${this.key}:${kind}`);
         if(!entry)return null;
         return {...entry,rows:entry.rows&&now<=Math.max(entry.freshUntil??0,entry.fetched+MAX_STALE)?entry.rows:null,stale:!!entry.rows&&now>=(entry.freshUntil??0)};
     }
     // The latest applicable gate wins. Pending requests have no retry deadline.
     gate(kind,now=Date.now()){
+        if(this.simulation)return {at:Infinity,reason:this.simulated?.reason??'pending'};
         const id=`${this.key}:${kind}`,entry=this.cache.get(id);
         if(this.pending.has(id))return {at:Infinity,reason:'pending'};
         let at=now,reason='ready';
@@ -249,7 +314,7 @@ class SupplementCache {
         return {at,reason};
     }
     retryAt(now=Date.now()){
-        if(!this.key)return Infinity;
+        if(!this.key||this.simulation)return Infinity;
         let at=Infinity;
         for(const kind of Object.keys(SUPPLEMENT_FIELDS)){
             const gate=this.gate(kind,now);
@@ -261,9 +326,19 @@ class SupplementCache {
     }
     status(kind,now=Date.now()){
         const gate=this.gate(kind,now);
+        if(this.simulation&&gate.reason==='failure')return 'Weather unavailable';
+        if(gate.reason==='fixture-error')return 'Weather simulation unavailable';
         return ({pending:'Loading forecast…',spacing:'Waiting for request limit…',cooldown:'Waiting for retry cooldown…',failure:'Weather unavailable · retry scheduled',backoff:'Provider backoff · retry scheduled',budget:'Daily request limit reached'})[gate.reason]??'Waiting for forecast…';
     }
-    ensure(key,now=Date.now(),manual=false){
+    ensure(key,now=Date.now(),manual=false,timezone=null){
+        if(this.simulation){
+            this.select(key);
+            if(key&&(!this.simulated||timezone!==this.simulation.timezone)){
+                this.simulation.timezone=timezone;
+                this.simulate(key,timezone);
+            }
+            return;
+        }
         this.select(key,manual);if(!key)return;
         this.requests=this.requests.filter(t=>now-t<86400000);
         for(const kind of Object.keys(SUPPLEMENT_FIELDS)){
@@ -291,6 +366,28 @@ class SupplementCache {
                     if(this.key===key)this.changed?.();
                 });
             }catch(_){this.pending.delete(id);this.failure(id,kind,0,0,now);}
+        }
+    }
+    simulate(key,timezone){
+        const {fixture,scenario}=this.simulation;
+        this.simulated={reason:'fixture-error'};
+        if(!fixture)return;
+        try{
+            switch(fixture.outcome){
+            case 'loading':
+                this.simulated={reason:'pending'};
+                break;
+            case 'provider-failure':
+                this.simulated={reason:'failure'};
+                break;
+            case 'forecast':
+                this.simulated={...simulatedForecast(fixture,key,timezone),reason:'fresh'};
+                break;
+            default:
+                throw Error('Unknown fixture outcome');
+            }
+        }catch(error){
+            console.error(`Isle Weather simulation (${scenario}): ${error.message}`);
         }
     }
     failure(id,kind,status,retry,now){
@@ -755,7 +852,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const list=this._pickerList=new St.BoxLayout({...VERTICAL,style:'spacing: 2px;',x_expand:true});
         const rows=[];
         for(const source of sources){
-            const selected=sameCity(source,city), name=source?.name??localCityName(Weather.shellClient());
+            const selected=sameCity(source,city);
+            const name=source?.name??this._supplement.simulation?.local.name??localCityName(Weather.shellClient());
             const content=new St.BoxLayout({style:'spacing: 8px;',x_expand:true,y_align:Clutter.ActorAlign.CENTER});
             const mark=new St.Icon({icon_name:'object-select-symbolic',icon_size:14,opacity:selected?255:0,y_align:Clutter.ActorAlign.CENTER});
             content.add_child(mark);
@@ -794,7 +892,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     _tick() {
         if (!this.active) return;
         this._sync();
-        this.later('weather-refresh',60000,()=>this._tick());
+        if(!this._supplement.simulation)
+            this.later('weather-refresh',60000,()=>this._tick());
     }
     _disconnectLocation(){
         if(this._locationSignal)this._locationClient.disconnect(this._locationSignal);
@@ -803,7 +902,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     onActivate() {
         this._setDashboard(false);
         this._disconnectLocation();
-        this._locationClient=Weather.shellClient();
+        this._locationClient=this._supplement.simulation?null:Weather.shellClient();
         this._locationSignal=this._locationClient?.connect?.('changed',()=>{if(this.active)this._sync();})??0;
         this._tick();
     }
@@ -851,7 +950,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     }
     clockChanged() {if(this.active){this._shownWeather=null;this._sync();}}
     _syncExtra(state,city,date) {
-        const sample=modelSample(state,date,city);
+        const now=this._supplement.forecastTime();
+        const sample=modelSample(state,date,city,now);
         const bounds=dayBounds(date,city);
         const location=city.location;
         let coords=null,eventKey=null;
@@ -878,7 +978,6 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const sun=this._events?.sun,moon=this._events?.moon;
         const rise=nativeRise??sun?.rise, set=nativeSet??sun?.set;
         const daylight=Number.isFinite(rise)&&Number.isFinite(set)&&set>rise?set-rise:null;
-        const now=Date.now();
         // Marker shows elapsed fraction of daylight, not physical altitude.
         const profile=solarProfile(rise,set,this._events?.coords,bounds,now);
         const phase=lunarPhase((bounds[0]+bounds[1])/2);
@@ -904,8 +1003,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const airStatus=loading?(airGate.reason==='pending'?'Loading…':'Waiting…'):
             airGate.reason==='budget'?'Daily request limit reached':
             airGate.reason==='backoff'?'Provider backoff':airGate.reason==='failure'?'Air forecast unavailable':null;
-        const pollenToday=city?GLib.DateTime.new_from_unix_utc(Math.floor(Date.now()/1000)).to_timezone(city.timezone):null;
-        const civilToday=pollenToday?new Date(pollenToday.get_year(),pollenToday.get_month()-1,pollenToday.get_day_of_month()):civil(new Date());
+        const now=this._supplement.forecastTime();
+        const civilToday=city?localDate(city,now):civil(new Date(now));
         const pollenDay=+date>=+civilToday&&+date<+plusDays(civilToday,4);
         const pollen=pollenCoverage(key)&&pollenDay?pollenPeaks(air):[];
         const pollenKey=JSON.stringify([key,+date,pollen,airStatus,!!airState?.stale]);
@@ -955,14 +1054,15 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this.later('weather-eligibility',Math.max(1,Math.ceil(at-now)),()=>{if(this.active)this._sync();});
     }
     _sync(manual=false) {
-        const locationClient=Weather.shellClient();
+        const fixtureCity=this._supplement.simulation?.local;
+        const locationClient=fixtureCity?null:Weather.shellClient();
         const city=this._cities.find(c=>sameCity(c,this._selectedCity))??null;
         this._selectedCity=city;
-        const source=city??localSource(locationClient);
+        const source=city??fixtureCity??localSource(locationClient);
         const key=coordinateKey(source?.location);
         if (key!==this._sourceKey || !sameCity(city,this._sourceCity)) {this._date=null;this._stripKey=null;this._shownWeather=null;this._sourceCity=city;this._sourceKey=key;this._eventKey=undefined;this._events=null;}
         const sources=this._sources();
-        const localName=localCityName(locationClient);
+        const localName=fixtureCity?.name??localCityName(locationClient);
         this._selectorLabel.text=city?.name??localName;
         this._citySelector.reactive=sources.length>1;
         this._citySelector.can_focus=sources.length>1;
@@ -977,7 +1077,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         }else {this._pickingCity=false;this._syncPickerStyle();}
         // No GWeather forecast, refresh or city-cache calls. Select only the
         // current location; even when loading, start the Open-Meteo request.
-        if(this.active)this._supplement.ensure(key,Date.now(),manual);
+        if(this.active)this._supplement.ensure(key,Date.now(),manual,source?.timezone);
         else if(this._supplement.key!==key)this._supplement.select(key);
         this._scheduleEligibility();
         this._renderSource = source;
@@ -989,7 +1089,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const dashboard = this._dashboard;
         const state = this._supplement.state('weather');
         const available = !!source && !!this._sourceKey;
-        const now = new Date();
+        const now = new Date(this._supplement.forecastTime());
         const unit = temperatureUnit();
         const days = available ? forecastDays(state,source,now,unit,!dashboard) : [];
         const selected = dashboard

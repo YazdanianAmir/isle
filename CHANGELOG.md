@@ -8,6 +8,8 @@ All notable changes to Isle are listed here. The format follows
 
 ### Development
 
+- Add Devkit-only Weather scenarios for deterministic Overview and Dashboard checks, with
+  private fixtures, a fixed city-local clock, loading and provider failure states.
 - Keep visible Weather graph labels centered on their forecast timestamps.
 - Resume Weather animation after switching between Overview and Dashboard and stop it when hidden.
 - Align the Weather Overview summary and daily high/low with the left edge of current conditions.

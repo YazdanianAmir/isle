@@ -24,7 +24,7 @@ const clockTime=(t,zone=0)=>{let d=new Clock(t+zone*3600000);return {to_timezone
 class MenuItem extends Actor{constructor(text){super({text});this.actor=this;}setOrnament(n){this.ornament=n;}}
 let iconLoads=0; const Gio={BytesIcon:{new(bytes){iconLoads++;return bytes;}}};
 const Local={weatherArtwork:name=>name==='weather-clear-symbolic'?'<svg xmlns="http://www.w3.org/2000/svg"/>':null};
-const GLib={Bytes:class {constructor(data){this.data=data;}},DateTime:{new_from_unix_utc:t=>clockTime(t*1000),new_local:(y,m,d)=>clockTime(Date.UTC(y,m-1,d))}};
+const GLib={getenv:()=>null,Bytes:class {constructor(data){this.data=data;}},DateTime:{new_from_unix_utc:t=>clockTime(t*1000),new_local:(y,m,d)=>clockTime(Date.UTC(y,m-1,d))}};
 class Sky extends Actor {
     constructor(){super({playing:false,_localArt:true,_icon:new Actor({mapped:true})});this.starts=0;}
     stop(){this.playing=false;}
@@ -522,3 +522,169 @@ for (const large of [false,true]) {
 }
 animations = true;
 console.log('PASS: Weather Overview shares the regular panel allocation across rapid tab changes, both size presets and both animation settings.');
+
+{
+    const icons = {
+        'clear-day': 'clear', 'clear-night': 'clear-night', 'partly-cloudy': 'few-clouds',
+        overcast: 'overcast', fog: 'fog', drizzle: 'showers-scattered', rain: 'showers',
+        'heavy-rain': 'showers', 'freezing-rain': 'showers', snow: 'snow', 'heavy-snow': 'snow',
+        thunderstorm: 'storm', 'extreme-hot': 'clear', 'extreme-cold': 'overcast',
+        'constant-temperature': 'overcast', 'narrow-range': 'few-clouds', 'wide-range': 'clear',
+        'midnight-crossing': 'few-clouds-night', 'missing-hourly-data': 'overcast',
+        'missing-pollen': 'few-clouds',
+    };
+    const fixtures = new URL('fixtures/weather/', import.meta.url);
+    assert.deepEqual(fs.readdirSync(fixtures).sort(),
+        [...Object.keys(icons), 'loading', 'provider-failure'].map(name => `${name}.json`).sort());
+    const readFixture = name => fs.readFileSync(new URL(`${name}.json`, fixtures));
+    const shellClient = Weather.shellClient;
+    const Session = Soup.Session;
+    const errors = [];
+    let scenario = 'clear-day';
+    let privateSession = false;
+    let loadBytes = readFixture;
+    let reads = 0;
+    Object.assign(GLib, {
+        getenv: name => ({
+            ISLE_DEVKIT_PRIVATE: privateSession ? '1' : null,
+            ISLE_DEVKIT_WEATHER_SCENARIO: scenario,
+        })[name],
+        TimeZone: {new_offset: seconds => seconds / 3600},
+        get_user_data_dir: () => '/private/data',
+        build_filenamev: parts => parts.join('/'),
+        file_get_contents: path => {
+            assert.equal(path, '/private/data/isle-weather-fixture.json');
+            reads++;
+            return [true, loadBytes(scenario)];
+        },
+    });
+    context.console = {error: message => errors.push(message)};
+    const outsideDevkit = new SupplementCache(() => {});
+    assert.equal(outsideDevkit.simulation, null);
+    assert.equal(reads, 0);
+    outsideDevkit.destroy();
+
+    privateSession = true;
+    Weather.shellClient = () => assert.fail('Simulation must not access the native weather client');
+    Soup.Session = class {constructor() {assert.fail('Simulation must not construct a Soup session');}};
+    const target = {
+        name: 'Kolkata', timezone: 5.5,
+        location: {has_coords: () => true, get_coords: () => [22.57, 88.36], equal(other) {return other === this;}},
+    };
+    cities = [target];
+    const calls = networkCalls;
+    const realNow = now;
+    now = Date.UTC(2035, 5, 1);
+    const activate = () => {
+        const weather = new WeatherPage();
+        weather._init(null, {get_boolean: () => true, get_int: () => 100}, {height: PAGE_HEIGHT});
+        weather.active = true;
+        weather.onActivate();
+        return weather;
+    };
+    const deactivate = weather => {
+        assert.equal(weather._supplement.cache.size, 0);
+        assert.equal(weather._supplement.pending.size, 0);
+        assert.equal(weather._supplement.session, null);
+        assert.equal(weather._supplement.retryAt(), Infinity);
+        assert.equal(weather.timers?.has('weather-refresh') ?? false, false);
+        assert.equal(weather.timers?.has('weather-eligibility') ?? false, false);
+        weather.active = false;
+        weather.onDeactivate();
+        assert.equal(weather._supplement.state('weather'), null);
+        weather.destroy();
+        assert.equal(networkCalls, calls);
+    };
+    const temperatures = hours => Array.from(hours, hour => hour.value);
+    const span = hours => Math.max(...temperatures(hours)) - Math.min(...temperatures(hours));
+    for (const [name, icon] of Object.entries(icons)) {
+        scenario = name;
+        const weather = activate();
+        const fixture = JSON.parse(readFixture(name));
+        const wmo = fixture.weather.current.weather_code;
+        const clock = (fixture.now - 7200) * 1000;
+        const supplement = weather._supplement;
+        assert.equal(supplement.forecastTime(), clock, name);
+        assert.equal(supplement.state('weather').current.weather_code, wmo, name);
+        assert.equal(weather._selectorLabel.text, 'Bucharest');
+        assert.equal(weather._sky.icon, `weather-${icon}-symbolic`, name);
+        assert.equal(weather._weatherGraph.hours[0].time, clock, name);
+        const rolling = weather._weatherGraph.hours;
+        assert.equal(rolling.length, name === 'missing-hourly-data' ? 6 : 10, name);
+        if (name === 'midnight-crossing') {
+            assert.equal(rolling[1].icon, 'weather-few-clouds-night-symbolic');
+            assert.equal(rolling[2].icon, 'weather-overcast-symbolic');
+        }
+        weather._dashboardToggle.clicked();
+        assert.equal(weather._sky.icon, `weather-${icon}-symbolic`, name);
+        assert.equal(weather._strip.children.length, 7, name);
+        const hours = weather._weatherGraph.hours;
+        assert.equal(hours.length, name === 'missing-hourly-data' ? 20 : 24, name);
+        if (name === 'constant-temperature') assert.equal(span(hours), 0);
+        if (name === 'narrow-range') assert.equal(span(hours), 2);
+        if (name === 'wide-range') assert.equal(span(hours), 45);
+        if (name === 'extreme-hot') assert.ok(Math.max(...temperatures(hours)) >= 55);
+        if (name === 'extreme-cold') assert.ok(Math.min(...temperatures(hours)) <= -57);
+        if (name === 'freezing-rain') assert.match(weather._weatherSummary.text, /^Freezing rain/);
+        if (name === 'missing-pollen') assert.equal(weather._pollenTile.children[1].text, 'No forecast for this date');
+        if (name === 'midnight-crossing') {
+            assert.equal(hours.at(-1).time, clock + 3600000);
+            weather._strip.children[1].clicked();
+            assert.equal(weather._weatherGraph.hours[0].time, clock + 7200000);
+            assert.equal(weather._sky.icon, 'weather-overcast-symbolic');
+        }
+        assert.equal(weather._astroHost.children[0].children[0].text, 'Sun');
+        assert.equal(weather._astroHost.children[1].children[0].text, 'Moon · approx.');
+        weather._citySelector.clicked();
+        weather._pickerList.children[1].clicked();
+        assert.equal(weather._selectorLabel.text, 'Kolkata');
+        assert.equal(supplement.forecastTime(), (fixture.now - 19800) * 1000);
+        assert.equal(weather._pollenTile.children[1].text, 'Outside CAMS coverage');
+        const selectedState = supplement.state('weather');
+        weather.clockChanged();
+        weather._metricButtons.get('Wind').clicked();
+        weather._dashboardToggle.clicked();
+        assert.equal(supplement.state('weather'), selectedState);
+        assert.equal(weather._weatherGraph.hours[0].time, supplement.forecastTime());
+        deactivate(weather);
+    }
+
+    function checkUnavailable(status, loading) {
+        const weather = activate();
+        assert.equal(weather._message.text, status);
+        assert.equal(weather._message.visible, true);
+        weather._dashboardToggle.clicked();
+        assert.equal(weather._skeletonStatus.text, status);
+        assert.equal(weather._skeleton.visible, true);
+        assert.equal(weather._scroll.visible, false);
+        assert.equal(Boolean(weather._pulse.timeline), loading);
+        weather._chooseCity(target);
+        weather.clockChanged();
+        assert.equal(weather._skeletonStatus.text, status);
+        deactivate(weather);
+    }
+    scenario = 'loading';
+    checkUnavailable('Loading forecast…', true);
+    scenario = 'provider-failure';
+    checkUnavailable('Weather unavailable', false);
+    assert.deepEqual(errors, []);
+
+    scenario = 'clear-day';
+    loadBytes = () => {throw Error('missing staged file');};
+    checkUnavailable('Weather simulation unavailable', false);
+    loadBytes = () => Buffer.from('{');
+    checkUnavailable('Weather simulation unavailable', false);
+    loadBytes = () => {
+        const fixture = JSON.parse(readFixture(scenario));
+        fixture.air.hourly.time = [];
+        return Buffer.from(JSON.stringify(fixture));
+    };
+    checkUnavailable('Weather simulation unavailable', false);
+    assert.equal(errors.length, 4); // normalization fails once for each selected city
+    assert.match(errors[0], /missing staged file/);
+    assert.match(errors.at(-1), /Invalid hourly response/);
+    Weather.shellClient = shellClient;
+    Soup.Session = Session;
+    now = realNow;
+}
+console.log('PASS: Devkit Weather fixtures exercise both presentations and fail closed without requests, cache writes or refresh timers.');

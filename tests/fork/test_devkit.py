@@ -1,4 +1,6 @@
+from contextlib import redirect_stderr, redirect_stdout
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -16,6 +18,29 @@ d = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(d)
 
 class DevkitTests(unittest.TestCase):
+    def test_weather_scenario_arguments(self):
+        with patch.object(d, 'launch') as launch:
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                d.main(['--weather-scenario', 'list'])
+            names = stdout.getvalue().splitlines()
+            self.assertEqual(names, sorted(names))
+            self.assertIn('clear-day', names)
+            self.assertIn('provider-failure', names)
+
+            stderr = io.StringIO()
+            with redirect_stderr(stderr), self.assertRaises(SystemExit) as error:
+                d.main(['--weather-scenario', '../clear-day'])
+            self.assertEqual(error.exception.code, 2)
+            self.assertIn('Unknown Weather scenario', stderr.getvalue())
+            launch.assert_not_called()
+
+            d.main(['--weather-scenario', 'clear-day'])
+            launch.assert_called_once_with(PROJECT, 'clear-day')
+            launch.reset_mock()
+            d.main([])
+            launch.assert_called_once_with(PROJECT, None)
+
     def test_environment(self):
         env = {key:'host-value' for key in d.REMOVE}
         env.update(HOME='/home/test', XDG_RUNTIME_DIR='/run/user/1000', WAYLAND_DISPLAY='wayland-0')
@@ -261,8 +286,8 @@ class CheckoutStagingTests(unittest.TestCase):
 
         self.enterContext(patch.object(d.subprocess, 'Popen', side_effect=popen))
 
-    def run_session(self):
-        d.run_session(self.project, 'bwrap', self.runtime, self.runtime / 'wayland-0', self.log)
+    def run_session(self, scenario=None):
+        d.run_session(self.project, 'bwrap', self.runtime, self.runtime / 'wayland-0', self.log, scenario)
 
     def spawn(self, cmd, *, env, **kwargs):
         private = Path(env['XDG_DATA_HOME']).parent
@@ -307,6 +332,45 @@ class CheckoutStagingTests(unittest.TestCase):
         self.assertIn(f'Devkit source: {self.source}', self.log.read_text())
         self.assertIn('Staged Isle source:', self.log.read_text())
         self.assertEqual(self.gsettings.call_args.kwargs['env']['XDG_DATA_HOME'], str(self.data))
+
+    def test_weather_fixture_is_private_and_only_staged_on_request(self):
+        scenario = 'clear-day'
+        fixture = PROJECT / d.WEATHER_FIXTURES / f'{scenario}.json'
+        source = self.project / d.WEATHER_FIXTURES / fixture.name
+        source.parent.mkdir(parents=True)
+        shutil.copyfile(fixture, source)
+
+        def verify_fixture(*args, env, **kwargs):
+            data = Path(env['XDG_DATA_HOME'])
+            staged = data / 'isle-weather-fixture.json'
+            self.assertEqual(set(data.rglob('*.json')), {staged, *(data / 'gnome-shell').rglob('*.json')})
+            self.assertEqual(staged.read_bytes(), fixture.read_bytes())
+            self.assertEqual(env[d.WEATHER_SCENARIO], scenario)
+            return self.spawn(*args, env=env, **kwargs)
+
+        def verify_live(*args, env, **kwargs):
+            self.assertNotIn(d.WEATHER_SCENARIO, env)
+            self.assertFalse((Path(env['XDG_DATA_HOME']) / 'isle-weather-fixture.json').exists())
+            return self.spawn(*args, env=env, **kwargs)
+
+        with patch.dict(os.environ, {d.WEATHER_SCENARIO: 'inherited'}):
+            self.wrapper.side_effect = verify_fixture
+            self.run_session(scenario)
+            self.assertIn(f'Devkit Weather scenario: {scenario}', self.log.read_text())
+            self.assertFalse(self.staged_parent.exists())
+            self.wrapper.side_effect = verify_live
+            self.run_session()
+            self.assertEqual(os.environ[d.WEATHER_SCENARIO], 'inherited')
+        self.assertFalse(self.staged_parent.exists())
+        self.assert_host_unchanged()
+
+    def test_missing_weather_fixture_aborts_before_wrapper_launch(self):
+        with self.assertRaisesRegex(ValueError, 'Cannot stage Weather scenario clear-day'):
+            self.run_session('clear-day')
+        self.wrapper.assert_not_called()
+        self.assertFalse(self.staged_parent.exists())
+        self.assertIn('ERROR: Cannot stage Weather scenario clear-day', self.log.read_text())
+        self.assert_host_unchanged()
 
     def test_schema_failure_removes_copy_and_retains_log(self):
         self.schema.write_text('<invalid')

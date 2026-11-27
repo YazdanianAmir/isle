@@ -19,6 +19,32 @@ ISLE_DEVKIT_EXTENSIONS=isle python3 scripts/devkit.py
 ISLE_DEVKIT_EXTENSIONS=none python3 scripts/devkit.py
 ```
 
+## Weather simulation
+
+Open Weather in the private Devkit viewer after choosing a scenario. List scenarios without starting a session. A launch with no scenario uses live Weather.
+
+```bash
+python3 scripts/devkit.py --weather-scenario list
+python3 scripts/devkit.py --weather-scenario clear-night
+python3 scripts/devkit.py --weather-scenario midnight-crossing
+python3 scripts/devkit.py --weather-scenario provider-failure
+python3 scripts/devkit.py
+```
+
+| What to exercise | Scenario names |
+| --- | --- |
+| Sky and visibility | `clear-day`, `clear-night`, `partly-cloudy`, `overcast`, `fog` |
+| Precipitation | `drizzle`, `rain`, `heavy-rain`, `freezing-rain`, `snow`, `heavy-snow`, `thunderstorm` |
+| Temperature plots | `extreme-hot`, `extreme-cold`, `constant-temperature`, `narrow-range`, `wide-range` |
+| Forecast boundaries and gaps | `midnight-crossing`, `missing-hourly-data`, `missing-pollen` |
+| Provider states | `loading`, `provider-failure` |
+
+The simulator starts at a fixed Bucharest location. Any configured World Clock city can also use the selected scenario. Weather uses the fixture’s January 2025 date and local hour for the current reading, rolling forecast, daily groups and astronomy. `midnight-crossing` starts at 22:00 local time. Its Overview advances into the next day, and Dashboard shows the selected day’s hours. `missing-pollen` keeps EU AQI and reports a missing pollen forecast at the default location. `loading` stays in the existing loading presentation, and `provider-failure` stays in the unavailable presentation for the session.
+
+Devkit validates the scenario name before launch and copies its JSON into the temporary data directory of the isolated session. The source [fixtures](../tests/fork/fixtures/weather/) live under the test suite, outside the release package inputs. Each JSON has a scenario name and an outcome. Forecast outcomes include a fixed `now` and Open-Meteo-shaped `weather` and `air` responses. Their Unix timestamps encode local wall times on a UTC reference calendar. The page shifts those times and its clock together into the selected city's zone before normalization.
+
+Isle Weather serves both views from the fixture without creating a network session, updating the live forecast cache or scheduling refreshes. The retained Devkit log names the selected scenario and reports any staging, loading or normalization error. A defective fixture leaves Weather unavailable for that simulation.
+
 ## Session isolation
 
 A per-user-session lock allows one launch at a time. The disposable dconf profile starts from a snapshot of host preferences and keeps its writes in private config. Data, cache, state and runtime directories are temporary. Bubblewrap uses a separate PID namespace and masks the host runtime, exposing the host Wayland socket for the viewer. PipeWire uses its own socket and WirePlumber runs its policy-only profile for stream linking.

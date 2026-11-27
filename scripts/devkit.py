@@ -2,6 +2,7 @@
 """Stage this checkout and supervise the private GNOME Shell Devkit session.
 Not a security sandbox: host files, GPU, network and system bus remain available.
 """
+import argparse
 import ast
 import configparser
 import fcntl
@@ -28,6 +29,8 @@ ISLE = 'isle@zickrian.github.io'
 BMS = 'blur-my-shell@aunetx'
 ISLE_DAEMON = 'io.github.zickrian.isle.Daemon'
 PROJECT = Path(__file__).resolve().parents[1]
+WEATHER_SCENARIO = 'ISLE_DEVKIT_WEATHER_SCENARIO'
+WEATHER_FIXTURES = Path('tests/fork/fixtures/weather')
 # Host activation endpoints must not leak into the private D-Bus session.
 REMOVE = ('DBUS_SESSION_BUS_ADDRESS', 'DBUS_SESSION_BUS_PID', 'DBUS_STARTER_ADDRESS',
           'DBUS_STARTER_BUS_TYPE', 'DBUS_SESSION_BUS_WINDOWID', 'SYSTEMD_BUS_ADDRESS',
@@ -36,7 +39,8 @@ REMOVE = ('DBUS_SESSION_BUS_ADDRESS', 'DBUS_SESSION_BUS_PID', 'DBUS_STARTER_ADDR
           'DISPLAY', 'XAUTHORITY', 'WAYLAND_SOCKET', 'SESSION_MANAGER',
           'GNOME_DESKTOP_SESSION_ID', 'XDG_SESSION_ID', 'XDG_ACTIVATION_TOKEN',
           'DESKTOP_STARTUP_ID', 'SSH_AUTH_SOCK', 'GPG_AGENT_INFO', 'PULSE_SERVER',
-          'PIPEWIRE_REMOTE', 'AT_SPI_BUS_ADDRESS', 'GTK_INSPECTOR_DISPLAY', 'BASH_ENV', 'ENV')
+          'PIPEWIRE_REMOTE', 'AT_SPI_BUS_ADDRESS', 'GTK_INSPECTOR_DISPLAY', 'BASH_ENV', 'ENV',
+          WEATHER_SCENARIO)
 
 
 def socket_at(path):
@@ -166,7 +170,7 @@ def stage_extension(source, staged, output):
     print(f'Staged Isle source: {staged}', file=output)
 
 
-def prepare_session(project, private, host_env, output):
+def prepare_session(project, private, host_env, output, weather_scenario=None):
     mode = host_env.get('ISLE_DEVKIT_EXTENSIONS', 'default')
     if mode not in ('default', 'isle', 'none'):
         raise ValueError('ISLE_DEVKIT_EXTENSIONS must be default, isle or none.')
@@ -186,6 +190,14 @@ def prepare_session(project, private, host_env, output):
     extensions = private / 'data' / relative_extensions
     extensions.mkdir(parents=True)
     stage_extension(project / 'gnome-extension', extensions / ISLE, output)
+    if weather_scenario is not None:
+        fixture = project / WEATHER_FIXTURES / f'{weather_scenario}.json'
+        try:
+            shutil.copyfile(fixture, private / 'data/isle-weather-fixture.json')
+        except OSError as error:
+            raise ValueError(f'Cannot stage Weather scenario {weather_scenario}: {error}') from error
+        env[WEATHER_SCENARIO] = weather_scenario
+        print(f'Devkit Weather scenario: {weather_scenario}', file=output)
 
     # Snapshot the default host database. Both profile layers now resolve
     # inside the disposable XDG_CONFIG_HOME.
@@ -391,7 +403,7 @@ def supervise(log, *, timeout=35):
     # Exiting the private PID namespace tears down any remaining activated services.
 
 
-def run_session(project, bwrap, runtime, socket, log):
+def run_session(project, bwrap, runtime, socket, log, weather_scenario=None):
     spawning = interrupted = False
 
     def interrupt(*_):
@@ -409,7 +421,7 @@ def run_session(project, bwrap, runtime, socket, log):
             try:
                 with tempfile.TemporaryDirectory(prefix='isle-devkit-runtime-', dir='/tmp') as temp:
                     private = Path(temp)
-                    env = prepare_session(project, private, os.environ, output)
+                    env = prepare_session(project, private, os.environ, output, weather_scenario)
                     cmd = sandbox_command(bwrap, runtime, socket, private, Path(__file__).resolve(), log)
                     proc = None
                     try:
@@ -438,7 +450,7 @@ def run_session(project, bwrap, runtime, socket, log):
     print('Devkit ended. Log:', log, flush=True)
 
 
-def launch(project):
+def launch(project, weather_scenario=None):
     if os.environ.get('ISLE_DEVKIT_PRIVATE') or os.environ.get('DCONF_PROFILE') not in (None, '', 'user'):
         raise ValueError('Launch from the regular host session, not another Devkit or custom dconf profile.')
     if os.getuid() == 0:
@@ -471,16 +483,31 @@ def launch(project):
         log = Path(filename)
         print('Devkit log:', log, flush=True)
         print('Host session remains outside the private runtime and PID namespaces.', flush=True)
-        run_session(project, bwrap, runtime, socket, log)
+        run_session(project, bwrap, runtime, socket, log, weather_scenario)
+
+
+def main(argv, project=PROJECT):
+    if len(argv) == 2 and argv[0] == '--inside':
+        supervise(Path(argv[1]))
+        return
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--weather-scenario', metavar='SCENARIO',
+                        help='Use a private Weather fixture. Pass list to show available scenarios.')
+    scenario = parser.parse_args(argv).weather_scenario
+    if scenario is not None:
+        names = sorted(path.stem for path in (project / WEATHER_FIXTURES).glob('*.json')
+                       if path.is_file())
+        if scenario == 'list':
+            print('\n'.join(names))
+            return
+        if scenario not in names:
+            parser.error(f'Unknown Weather scenario {scenario!r}. Use --weather-scenario list.')
+    launch(project, scenario)
 
 
 if __name__ == '__main__':
     try:
-        if len(sys.argv) == 3 and sys.argv[1] == '--inside':
-            supervise(Path(sys.argv[2]))
-        elif len(sys.argv) == 1:
-            launch(PROJECT)
-        else:
-            raise ValueError('Use python3 scripts/devkit.py.')
+        main(sys.argv[1:])
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         sys.exit('ERROR: '+str(error))

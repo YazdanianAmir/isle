@@ -15,6 +15,8 @@ For Glass + Pill, Isle delegates blur once BMS acknowledges the target with `bms
 
 Weather enters at the shared regular page height of 254 logical pixels in Standard or 304 in Large. The atmospheric tint is painted on the page surface. Expand and Collapse move the shared weather components and render from the existing cache. Tab activation and the existing refresh path own forecast requests. The dashboard keeps its own dimensions and uses the island’s existing width and height transitions.
 
+The [Devkit Weather simulator](DEVKIT.md#weather-simulation) branches at the cache's request entry point. It stores normalized fixture results separately from live entries and supplies a fixed, city-local clock to the shared forecast views. The branch stays active if the fixture fails, so Weather retains the unavailable presentation throughout that simulation.
+
 Weather stops the shared sky before reparenting it and starts playback once the icon is mapped, forecast data is visible, and both animation settings permit it. Graph positions use elapsed time. Overview can span city-local midnight, while Dashboard uses the selected city-local day. Both preserve the provider's daily extrema separately from hourly samples.
 
 The [regression runner](TESTING.md) reads this working copy. [Devkit](DEVKIT.md) gives each launch its own source copy, schema, settings and session services. The configuration kit retains the original templates, transaction history and rollback tests.
