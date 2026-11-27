@@ -371,6 +371,8 @@ export class Controller {
         this._island.connect('auto-hide-settled', () => this._syncScanout());
         // Hidden by a fullscreen window meanwhile: what waited shows now.
         this._island.connect('notify::visible', () => {
+            if (this._destroying)
+                return;
             this._syncScanout();
             this._syncAutoHide();
             // On every display, a fullscreen window sends it to another display, rather than hiding it: what it
@@ -788,6 +790,8 @@ export class Controller {
         // GNOME's notifications appear in the island instead of as banners.
         const notifications = this._notifications;
         notifications.connect('banner', (_center, notification) => {
+            if (this._destroying)
+                return;
             const urgent = notification.urgency === MessageTray.Urgency.CRITICAL;
             this._post(Alerts.notification(notification, urgent, {
                 // Its sound as it comes; read once someone is there to see it (see `_timeAlert`).
@@ -799,7 +803,11 @@ export class Controller {
         });
         notifications.connect('dnd-changed', () => this._setCompact('doNotDisturb', notifications.dnd));
         notifications.connect('changed', () => this._syncUnseen());
-        notifications.connect('seen-changed', () => this._syncUnseen());
+        notifications.connect('seen-changed', () => {
+            if (this._pinned && !this._destroying)
+                this._prunePinnedQueue();
+            this._syncUnseen();
+        });
         this._setCompact('doNotDisturb', notifications.dnd);
         this._syncUnseen();
     }
@@ -813,6 +821,8 @@ export class Controller {
 
     /** The unread dot, unless the Notifications page it leads to is left out. */
     _syncUnseen() {
+        if (this._destroying)
+            return;
         this._setCompact('unseenNotifications', this._notifications.unseenCount > 0 &&
             !this._settings.get_strv('hidden-pages').includes('notifications'));
     }
@@ -996,7 +1006,7 @@ export class Controller {
     _syncFullscreen() {
         this._island.visible = this._settings.get_boolean('alerts-over-fullscreen') ||
             !(global.window_group.visible && this._monitor?.inFullscreen);
-        // A pinned island hidden by a fullscreen app closes so it cannot hold back alerts.
+        // Close even if setting visibility did not emit a signal.
         if (!this._island.visible && this._pinned)
             this.collapse();
     }
@@ -1794,7 +1804,7 @@ export class Controller {
                 this._expandOnRest();
         } else {
             this._cancel('expand');
-            if (!this._expandWanted || this._keyboardGrab)
+            if (!this._expandWanted || this._keyboardGrab || this._pinned)
                 return;
             // Shrinking under a still pointer is no reason to close: wait until it moves.
             if (this._island.changedUnderPointer)
@@ -1900,15 +1910,13 @@ export class Controller {
 
     /** Closes unless the pointer is on the shelf helper's window or the island is pinned. */
     _collapseUnlessHeld() {
+        if (this._pinned)
+            return;
         // The shelf helper window covers the island; the pointer may be on it.
         if (this._shelfHelper.containsPointer()) {
             this._later('collapse', COLLAPSE_DELAY_MS, () => this._collapseUnlessHeld());
             return;
         }
-        // Pinned: it stays until unpinned, Esc or a click elsewhere while it holds the keyboard, or an alert. One that
-        // came while the pointer was on it waits only until the pointer leaves, never as long as the pin lasts.
-        if (this._pinned && !this._queue.some(alert => !alert.transient))
-            return;
         this.collapse();
     }
 
@@ -1919,8 +1927,11 @@ export class Controller {
         this._pinned = pinned;
         this._expanded.pinned = pinned;
         if (pinned) {
+            this._passAgentAsks();
+            this._prunePinnedQueue();
             if (this._keyboardGrab)
                 this._setKeyboard(false);
+            this._cancel('collapse');
             return;
         }
         if (this._expandWanted && !this._voiceOpen && !this._keyboardGrab && !this._island.hovered)
@@ -2250,10 +2261,26 @@ export class Controller {
 
     // Alerts
 
+    _prunePinnedQueue() {
+        this._queue = this._queue.map(alert => this._deferWhilePinned(alert)).filter(Boolean);
+    }
+
+    _deferWhilePinned(alert) {
+        return Alerts.deferWhilePinned(alert, () => this._daemon.state.system);
+    }
+
     /** Shows `alert` now, or queues it behind the one on screen. */
     _post(alert) {
-        if (!alert)
+        if (!alert || this._destroying)
             return;
+        if (this._pinned) {
+            const deferred = this._deferWhilePinned(alert);
+            if (deferred)
+                this._enqueue(deferred);
+            else if (alert.kind === 'notification')
+                this._withdrawAlert(alert.key);
+            return;
+        }
         // Hidden by a fullscreen window: shown once it is gone, but a volume or Caps Lock change is stale by then.
         if (!this._island.visible) {
             if (!alert.transient)
@@ -2264,9 +2291,6 @@ export class Controller {
             this._showAlert(alert, {inPlace: true});
             return;
         }
-        // A pinned island with no one at it closes for a non-transient alert.
-        if (!alert.transient && this._pinned && !this._island.hovered && !this._keyboardGrab)
-            this.collapse();
         if (this._expandWanted || this._voiceOpen) {
             // Volume and the like are stale by the time the island closes.
             if (!alert.transient)
@@ -2395,11 +2419,14 @@ export class Controller {
     }
 
     // Hidden by a fullscreen window: an agent's ask goes to its terminal, as one asked now would (see
-    // `_onAgentAsking`); the alert on screen waits to be seen, its time not running out unseen.
+    // `_onAgentAsking`); the alert on screen waits to be seen. A pinned page closes when hidden.
     _onHidden() {
         this._passAgentAsks();
         this._shelveAlert();
-        this._render();
+        if (this._pinned)
+            this.collapse();
+        else
+            this._render();
     }
 
     /** The agents' asks on screen or waiting, unanswered, go back to their terminals. */
@@ -2424,8 +2451,9 @@ export class Controller {
     _nextAlert() {
         if (this._destroying)
             return;
-        // One shows already (the command asked as the assistant closed): the queue waits behind it.
-        if (this._alert || !this._island.visible || this._expandWanted || this._voiceOpen || !this._queue.length) {
+        // The queue waits until the island is visible and its current presentation is finished.
+        if (this._alert || !this._island.visible || this._pinned || this._expandWanted ||
+            this._voiceOpen || !this._queue.length) {
             this._render();
             return;
         }
@@ -3029,6 +3057,8 @@ export class Controller {
      * has shown ("Running"). */
     _withdrawAlert(key) {
         this._queue = this._queue.filter(alert => alert.key !== key);
+        if (this._pinned && key.startsWith('notification:'))
+            this._prunePinnedQueue();
         if (this._alert?.key === key && !this._alert.answered) {
             this._alert.answered = true;
             this._dismissAlert(true);
@@ -3081,7 +3111,7 @@ export class Controller {
     }
 
     // Claude Code or Codex asks a permission: an alert to answer it, unless the user would not see it
-    // (its window in front, Do Not Disturb, alerts off); then it asks in its own terminal.
+    // (its window in front, Do Not Disturb, alerts off, or Isle pinned); then it asks in its own terminal.
     _onAgentAsking(request) {
         const now = Date.now();
         for (const [key, at] of this._askedAt) {
@@ -3090,7 +3120,7 @@ export class Controller {
         }
         this._askedAt.set(`${request.provider}:${request.session}`, now);
         const pass = () => this._daemon.call('agents', 'Resolve', request.id, '');
-        if (!this._alertsOn(request.provider) || this._notifications.dnd ||
+        if (this._pinned || !this._alertsOn(request.provider) || this._notifications.dnd ||
             !this._island.visible)
             return pass();
         const window = this._agentWindow(request);

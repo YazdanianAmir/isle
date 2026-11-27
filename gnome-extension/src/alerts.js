@@ -119,6 +119,7 @@ export function system(event) {
             subtitle: event.plugged ? 'Charger connected' : 'Charger disconnected',
             value: percentText(event.percent),
             tone: event.plugged ? 'good' : event.percent <= LOW_BATTERY ? 'bad' : 'neutral',
+            dropWhilePinned: true,
             duration: STATUS_DURATION,
         };
     case 'battery_low':
@@ -132,6 +133,11 @@ export function system(event) {
             value: percentText(event.percent),
             tone: 'bad',
             duration: REMINDER_DURATION,
+            refreshBattery: state => {
+                const battery = state?.battery;
+                return battery && !battery.plugged && isLowBattery(battery.percent)
+                    ? system({kind: 'battery_low', percent: battery.percent}) : null;
+            },
         };
     case 'battery_full':
         return {
@@ -143,6 +149,7 @@ export function system(event) {
             subtitle: 'You can unplug your charger',
             value: '100%',
             tone: 'good',
+            dropWhilePinned: true,
             duration: STATUS_DURATION,
         };
     case 'network':
@@ -156,6 +163,7 @@ export function system(event) {
             title: 'Offline',
             subtitle: 'The network connection was lost',
             tone: 'bad',
+            dropWhilePinned: true,
             duration: STATUS_DURATION,
         };
     case 'bluetooth': {
@@ -169,6 +177,7 @@ export function system(event) {
             subtitle: event.connected ? 'Connected' : 'Disconnected',
             value: battery !== null ? percentText(battery) : null,
             tone: !event.connected ? 'neutral' : battery !== null && battery <= LOW_BATTERY ? 'bad' : 'good',
+            dropWhilePinned: true,
             duration: STATUS_DURATION,
         };
     }
@@ -184,11 +193,19 @@ export function system(event) {
             value: percentText(device.battery),
             tone: 'bad',
             duration: REMINDER_DURATION,
+            refreshBattery: state => {
+                const connected = state?.bluetooth?.find(candidate => candidate.path === device.path);
+                return isLowBattery(connected?.battery) ? system({kind: 'bluetooth_low', device: connected}) : null;
+            },
         };
     }
     default:
         return null;
     }
+}
+
+function isLowBattery(percent) {
+    return Number.isFinite(percent) && percent <= LOW_BATTERY;
 }
 
 /** A pomodoro phase ended; when the next one waits to be started, a button starts it. */
@@ -229,6 +246,7 @@ export function track(nowPlaying) {
         badge: Playback.playerApp(nowPlaying)?.get_icon() ?? null,
         title: nowPlaying.title,
         subtitle: nowPlaying.artist || nowPlaying.identity,
+        dropWhilePinned: true,
         duration: STATUS_DURATION,
         page: 'music',
     };
@@ -254,7 +272,9 @@ function watchWithdrawal(item, onWithdrawn) {
         withdrawn.add(item);
         item.disconnect(id);
         watchIds.delete(item);
-        watched.get(item)?.();
+        const onWithdrawn = watched.get(item);
+        watched.delete(item);
+        onWithdrawn?.();
     });
     watchIds.set(item, id);
 }
@@ -769,6 +789,35 @@ export function notificationsSummary(items) {
     return alert;
 }
 
+/** Keeps alerts fit to wait behind the pin, including summaries already queued before pinning. */
+export function deferWhilePinned(alert, readSystem) {
+    if (alert.transient || alert.dropWhilePinned)
+        return null;
+    // Validate when the warning can actually show. Battery readings can change after unpinning, too.
+    if (alert.refreshBattery && !alert.fresh) {
+        const fresh = () => {
+            const current = alert.refreshBattery(readSystem());
+            return current ? {...current, fresh} : null;
+        };
+        return {...alert, fresh};
+    }
+    if (alert.kind === 'notification') {
+        const {item} = alert;
+        if (withdrawn.has(item) || (!alert.sticky && item.isTransient) || (!alert.shown && item.acknowledged))
+            return null;
+    }
+    if (alert.key !== 'notifications-summary')
+        return alert;
+    const items = new Set([...alert.items].filter(item => unseen(item) && !item.isTransient));
+    if (items.size === alert.items.size)
+        return alert;
+    if (!items.size)
+        return null;
+    const summary = notificationsSummary(items);
+    summary.shown = alert.shown;
+    return summary;
+}
+
 /** The voice assistant finished a request the island closed on: its answer, or what went wrong. `open`
  * shows it in full. */
 export function assistant(state, open) {
@@ -800,6 +849,7 @@ export function recordingStarted(stop) {
         subtitle: 'Stop it from the red dot in the island',
         tone: 'bad',
         action: {label: 'Stop', callback: stop},
+        dropWhilePinned: true,
         duration: STATUS_DURATION,
     };
 }

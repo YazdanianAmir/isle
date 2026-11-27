@@ -21,6 +21,8 @@ All notable changes to Isle are listed here. The format follows
 
 ### Fixed
 
+- Keep pinned Isle open on its active tab when automatic alerts arrive. Skip song changes and other short-lived peeks during the pin. Durable and critical alerts wait for Isle to close, and agent permission prompts go to their terminals.
+- Recheck laptop and Bluetooth battery warnings held by the pin before showing them. Skip warnings that have cleared and show the current percentage when a battery is still low.
 - Fix Isle startup on GNOME Shell 51 by passing the pin tooltip’s input-region option only on X11.
 - Give Devkit a private temporary filesystem so Xwayland startup can proceed when host X11 display locks are occupied.
 - Let the Dashboard plot canvases yield height before the scroll viewport overflows, fit seven 42 px forecast illustrations with compact row insets, and render both metric-grid rules as shared overlays.
