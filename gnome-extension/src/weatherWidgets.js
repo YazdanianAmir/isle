@@ -113,25 +113,32 @@ function graphic(kind,value) {
             }
         }finally{cr.$dispose();}
     });
+    if (kind === 'moon') {
+        area.setLunarPhase = phase => {
+            if (value.fraction === phase.fraction && value.waxing === phase.waxing) return;
+            value = phase;
+            area.queue_repaint();
+        };
+    }
     return area;
 }
 
-const SOLAR_PLOT_WIDTH = 44;
-const SOLAR_GLOW_RADIUS = 5.8;
-const SOLAR_ELEVATION_REFERENCE = 16;
-const mapSolarElevation = degrees => Math.asinh(degrees / SOLAR_ELEVATION_REFERENCE);
-const SOLAR_ELEVATION_RANGE = mapSolarElevation(91);
+const TRAJECTORY_PLOT_WIDTH = 44;
+const TRAJECTORY_GLOW_RADIUS = 5.8;
+const TRAJECTORY_ELEVATION_REFERENCE = 16;
+const mapElevation = degrees => Math.asinh(degrees / TRAJECTORY_ELEVATION_REFERENCE);
+const TRAJECTORY_ELEVATION_RANGE = mapElevation(91);
 
-function solarIntervalStart(samples, position) {
+function trajectoryIntervalStart(samples, position, aboveHorizon) {
     const steps = samples.length - 1;
     let nextProgress = position.progress;
-    let nextElevation = mapSolarElevation(position.elevation);
+    let nextElevation = mapElevation(position.elevation);
     // Walk back to the last crossing on the plotted curve. An interval with no
     // earlier crossing on the selected date starts at the left edge.
     for (let i = Math.floor(position.progress * steps); i >= 0; i--) {
         const progress = i / steps;
-        const elevation = mapSolarElevation(samples[i]);
-        if ((elevation >= 0) !== position.isDay)
+        const elevation = mapElevation(samples[i]);
+        if ((elevation >= 0) !== aboveHorizon)
             return progress - elevation * (nextProgress - progress) / (nextElevation - elevation);
         nextProgress = progress;
         nextElevation = elevation;
@@ -139,24 +146,25 @@ function solarIntervalStart(samples, position) {
     return 0;
 }
 
-function solarPlot(solar) {
-    const area = new St.DrawingArea({style: `min-width: ${SOLAR_PLOT_WIDTH}px;`,
+function trajectoryPlot(trajectory, lunar = false) {
+    const body = lunar ? 'Lunar' : 'Solar';
+    const area = new St.DrawingArea({style: `min-width: ${TRAJECTORY_PLOT_WIDTH}px;`,
         x_expand: true, y_align: Clutter.ActorAlign.FILL,
-        accessible_name: solar ? 'Solar elevation across the selected city-local day' : 'Solar trajectory unavailable'});
-    area.solarPosition = null;
+        accessible_name: trajectory ? `${body} elevation across the selected city-local day` : `${body} trajectory unavailable`});
+    area.trajectoryPosition = null;
     area.connect('repaint', actor => {
         const cr = actor.get_context(), [width, height] = actor.get_surface_size();
         try {
             const horizontalInset = px(6);
-            const verticalInset = px(SOLAR_GLOW_RADIUS);
+            const verticalInset = px(TRAJECTORY_GLOW_RADIUS);
             if (width <= 2 * horizontalInset || height <= 2 * verticalInset) return;
             const horizon = height / 2;
             const x = progress => horizontalInset + progress * (width - 2 * horizontalInset);
             // Use the full body height with the same elevation mapping for every date.
-            const elevationScale = (horizon - verticalInset) / SOLAR_ELEVATION_RANGE;
-            const y = elevation => horizon - mapSolarElevation(elevation) * elevationScale;
+            const elevationScale = (horizon - verticalInset) / TRAJECTORY_ELEVATION_RANGE;
+            const y = elevation => horizon - mapElevation(elevation) * elevationScale;
             cr.setLineCap(1);
-            if (!solar) {
+            if (!trajectory) {
                 tint(cr, .78, .83, .91, .55);
                 cr.setLineWidth(px(1));
                 cr.moveTo(width / 2 - px(3), horizon);
@@ -174,11 +182,14 @@ function solarPlot(solar) {
             cr.lineTo(x(1), horizon);
             cr.stroke();
 
-            const position = actor.solarPosition;
-            const color = position?.isDay ? [1, .78, .42] : [.57, .74, 1];
-            const muted = [.72, .77, .86, .52];
+            const position = actor.trajectoryPosition;
+            const aboveHorizon = lunar ? position?.aboveHorizon : position?.isDay;
+            const color = lunar
+                ? (aboveHorizon ? [.80, .88, 1] : [.52, .67, .90])
+                : (aboveHorizon ? [1, .78, .42] : [.57, .74, 1]);
+            const muted = lunar ? [.63, .71, .86, .52] : [.72, .77, .86, .52];
             cr.setLineJoin(1);
-            const {samples} = solar;
+            const {samples} = trajectory;
             cr.moveTo(x(0), y(samples[0]));
             for (let i = 1; i < samples.length; i++)
                 cr.lineTo(x(i / (samples.length - 1)), y(samples[i]));
@@ -188,7 +199,7 @@ function solarPlot(solar) {
             cr.strokePreserve();
             tint(cr, ...muted);
             if (position) {
-                const start = solarIntervalStart(samples, position);
+                const start = trajectoryIntervalStart(samples, position, aboveHorizon);
                 const end = position.progress;
                 if (start < end) {
                     const ink = new Cairo.LinearGradient(x(0), 0, x(1), 0);
@@ -206,7 +217,7 @@ function solarPlot(solar) {
 
             if (position) {
                 const markerX = x(position.progress), markerY = y(position.elevation);
-                for (const [radius, alpha] of [[SOLAR_GLOW_RADIUS, .24], [4.4, .38], [3.1, 1]]) {
+                for (const [radius, alpha] of [[TRAJECTORY_GLOW_RADIUS, .24], [4.4, .38], [3.1, 1]]) {
                     tint(cr, ...color, alpha);
                     cr.arc(markerX, markerY, px(radius), 0, 2 * Math.PI);
                     cr.fill();
@@ -355,7 +366,9 @@ function weatherDetails({pressure,pressureText,dew,visText,windName,bearing}={},
         }
         details.x_align=Clutter.ActorAlign.FILL;return details;
 }
-function astronomyTiles({sunTitle='Sun', sunRows=[], moonRows=[], solar, phase, daylightText}={}, bar=null) {
+const illuminationText = phase => `${(phase.fraction * 100).toFixed(1)}% illuminated`;
+
+function astronomyTiles({sunTitle='Sun', sunRows=[], moonRows=[], solar, lunar, phase, daylightText}={}, bar=null) {
     const sunTile = detailTile(null, true);
     const heading = new St.BoxLayout({style: 'spacing: 4px;'});
     const title = label(sunTitle, 'isle-cal-day-name', {x_expand: true});
@@ -379,33 +392,74 @@ function astronomyTiles({sunTitle='Sun', sunRows=[], moonRows=[], solar, phase, 
     const status = bar ? bar(28, 14) : detailLabel(' ', true, true);
     sunReadings.add_child(status);
     // The readings set the minimum height, and the plot fills the allocated body.
-    const plot = bar ? bar(SOLAR_PLOT_WIDTH, 0, true) : solarPlot(solar);
+    const plot = bar ? bar(TRAJECTORY_PLOT_WIDTH, 0, true) : trajectoryPlot(solar);
     if (bar) plot.y_align = Clutter.ActorAlign.FILL;
     sunBody.add_child(sunReadings);
     sunBody.add_child(plot);
     sunTile.add_child(sunBody);
     if (!bar) {
         sunTile.setSolarPosition = position => {
-            if (plot.solarPosition?.progress === position?.progress) return;
+            if (plot.trajectoryPosition?.progress === position?.progress) return;
             const text = position ? (position.isDay ? 'Day' : 'Night') : ' ';
             if (status.text !== text) status.text = text;
-            plot.solarPosition = position;
+            plot.trajectoryPosition = position;
             plot.queue_repaint();
         };
     }
 
-    const moonTile = detailTile('Moon · approx.', true);
-    const body = new St.BoxLayout({style: 'spacing: 4px;', y_align: Clutter.ActorAlign.CENTER});
-    const illustration = bar ? bar(44, 28) : graphic('moon', phase);
-    if (!bar) illustration.set_style('width: 44px; height: 28px;');
-    body.add_child(illustration);
-    const times = new St.BoxLayout({...VERTICAL, x_expand: true, style: 'spacing: 2px;'});
-    times.add_child(detailRow('Rise', moonRows[0], false, bar));
-    times.add_child(detailRow('Set', moonRows[1], false, bar));
-    body.add_child(times);
-    moonTile.add_child(body);
-    moonTile.add_child(bar ? bar(95, 14) : detailLabel(`${Math.round(phase.fraction*100)}% illuminated`, false, true));
-    moonTile.add_child(bar ? bar(80, 9) : detailLabel(phase.name, true));
+    const moonTile = detailTile(null, true);
+    const moonHeading = new St.BoxLayout({style: 'spacing: 4px;'});
+    moonHeading.add_child(label('Moon · approx.', 'isle-cal-day-name', {x_expand: true}));
+    const moonStatus = bar ? bar(74, 9) : detailLabel(' ', true);
+    if (!bar) moonStatus.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+    moonStatus.y_align = Clutter.ActorAlign.CENTER;
+    moonHeading.add_child(moonStatus);
+    moonTile.add_child(moonHeading);
+
+    const moonLayout = new DetailRowLayout();
+    moonLayout.gap = 4;
+    moonLayout.firstShare = .50;
+    const moonBody = new St.Widget({layout_manager: moonLayout, y_expand: true, y_align: Clutter.ActorAlign.FILL});
+    const moonReadings = new St.BoxLayout({...VERTICAL, style: 'spacing: 1px;', y_align: Clutter.ActorAlign.CENTER});
+    const diskAndTimes = new St.BoxLayout({style: 'spacing: 4px;'});
+    const illustration = bar ? bar(28, 28) : graphic('moon', phase);
+    if (!bar) illustration.set_style('width: 28px; height: 28px;');
+    diskAndTimes.add_child(illustration);
+    const moonTimes = new St.BoxLayout({...VERTICAL, style: 'spacing: 2px; min-height: 28px;'});
+    moonTimes.add_child(detailRow('Rise', moonRows[0], false, bar, true));
+    moonTimes.add_child(detailRow('Set', moonRows[1], false, bar, true));
+    diskAndTimes.add_child(moonTimes);
+    moonReadings.add_child(diskAndTimes);
+
+    const illumination = bar ? bar(95, 14) : detailLabel(illuminationText(phase), false, true);
+    const phaseName = bar ? bar(80, 9) : detailLabel(phase.name, true);
+    if (!bar) {
+        illumination.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        phaseName.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+    }
+    moonReadings.add_child(illumination);
+    moonReadings.add_child(phaseName);
+
+    const moonPlot = bar ? bar(TRAJECTORY_PLOT_WIDTH, 0, true) : trajectoryPlot(lunar, true);
+    if (bar) moonPlot.y_align = Clutter.ActorAlign.FILL;
+    moonBody.add_child(moonReadings);
+    moonBody.add_child(moonPlot);
+    moonTile.add_child(moonBody);
+    if (!bar) {
+        moonTile.setLunarPhase = phase => {
+            const text = illuminationText(phase);
+            if (illumination.text !== text) illumination.text = text;
+            if (phaseName.text !== phase.name) phaseName.text = phase.name;
+            illustration.setLunarPhase(phase);
+        };
+        moonTile.setLunarPosition = position => {
+            if (moonPlot.trajectoryPosition?.progress === position?.progress) return;
+            const text = position ? (position.aboveHorizon ? 'Above horizon' : 'Below horizon') : ' ';
+            if (moonStatus.text !== text) moonStatus.text = text;
+            moonPlot.trajectoryPosition = position;
+            moonPlot.queue_repaint();
+        };
+    }
     return [sunTile, moonTile];
 }
 function renderPollen(tile, {pollen=[], covered, pollenDay, airStatus, loading, stale}={}, placeholder=null) {

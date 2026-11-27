@@ -46,18 +46,22 @@ function horizontalAltitude(time, lat, lon, moon) {
     // Geocentric Moon altitude threshold includes parallax, refraction and semidiameter.
     return alt-(moon ? .7275*asin(1/distance)-.5667 : SUN_HORIZON);
 }
-export function riseSet(start,end,lat,lon,moon=false) {
-    if (![start,end,lat,lon].every(Number.isFinite)||end<=start||end-start>26*3600000||Math.abs(lat)>90||Math.abs(lon)>180) return {rise:null,set:null};
+function validDay(start, end) {
+    return Number.isFinite(start) && Number.isFinite(end) && end > start && end - start <= 26 * 3600000;
+}
+
+function scanRiseSet(start, end, altitude, samples = null) {
     const result={rise:null,set:null};
-    let a=start, av=horizontalAltitude(a,lat,lon,moon);
-    while(a<end){
-        const b=Math.min(end,a+HORIZON_STEP), bv=horizontalAltitude(b,lat,lon,moon);
+    let a=start, av=samples?.[0] ?? altitude(a);
+    for (let i = 1; a < end; i++) {
+        const b = samples ? start + (end - start) * i / (samples.length - 1) : Math.min(end, a + HORIZON_STEP);
+        const bv = samples?.[i] ?? altitude(b);
         if ((av<0&&bv>=0)||(av>=0&&bv<0)) {
             const key=av<0?'rise':'set';
             let lo=a,hi=b;
             for(let i=0;i<18;i++){
                 const mid=(lo+hi)/2;
-                if ((horizontalAltitude(mid,lat,lon,moon)>=0)===(av>=0)) lo=mid;else hi=mid;
+                if ((altitude(mid)>=0)===(av>=0)) lo=mid;else hi=mid;
             }
             const t=(lo+hi)/2;
             if(t<end-1000&&result[key]===null)result[key]=t;
@@ -65,6 +69,11 @@ export function riseSet(start,end,lat,lon,moon=false) {
         a=b;av=bv;
     }
     return result;
+}
+
+export function riseSet(start,end,lat,lon,moon=false) {
+    if (!validDay(start,end)||![lat,lon].every(Number.isFinite)||Math.abs(lat)>90||Math.abs(lon)>180) return {rise:null,set:null};
+    return scanRiseSet(start, end, time => horizontalAltitude(time, lat, lon, moon));
 }
 // The phase uses the same approximate ecliptic positions as rise/set, not a
 // fixed 29.5-day calendar. Disk orientation is the conventional schematic.
@@ -81,28 +90,40 @@ export function dayEvents(coords, [start,end]) {
     const [lat,lon]=coords;
     if (![lat,lon].every(Number.isFinite)||Math.abs(lat)>90||Math.abs(lon)>180) return null;
     const location = [lat, lon];
-    const span = end - start;
-    let solar = null;
-    if (Number.isFinite(span) && span > 0 && span <= 26 * 3600000) {
-        const steps = Math.ceil(span / HORIZON_STEP);
-        // Use elapsed time across the whole civil day, including clock changes.
-        // Elevation is measured relative to the common rise/set threshold.
-        const samples = Array.from({length: steps + 1}, (_, i) =>
-            horizontalAltitude(start + span * i / steps, lat, lon, false));
-        solar = {start, end, coords: location, samples};
+    if (!validDay(start, end)) {
+        return {coords: location, sun: {rise: null, set: null}, moon: {rise: null, set: null}, solar: null, lunar: null};
     }
+    const span = end - start;
+    const steps = Math.ceil(span / HORIZON_STEP);
+    // Sample the entire civil day by elapsed time, including clock changes.
+    // Each elevation is relative to that body's rise/set threshold.
+    const sample = altitude => Array.from({length: steps + 1}, (_, i) => altitude(start + span * i / steps));
+    const lunarAltitude = time => horizontalAltitude(time, lat, lon, true);
+    const solar = {start, end, coords: location, samples: sample(time => horizontalAltitude(time, lat, lon, false))};
+    const lunar = {start, end, coords: location, samples: sample(lunarAltitude)};
     return {
         coords:location,
         sun:riseSet(start,end,lat,lon),
-        moon:riseSet(start,end,lat,lon,true),
+        moon:scanRiseSet(start, end, lunarAltitude, lunar.samples),
         solar,
+        lunar,
     };
 }
 
+function trajectoryPosition(trajectory, now, moon) {
+    if (!trajectory || !(now >= trajectory.start && now < trajectory.end)) return null;
+    const elevation = horizontalAltitude(now, ...trajectory.coords, moon);
+    return {progress: (now - trajectory.start) / (trajectory.end - trajectory.start), elevation};
+}
+
 export function solarPosition(solar, now) {
-    if (!solar || !(now >= solar.start && now < solar.end)) return null;
-    const elevation = horizontalAltitude(now, ...solar.coords, false);
-    return {progress: (now - solar.start) / (solar.end - solar.start), elevation, isDay: elevation >= 0};
+    const position = trajectoryPosition(solar, now, false);
+    return position && {...position, isDay: position.elevation >= 0};
+}
+
+export function lunarPosition(lunar, now) {
+    const position = trajectoryPosition(lunar, now, true);
+    return position && {...position, aboveHorizon: position.elevation >= 0};
 }
 
 // Rise/set can bracket one daylight interval, or split it at local midnight.

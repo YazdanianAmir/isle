@@ -18,7 +18,7 @@ import {label} from '../widgets.js';
 import {Page} from './page.js';
 import * as Weather from '../weather.js';
 import {WeatherGraph, ForecastMarkerLayout, forecastMarker, emptyForecastMarkers} from '../weatherGraph.js';
-import {dayEvents, daylightDuration, lunarPhase, solarPosition} from '../weatherAstronomy.js';
+import {dayEvents, daylightDuration, lunarPhase, solarPosition, lunarPosition} from '../weatherAstronomy.js';
 import * as Local from '../localSettings.js';
 import {tint, weatherDetail, forecastPanelStyle, detailLabel, detailTile, detailPair, detailColumnGap, loadingDashboard, forecastRow, setForecastSelected, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse} from '../weatherWidgets.js';
 
@@ -963,7 +963,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     _syncExtra(state,city,date) {
         const now=this._supplement.forecastTime();
         const sample=modelSample(state,date,city,now);
-        const bounds=dayBounds(date,city);
+        const bounds=cityBounds(date,city.timezone,12);
         const location=city.location;
         let coords=null,eventKey=null;
         try {
@@ -986,25 +986,28 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const daily=state.daily?.[civilKey(date)];
         const nativeTime=t=>Number.isFinite(t)&&t>=bounds[0]&&t<bounds[1]?t:null;
         const nativeRise=nativeTime(daily?.sunrise),nativeSet=nativeTime(daily?.sunset);
-        const {sun,moon,solar}=this._events??{};
+        const {sun,moon,solar,lunar}=this._events??{};
         const rise=nativeRise??sun?.rise, set=nativeSet??sun?.set;
         const daylight=daylightDuration(bounds,rise,set,solar);
-        const phase=lunarPhase((bounds[0]+bounds[1])/2);
+        const phase=lunarPhase(now>=bounds[0]&&now<bounds[1]?now:bounds[2]);
         const eventText=(value,known)=>value===null||value===undefined?(known?'No event':'—'):time(value);
         const sunRows=[eventText(rise,!!sun),eventText(set,!!sun)];
         const moonRows=[eventText(moon?.rise,!!moon),eventText(moon?.set,!!moon)];
         const sunTitle='Sun'+(nativeRise!==null&&nativeSet!==null?'':' · approx.');
-        const key=JSON.stringify([pressure,pressureText,dew,visText,windName,bearing,sunTitle,sunRows,moonRows,daylight,eventKey,phase]);
+        const key=JSON.stringify([pressure,pressureText,dew,visText,windName,bearing,sunTitle,sunRows,moonRows,daylight,eventKey]);
         if(key!==this._extraKey){
             this._extraKey=key;this._detailsHost.destroy_all_children();this._astroHost.destroy_all_children();
             this._detailsHost.add_child(weatherDetails({pressure,pressureText,dew,visText,windName,bearing}));
             const daylightText=daylight===null?'Daylight unavailable':`${durationText(daylight)} daylight`;
-            const [sunTile,moonTile]=astronomyTiles({sunTitle,sunRows,moonRows,solar,phase,daylightText});
+            const [sunTile,moonTile]=astronomyTiles({sunTitle,sunRows,moonRows,solar,lunar,phase,daylightText});
             this._sunTile=sunTile;
+            this._moonTile=moonTile;
             this._astroHost.add_child(sunTile);
             this._astroHost.add_child(moonTile);
         }
         this._sunTile.setSolarPosition(solarPosition(solar,now));
+        this._moonTile.setLunarPosition(lunarPosition(lunar,now));
+        this._moonTile.setLunarPhase(phase);
     }
     _syncSupplement(city,date) {
         const key=coordinateKey(city.location);

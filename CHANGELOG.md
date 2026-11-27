@@ -8,10 +8,12 @@ All notable changes to Isle are listed here. The format follows
 
 ### Fixed
 
+- Use the current Weather clock for Today’s Moon phase, disk and illumination, refreshed in place. Use city-local noon for forecast dates and show illumination to one decimal place.
 - Disable upstream release checks, alerts and installer controls in the customized extension so they cannot replace it with upstream Isle. Keep saved update preferences.
 
 ### Development
 
+- Plot the Moon’s city-local elevation in the Weather Dashboard with a silver-blue trajectory, a Today horizon status and a marker that highlights the elapsed part of the current interval. Keep the disk, phase, illumination and rise and set times alongside the plot.
 - Plot a full city-local solar trajectory in the Weather Dashboard Sun card, with a fading horizon, more separation at low elevations, and a marker that highlights the elapsed portion of the current day or night interval. Show daylight duration in the heading and group rise and set times beside the full-height plot.
 - Document current JavaScript Weather behavior as the reference for backend extraction, with Devkit scenarios and verification guidance.
 - Align the expanded Weather forecast sidebar with the main column and share its extra height among the seven forecast rows in both size presets.
