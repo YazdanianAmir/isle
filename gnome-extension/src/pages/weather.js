@@ -635,8 +635,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._body = new St.BoxLayout({x_expand:true,y_expand:true,style:'spacing: 8px;'});
         this._main = new St.BoxLayout({...VERTICAL,x_expand:true,style:'spacing: 5px;'});
         this._sidebar = new St.BoxLayout({...VERTICAL,y_expand:true,x_expand:false,visible:false,style:forecastPanelStyle});
-        this._sideColumn=new St.BoxLayout({...VERTICAL,x_expand:false,style:'spacing: 6px;'});
-        this._body.add_child(this._main);this._body.add_child(this._sideColumn);this._sideColumn.add_child(this._sidebar);
+        this._body.add_child(this._main);
+        this._body.add_child(this._sidebar);
         this._main.add_child(card);
         this._scroll = new St.ScrollView({style_class:'isle-weather-dashboard-scroll', hscrollbar_policy:St.PolicyType.NEVER,
             vscrollbar_policy:St.PolicyType.AUTOMATIC,x_expand:true,y_expand:true,visible:false});
@@ -702,10 +702,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._weatherGraph.y_expand = true;
         this._weatherGraph._plot.y_expand = true;
         this._weatherGraph.set_style('spacing: 0px;');
-        this._stripHeader = forecastHeading();
-        this._stripHeader.visible = false;
-        this._sidebar.add_child(this._stripHeader);
-        this._strip = new St.BoxLayout({...VERTICAL,style:'spacing: 0;',x_expand:true,y_expand:true,visible:false});
+        this._sidebar.add_child(forecastHeading());
+        this._strip = new St.BoxLayout({...VERTICAL,style:'spacing: 0;',x_expand:true,y_expand:true});
         this._sidebar.add_child(this._strip);
         // The weather card and the lower cards share the main column's spare height.
         this._detailPair=detailPair();
@@ -1189,16 +1187,12 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const large = this._large;
         const height = graphPlotHeight(this.pageHeight);
         const sky = large ? 70 : 64;
-        this._sidebar.set_style(forecastPanelStyle);
         this._sidebar.width=px(large?220:192);
-        this._sideColumn.width=this._sidebar.width;
         if(this._skeletonSidebar){
             this._skeletonSidebar.width=this._sidebar.width;
             this._skeletonSky.set_size(px(sky),px(sky));
             this._skeletonPlot.set_style(`${dashboardGraphStyle(height)} border-radius: 8px; background-color: rgba(255,255,255,0.08);`);
         }
-        this._sidebar.x_expand=false;
-        this._sidebar.x_align=Clutter.ActorAlign.END;
         this._sky.set_style(`width: ${sky}px; height: ${sky}px;`);
         // Temperature and alternate metrics request the same drawing height.
         this._weatherGraph._plot?.set_style(dashboardGraphStyle(height));
@@ -1246,7 +1240,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         if(key!==this._extraKey){
             this._extraKey=key;this._astroHost.destroy_all_children();
             const daylightText=daylight===null?'Daylight unavailable':`${durationText(daylight)} daylight`;
-            const [sunTile,moonTile]=astronomyTiles({sunTitle,sunRows,moonRows,solar,lunar,phase,daylightText});
+            const [sunTile,moonTile]=astronomyTiles({sunTitle,sunRows,moonRows,solar,lunar,phase,daylightText},
+                null,(...args)=>this._attachWeatherTooltip(...args));
             this._sunTile=sunTile;
             this._moonTile=moonTile;
             this._astroHost.add_child(sunTile);
@@ -1434,8 +1429,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._cityUpdate.visible=!!this._cityName.text;
         this._cityCredit.text='Data: Open-Meteo · CAMS ENSEMBLE';
         this._cityCredit.visible=dashboard ? available : !!selected;
-        this._sideColumn.visible=this._sidebar.visible=this._stripHeader.visible=this._detailPair.visible=dashboard&&!!selected;
-        this._strip.visible=dashboard&&!!selected;
+        this._sidebar.visible=this._detailPair.visible=dashboard&&!!selected;
         if (!selected && this._pickingPollen)
             this._closePicker();
         if (!selected || this._picker.visible)

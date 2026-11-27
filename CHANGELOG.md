@@ -12,6 +12,7 @@ All notable changes to Isle are listed here. The format follows
 
 ### Changed
 
+- Show the lunar accuracy note on hover or keyboard focus of the Moon heading.
 - Give the Weather tab GNOME’s outlined overcast cloud and a matching filled cloud while selected.
 - Move the Music lyrics pin to Isle’s shared navigation bar. Pin Isle from any tab and keep it open while switching tabs or changing Weather layouts.
 - Reorganize the expanded Weather Dashboard with the city picker and weather fetch age inside the primary card, two metric grids, a combined full-width Sun and Moon presentation, and a three-column forecast sidebar. Match the Dashboard loading skeleton to the new layout.
@@ -22,6 +23,8 @@ All notable changes to Isle are listed here. The format follows
 
 ### Fixed
 
+- Fill the Forecast list with wider buttons and longer temperature range tracks. Keep the inset heading, left-aligned dates and centered 42 px illustrations.
+- Move the Forecast artwork 6 px toward the dates while keeping the temperature range tracks in place.
 - Keep pinned Isle open on its active tab when automatic alerts arrive. Skip song changes and other short-lived peeks during the pin. Durable and critical alerts wait for Isle to close, and agent permission prompts go to their terminals.
 - Recheck laptop and Bluetooth battery warnings held by the pin before showing them. Skip warnings that have cleared and show the current percentage when a battery is still low.
 - Fix Isle startup on GNOME Shell 51 by passing the pin tooltip’s input-region option only on X11.

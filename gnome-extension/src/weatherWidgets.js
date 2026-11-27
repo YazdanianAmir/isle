@@ -77,7 +77,7 @@ function conditionReading(name,labelText,value,bar=null) {
 // instances, particles, animations, or image downloads for the forecast tiles.
 const dailyArt = new Map();
 function dailyIcon(name, size) {
-    const props = {icon_size: size, x_align: Clutter.ActorAlign.CENTER};
+    const props = {icon_size: size, style:`width: ${size}px; height: ${size}px;`};
     try {
         if (!dailyArt.has(name)) {
             const svg = Local.weatherArtwork(name);
@@ -90,14 +90,14 @@ function dailyIcon(name, size) {
 }
 // One shared surface around the week. Individual rows use native tab hover
 // and focus styling; only the selected day gets its own tinted highlight.
-const forecastPanelStyle = 'spacing: 5px; padding: 7px; border-radius: 12px; background-color: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.08);';
+const forecastPanelStyle = 'spacing: 5px; padding: 7px 2px; border-radius: 12px; background-color: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.08);';
 function setForecastSelected(button, selected, previousSelected=false) {
     button.checked = selected;
     if (selected) {
-        button.set_style('border-radius: 8px; padding: 2px 5px; border: 1px solid rgba(151,199,255,0.25); background-color: rgba(110,170,255,0.17);');
+        button.set_style('border-radius: 8px; padding: 2px 3px; border: 1px solid rgba(151,199,255,0.25); background-color: rgba(110,170,255,0.17);');
     } else {
         // Match the selected outline's content inset.
-        button.set_style('border-radius: 8px; padding: 3px 6px;');
+        button.set_style('border-radius: 8px; padding: 3px 4px;');
     }
     if (button.forecastDivider)
         button.forecastDivider.opacity = selected || previousSelected ? 0 : 255;
@@ -427,17 +427,22 @@ function detailPair(){return new St.Widget({layout_manager:new DetailRowLayout()
 function forecastRow(item,title,selected,geometry,onPick,bar=null,separator=false,previousSelected=false){
     const day=item?.day;
     const iconSize = 42;
-    const cell = new St.BoxLayout({x_expand:true,y_align:Clutter.ActorAlign.CENTER});
-    cell.set_style('spacing: 4px;');
-    // The date track uses a font-relative width so every row leaves
-    // the same remaining space for the illustration and temperature bar.
-    const date = new St.BoxLayout({...VERTICAL, y_align:Clutter.ActorAlign.CENTER, style:'width: 3.8em;'});
+    const cell = new St.BoxLayout({x_expand:true,y_align:Clutter.ActorAlign.CENTER,style:'spacing: 0;'});
+    // Fixed date and artwork widths give every range track the same start.
+    const date = new St.BoxLayout({...VERTICAL,x_expand:false,y_align:Clutter.ActorAlign.CENTER,style:'width: 3.8em;'});
     const weekday = bar ? bar(33,12) : label(title,'isle-cal-world-city isle-weather-forecast-weekday');
     if (!bar) weekday.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+    weekday.x_align = Clutter.ActorAlign.START;
     date.add_child(weekday);
-    date.add_child(bar ? bar(30,9) : detailLabel(item.calendarDate,true));
+    const calendarDate = bar ? bar(30,9) : detailLabel(item.calendarDate,true);
+    calendarDate.x_align = Clutter.ActorAlign.START;
+    date.add_child(calendarDate);
     cell.add_child(date);
     const illustration = bar ? bar(iconSize,iconSize) : dailyIcon(item.icon,iconSize);
+    // Put both former gaps after the artwork to preserve the range start.
+    illustration.set_style(`${illustration.get_style()} margin-right: 12px;`);
+    illustration.x_expand = false;
+    illustration.x_align = Clutter.ActorAlign.CENTER;
     illustration.y_align = Clutter.ActorAlign.CENTER;
     cell.add_child(illustration);
     const range = new St.BoxLayout({...VERTICAL, x_expand:true, y_align:Clutter.ActorAlign.CENTER, style:'spacing: 2px;'});
@@ -455,12 +460,10 @@ function forecastRow(item,title,selected,geometry,onPick,bar=null,separator=fals
 
     const entry = new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:true});
     if (separator) {
-        // Reuse the strip's former two-pixel spacing as a real layout gap.
-        // Opacity leaves the gap allocated next to the selected row.
-        const gap = new St.BoxLayout({...VERTICAL,style:'padding: 1px 6px 0;'});
-        button.forecastDivider = new St.Widget({style:'height: 1px; background-color: rgba(255,255,255,0.10);'});
-        gap.add_child(button.forecastDivider);
-        entry.add_child(gap);
+        // Keep the separator's panel-relative inset and two-pixel gap.
+        // Opacity leaves that gap allocated next to the selected row.
+        button.forecastDivider = new St.Widget({style:'height: 1px; margin: 1px 11px 0; background-color: rgba(255,255,255,0.10);'});
+        entry.add_child(button.forecastDivider);
     }
     entry.add_child(button);
     entry.forecastButton = button;
@@ -518,7 +521,9 @@ function metricHeading(text, icon) {
 }
 
 function forecastHeading() {
-    return metricHeading('Forecast','Calendar').heading;
+    const {heading} = metricHeading('Forecast','Calendar');
+    heading.set_style(`${heading.get_style()} padding: 0 5px;`);
+    return heading;
 }
 
 function metricCell({name,icon,text,severityKind = name,severity,tooltip,loading},placeholder,attachTooltip) {
@@ -613,7 +618,7 @@ function astronomySection(title, events, trajectory, lunar, bar) {
     set.x_align = Clutter.ActorAlign.END;
     times.add_child(set);
     tile.add_child(times);
-    return {tile,heading,plot,times,set};
+    return {tile,heading,headingTitle,plot,times,set};
 }
 
 function sunSection({sunTitle='Sun',sunRows=[],solar,daylightText},bar) {
@@ -642,8 +647,8 @@ function sunSection({sunTitle='Sun',sunRows=[],solar,daylightText},bar) {
     return tile;
 }
 
-function moonSection({moonRows=[],lunar,phase},bar) {
-    const {tile,heading,plot} = astronomySection('Moon · approx.',moonRows,lunar,true,bar);
+function moonSection({moonRows=[],lunar,phase},bar,attachTooltip) {
+    const {tile,heading,headingTitle,plot} = astronomySection('Moon',moonRows,lunar,true,bar);
     const status = bar ? bar(73,12) : detailLabel(' ',true);
     status.x_align = Clutter.ActorAlign.END;
     if (!bar) status.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
@@ -663,6 +668,8 @@ function moonSection({moonRows=[],lunar,phase},bar) {
     phaseRow.add_child(readings);
     tile.add_child(phaseRow);
     if (!bar) {
+        const disclaimer = 'Lunar position, rise/set times and illumination are approximate astronomical calculations.';
+        attachTooltip?.(headingTitle,disclaimer,`Moon. ${disclaimer}`);
         tile.setLunarPhase = phase => {
             const text = illuminationText(phase);
             if (illumination.text !== text) illumination.text = text;
@@ -680,8 +687,8 @@ function moonSection({moonRows=[],lunar,phase},bar) {
     return tile;
 }
 
-function astronomyTiles(data={},bar=null) {
-    return [sunSection(data,bar),moonSection(data,bar)];
+function astronomyTiles(data={},bar=null,attachTooltip=null) {
+    return [sunSection(data,bar),moonSection(data,bar,attachTooltip)];
 }
 function pollenButton(onToggle) {
     const content = new St.BoxLayout({style:'spacing: 3px;'});
@@ -835,9 +842,9 @@ function loadingDashboard(plotHeight){
     const astronomy=detailTile(null,true);
     pair.add_child(astronomy);
     for(const tile of astronomyTiles({},bar)) astronomy.add_child(tile);
-    const sidebar=new St.BoxLayout({...VERTICAL,y_expand:true,style:forecastPanelStyle});
+    const sidebar=new St.BoxLayout({...VERTICAL,y_expand:true,x_expand:false,style:forecastPanelStyle});
     sidebar.add_child(forecastHeading());
-    const days = new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:true});
+    const days = new St.BoxLayout({...VERTICAL,style:'spacing: 0;',x_expand:true,y_expand:true});
     for(let i=0;i<7;i++) days.add_child(forecastRow(null,null,false,null,null,bar,i>0));
     sidebar.add_child(days);
     body.add_child(sidebar);

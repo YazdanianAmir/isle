@@ -401,7 +401,7 @@ assert.equal(networkCalls,2);
     assert.equal(time.visible,false);
     assert.equal(networkCalls,2);
 }
-assert.deepEqual(page._sideColumn.children,[page._sidebar]);
+assert.equal(page._sidebar.children[1],page._strip);
 assert.equal(page._airCredit,undefined);
 assert.equal(page._cityCredit.text,'Data: Open-Meteo · CAMS ENSEMBLE');
 assert.ok(!page._supplementTile.children.some(c=>c.text?.includes('CAMS')));
@@ -437,7 +437,7 @@ assert.match(pickerStyle(false),/rgb\(17,17,17\)/);
     page._settings.get_boolean = originalSetting;
 }
 assert.deepEqual(page._scroll.child.children,[page._body]);
-assert.deepEqual(page._body.children,[page._main,page._sideColumn]);
+assert.deepEqual(page._body.children,[page._main,page._sidebar]);
 assert.deepEqual(page._main.children,[page._weatherView,page._detailPair]);
 assert.deepEqual(page._detailPair.children,[page._detailLeft,page._astroHost]);
 assert.deepEqual(page._detailLeft.children,[page._detailsHost,page._supplementTile]);
@@ -722,7 +722,10 @@ assert.match(moonActors(page).title.text,/^Moon/);
     assert.equal(sunActors(page).status.text.trim(),'');
     assert.equal(sunActors(page).plot.trajectoryPosition,null);
     const moon = moonActors(page);
-    assert.equal(moon.title.text,'Moon · approx.');
+    assert.equal(moon.title.text,'Moon');
+    assert.equal(moon.title.can_focus,true);
+    assert.equal(moon.title.accessible_name,
+        'Moon. Lunar position, rise/set times and illumination are approximate astronomical calculations.');
     assert.equal(moon.status.text.trim(),'');
     assert.equal(moon.plot.trajectoryPosition,null);
     assert.equal(moon.plot.accessible_name,'Lunar elevation across the selected city-local day');
@@ -813,7 +816,7 @@ const displayedPollen = page._pollenButton;
 page._dashboardToggle.clicked();
 assert.equal(page.pageHeight,LARGE_PAGE_HEIGHT);
 assert.equal(page.preferredWidth,null);
-assert.equal(page._strip.visible,false);
+assert.equal(page._sidebar.visible,false);
 assert.ok(page._sidebar.children.includes(page._strip));
 assert.ok(page._strip.children.every(entry=>entry.forecastButton));
 assert.equal(page._date,dashboardDate);
@@ -852,7 +855,7 @@ assert.equal(page._weatherGraph.hours.at(-1).time,base+47*3600000);
 assert.equal(page._weatherGraph.hours[0].celsius,-4);
 assert.equal(page._weatherBig.text,`${days[1].day.temp}°`);
 assert.equal(page._weatherSummary.text,`${days[1].day.summary}  ·  ↑8° ↓-4°`);
-assert.ok(!page._detailPair.visible && !page._sideColumn.visible && !page._metricSelector.visible);
+assert.ok(!page._detailPair.visible && !page._sidebar.visible && !page._metricSelector.visible);
 assert.equal(page._events,currentEvents);
 assert.equal(page._pollenButton,displayedPollen);
 assert.deepEqual([...page.timers],currentTimers);
@@ -885,7 +888,7 @@ assert.equal(page._strip.children[1],dashboardRows[1]);
 assert.equal(page.pageHeight,620);
 assert.equal(page._date,dashboardDate);
 assert.equal(page._metric,'Humidity');
-assert.equal(page._strip.visible,true);
+assert.equal(page._sidebar.visible,true);
 assert.equal(page._strip.children.length,7);
 assert.equal(page._overviewTint.visible,false);
 assert.equal(page._weatherGraph.overview,false);
@@ -914,15 +917,37 @@ assert.equal(skeletonRight.children[0].x_align,context.Clutter.ActorAlign.CENTER
 assert.ok(page._weatherDetails.children.every(row=>row.children[2].x_align===context.Clutter.ActorAlign.END));
 assert.deepEqual(Array.from(page._weatherDetails.children[0].vfunc_get_preferred_height(120)),[19,20]);
 const forecastColumns = entry => forecastButton(entry).child.children;
-assert.ok(page._strip.children.every(row=>forecastColumns(row)[1].icon_size===42));
+const forecastArt = entry => forecastColumns(entry)[1];
+function assertForecastColumns(entry) {
+    const button = forecastButton(entry);
+    const columns = forecastColumns(entry);
+    assert.equal(columns.length,3);
+    assert.equal(entry.x_expand,true);
+    assert.equal(button.x_expand,true);
+    assert.equal(button.child.style,'spacing: 0;');
+    const [date,artwork,range] = columns;
+    assert.equal(date.style,'width: 3.8em;');
+    assert.equal(date.x_expand,false);
+    assert.equal(date.children.length,2);
+    assert.ok(date.children.every(label=>label.x_align===context.Clutter.ActorAlign.START));
+    assert.match(artwork.style,/width: 42px; height: 42px/);
+    assert.match(artwork.style,/margin-right: 12px;/);
+    assert.equal(artwork.x_expand,false);
+    assert.equal(artwork.x_align,context.Clutter.ActorAlign.CENTER);
+    assert.equal(artwork.y_align,context.Clutter.ActorAlign.CENTER);
+    assert.equal(range.x_expand,true);
+}
 const artRow = widgets.forecastRow({day:days[0].day,icon:'weather-clear-symbolic',calendarDate:'Nov 26'},
     'Today',true,null,()=>{});
 const fallbackRow = widgets.forecastRow({day:days[0].day,icon:'weather-severe-alert-symbolic',calendarDate:'Nov 26'},
     'Today',true,null,()=>{});
-assert.ok(forecastColumns(artRow)[1].gicon);
-assert.equal(forecastColumns(artRow)[1].fallback_icon_name,'weather-clear-symbolic');
-assert.equal(forecastColumns(fallbackRow)[1].icon_name,'weather-severe-alert-symbolic');
-assert.ok(page._strip.children.every(row=>forecastColumns(row)[0].style===forecastColumns(page._strip.children[0])[0].style));
+assert.ok(forecastArt(artRow).gicon);
+assert.equal(forecastArt(artRow).fallback_icon_name,'weather-clear-symbolic');
+assert.equal(forecastArt(fallbackRow).icon_name,'weather-severe-alert-symbolic');
+for (const row of page._strip.children) {
+    assertForecastColumns(row);
+    assert.equal(forecastArt(row).icon_size,42);
+}
 assert.deepEqual(page._weatherNow.children,[page._weatherBig,page._weatherSummary]);
 assert.equal(page._weatherDetails.children.length,4);
 assert.equal(page._weatherGraph.hours.length,24);
@@ -1080,27 +1105,31 @@ assert.deepEqual(rules(loadedDetails.children[1]),rules(page._dailyConditions.gr
 assert.match(rules(loadedDetails.children[1])[0],/width: 1px/);
 assert.equal(rules(loadedDetails.children[1])[0],rules(loadedDetails.children[1])[1]);
 assert.match(rules(loadedDetails.children[1])[2],/height: 1px/);
-for (const heading of [loadedDetails.children[0],page._supplementTile.children[0],page._stripHeader])
+const forecastHeading = page._sidebar.children[0];
+for (const heading of [loadedDetails.children[0],page._supplementTile.children[0],forecastHeading])
     assert.equal(heading.children[0].icon_size,15);
+assert.match(page._sidebar.style,/padding: 7px 2px;/);
+assert.match(forecastHeading.style,/padding: 0 5px;/);
+assert.equal(page._skeletonSidebar.style,page._sidebar.style);
+assert.equal(page._skeletonSidebar.children[0].style,forecastHeading.style);
 assert.deepEqual(cellValues(metricCells(loadedDetails)[3]).map(actor=>actor.text),['0.5','Low']);
 const placeholderEntry = widgets.forecastRow(null,null,false,null,null,bar);
 const placeholder = forecastButton(placeholderEntry);
 assert.equal(placeholder.reactive,false);
 assert.equal(placeholder.can_focus,false);
 assert.equal(placeholder.clicked,undefined);
-assert.equal(forecastColumns(placeholderEntry).length,3);
-assert.match(forecastColumns(placeholderEntry)[1].style,/width: 42px; height: 42px/);
+assertForecastColumns(placeholderEntry);
 assert.equal(placeholder.y_expand,true);
+assert.match(placeholder.style,/border-radius: 8px; padding: 3px 4px;/);
 assert.doesNotMatch(placeholder.style, /border(?:-top)?:/);
 widgets.setForecastSelected(placeholder,true);
-assert.match(placeholder.style,/border: 1px solid rgba\(151,199,255,0.25\)/);
+assert.match(placeholder.style,/border-radius: 8px; padding: 2px 3px; border: 1px solid rgba\(151,199,255,0.25\)/);
 const separatedEntry = widgets.forecastRow(null,null,false,null,null,bar,true);
 const separated = forecastButton(separatedEntry);
-const [separatorGap, rowButton] = separatedEntry.children;
+const [separator, rowButton] = separatedEntry.children;
 assert.equal(rowButton,separated);
-assert.deepEqual(separatorGap.children,[separated.forecastDivider]);
-assert.match(separatorGap.style,/padding: 1px 6px 0;/);
-assert.match(separated.forecastDivider.style,/height: 1px;/);
+assert.equal(separator,separated.forecastDivider);
+assert.match(separator.style,/height: 1px; margin: 1px 11px 0;/);
 assert.ok(!separated.child.contains(separated.forecastDivider));
 assert.equal(separated.forecastDivider.opacity,255);
 assert.doesNotMatch(separated.style,/border(?:-top)?:/);
@@ -1485,7 +1514,7 @@ console.log('PASS: Weather Overview shares the regular panel allocation across r
             forecastButton(weather._strip.children[1]).clicked();
         }
         assert.equal(sunActors(weather).title.text,'Sun');
-        assert.equal(moonActors(weather).title.text, 'Moon · approx.');
+        assert.equal(moonActors(weather).title.text, 'Moon');
         weather._citySelector.clicked();
         weather._pickerList.children[1].clicked();
         assert.equal(weather._selectorLabel.text, 'Kolkata');
