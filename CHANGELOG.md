@@ -12,6 +12,7 @@ All notable changes to Isle are listed here. The format follows
 
 ### Development
 
+- Plot a full city-local solar trajectory in the Weather Dashboard Sun card, with a fading horizon, more separation at low elevations, and a marker that highlights the elapsed portion of the current day or night interval. Show daylight duration in the heading and group rise and set times beside the full-height plot.
 - Document current JavaScript Weather behavior as the reference for backend extraction, with Devkit scenarios and verification guidance.
 - Align the expanded Weather forecast sidebar with the main column and share its extra height among the seven forecast rows in both size presets.
 - Make the five-day Weather Overview selectable. Today keeps current conditions and the rolling

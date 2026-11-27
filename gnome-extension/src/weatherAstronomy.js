@@ -9,6 +9,8 @@ const sin = a => Math.sin(a * RAD), cos = a => Math.cos(a * RAD);
 const atan2 = (y,x) => Math.atan2(y,x) / RAD;
 const asin = x => Math.asin(Math.max(-1,Math.min(1,x))) / RAD;
 const wrap = x => ((x % 360) + 360) % 360;
+const SUN_HORIZON = -.833; // Sea-level sunrise/sunset threshold in degrees.
+const HORIZON_STEP = 10 * 60000;
 function orbitalPosition(time, moon) {
     const d = time/86400000 + 2440587.5 - 2451543.5;
     const ms = wrap(356.0470 + 0.9856002585*d), ws = 282.9404 + 4.70935e-5*d;
@@ -42,14 +44,14 @@ function horizontalAltitude(time, lat, lon, moon) {
     const hour=wrap(280.46061837+360.98564736629*(jd-2451545)+lon-ra);
     const alt=asin(sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(hour));
     // Geocentric Moon altitude threshold includes parallax, refraction and semidiameter.
-    return alt-(moon ? .7275*asin(1/distance)-.5667 : -.833);
+    return alt-(moon ? .7275*asin(1/distance)-.5667 : SUN_HORIZON);
 }
 export function riseSet(start,end,lat,lon,moon=false) {
     if (![start,end,lat,lon].every(Number.isFinite)||end<=start||end-start>26*3600000||Math.abs(lat)>90||Math.abs(lon)>180) return {rise:null,set:null};
-    const result={rise:null,set:null}, step=10*60000;
+    const result={rise:null,set:null};
     let a=start, av=horizontalAltitude(a,lat,lon,moon);
     while(a<end){
-        const b=Math.min(end,a+step), bv=horizontalAltitude(b,lat,lon,moon);
+        const b=Math.min(end,a+HORIZON_STEP), bv=horizontalAltitude(b,lat,lon,moon);
         if ((av<0&&bv>=0)||(av>=0&&bv<0)) {
             const key=av<0?'rise':'set';
             let lo=a,hi=b;
@@ -78,23 +80,40 @@ export function dayEvents(coords, [start,end]) {
     if (!Array.isArray(coords)) return null;
     const [lat,lon]=coords;
     if (![lat,lon].every(Number.isFinite)||Math.abs(lat)>90||Math.abs(lon)>180) return null;
+    const location = [lat, lon];
+    const span = end - start;
+    let solar = null;
+    if (Number.isFinite(span) && span > 0 && span <= 26 * 3600000) {
+        const steps = Math.ceil(span / HORIZON_STEP);
+        // Use elapsed time across the whole civil day, including clock changes.
+        // Elevation is measured relative to the common rise/set threshold.
+        const samples = Array.from({length: steps + 1}, (_, i) =>
+            horizontalAltitude(start + span * i / steps, lat, lon, false));
+        solar = {start, end, coords: location, samples};
+    }
     return {
-        coords:[lat,lon],
+        coords:location,
         sun:riseSet(start,end,lat,lon),
         moon:riseSet(start,end,lat,lon,true),
+        solar,
     };
 }
 
-// The profile samples actual approximate solar elevation on the selected date.
-// Scale to the day's peak for readability at this small size; not an angle axis.
-export function solarProfile(rise,set,coords,bounds,now) {
-    if (!Number.isFinite(rise)||!Number.isFinite(set)||set<=rise||!coords||coords.length!==2||!coords.every(Number.isFinite)) return null;
-    const today=now>=bounds[0]&&now<bounds[1];
-    const progress=today&&now>=rise&&now<=set?(now-rise)/(set-rise):null;
-    const samples=Array.from({length:33},(_,i)=>{
-        const t=i/32;
-        return i===0||i===32?0:Math.max(0,horizontalAltitude(rise+(set-rise)*t,...coords,false));
-    });
-    const peak=Math.max(1,...samples);
-    return {samples:samples.map(x=>x/peak),progress:progress===null?null:Math.round(progress*100)/100};
+export function solarPosition(solar, now) {
+    if (!solar || !(now >= solar.start && now < solar.end)) return null;
+    const elevation = horizontalAltitude(now, ...solar.coords, false);
+    return {progress: (now - solar.start) / (solar.end - solar.start), elevation, isDay: elevation >= 0};
+}
+
+// Rise/set can bracket one daylight interval, or split it at local midnight.
+// With no crossings, the model's starting elevation distinguishes full day from night.
+export function daylightDuration([start, end], rise, set, solar) {
+    if (Number.isFinite(rise) && Number.isFinite(set)) {
+        if (set === rise) return null;
+        return set > rise ? set - rise : set - start + end - rise;
+    }
+    if (!solar) return null;
+    if (Number.isFinite(rise)) return end - rise;
+    if (Number.isFinite(set)) return set - start;
+    return solar.samples[0] >= 0 ? end - start : 0;
 }

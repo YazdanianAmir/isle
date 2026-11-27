@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Reusable Weather presentation components. No forecast state or networking.
+import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
@@ -75,7 +76,7 @@ const tint=(cr,r,g,b,a=1)=>cr.setSourceRGBA(r,g,b,a);
 // as Clutter requests. No timeline, continuous animation or extra request.
 function graphic(kind,value) {
     const area=new St.DrawingArea({style:kind==='range'?'height: 8px; min-width: 36px;':kind==='pressure'?'height: 13px;':kind==='wind'?'width: 18px; height: 18px;':'width: 60px; height: 38px;',
-        x_expand:kind==='pressure'||kind==='range',y_align:Clutter.ActorAlign.CENTER,accessible_name:kind==='range'?'Temperature range relative to all forecast days':kind==='pressure'?'Pressure scale, 960 to 1060 hPa':kind==='wind'?'Wind direction, from compass bearing':kind==='sun'?'Selected date solar profile, normalized to peak elevation':'Schematic illuminated lunar disk'});
+        x_expand:kind==='pressure'||kind==='range',y_align:Clutter.ActorAlign.CENTER,accessible_name:kind==='range'?'Temperature range relative to all forecast days':kind==='pressure'?'Pressure scale, 960 to 1060 hPa':kind==='wind'?'Wind direction, from compass bearing':'Schematic illuminated lunar disk'});
     area.connect('repaint',a=>{
         const cr=a.get_context(),[w,h]=a.get_surface_size();
         try {
@@ -101,17 +102,6 @@ function graphic(kind,value) {
                 tint(cr,.68,.79,.94,.5);cr.setLineWidth(1);cr.arc(0,0,r,0,2*Math.PI);cr.stroke();
                 cr.moveTo(0,-r);cr.lineTo(0,-r+3);cr.stroke();
                 if(value!==null){cr.rotate(value*RAD);tint(cr,1,.76,.38);cr.moveTo(0,-r+2);cr.lineTo(-r*.35,r*.45);cr.lineTo(0,r*.2);cr.lineTo(r*.35,r*.45);cr.closePath();cr.fill();}
-            }else if(kind==='sun'){
-                cr.scale(w/72,h/52);tint(cr,.74,.81,.9,.45);cr.setLineWidth(.8);cr.moveTo(3,39);cr.lineTo(69,39);cr.stroke();
-                if(value){
-                    const arc=t=>{const q=Math.max(0,Math.min(32,t*32)),i=Math.min(31,Math.floor(q));return [6+60*t,39-30*(value.samples[i]+(value.samples[i+1]-value.samples[i])*(q-i))];};
-                    tint(cr,1,.79,.43,.68);cr.setLineWidth(1.2);
-                    for(let i=0;i<=32;i++){const [x,y]=arc(i/32);if(i===0)cr.moveTo(x,y);else cr.lineTo(x,y);}cr.stroke();
-                    // Fixed sunrise and sunset endpoints for every selected date.
-                    for(const t of [0,1]){const [x,y]=arc(t);tint(cr,1,.80,.48,.85);cr.arc(x,y,2,0,2*Math.PI);cr.fill();}
-                    // Only today's daylight has a live position. Future dates are static.
-                    if(value.progress!==null){const [x,y]=arc(value.progress);tint(cr,1,.78,.34,.14);cr.arc(x,y,10,0,2*Math.PI);cr.fill();tint(cr,1,.86,.47);cr.arc(x,y,4.5,0,2*Math.PI);cr.fill();}
-                }
             }else if(kind==='moon'&&value){
                 cr.translate(w/2,h/2);const r=Math.min(w,h)*.40;
                 tint(cr,.29,.34,.43);cr.arc(0,0,r,0,2*Math.PI);cr.fill();
@@ -125,16 +115,127 @@ function graphic(kind,value) {
     });
     return area;
 }
+
+const SOLAR_PLOT_WIDTH = 44;
+const SOLAR_GLOW_RADIUS = 5.8;
+const SOLAR_ELEVATION_REFERENCE = 16;
+const mapSolarElevation = degrees => Math.asinh(degrees / SOLAR_ELEVATION_REFERENCE);
+const SOLAR_ELEVATION_RANGE = mapSolarElevation(91);
+
+function solarIntervalStart(samples, position) {
+    const steps = samples.length - 1;
+    let nextProgress = position.progress;
+    let nextElevation = mapSolarElevation(position.elevation);
+    // Walk back to the last crossing on the plotted curve. An interval with no
+    // earlier crossing on the selected date starts at the left edge.
+    for (let i = Math.floor(position.progress * steps); i >= 0; i--) {
+        const progress = i / steps;
+        const elevation = mapSolarElevation(samples[i]);
+        if ((elevation >= 0) !== position.isDay)
+            return progress - elevation * (nextProgress - progress) / (nextElevation - elevation);
+        nextProgress = progress;
+        nextElevation = elevation;
+    }
+    return 0;
+}
+
+function solarPlot(solar) {
+    const area = new St.DrawingArea({style: `min-width: ${SOLAR_PLOT_WIDTH}px;`,
+        x_expand: true, y_align: Clutter.ActorAlign.FILL,
+        accessible_name: solar ? 'Solar elevation across the selected city-local day' : 'Solar trajectory unavailable'});
+    area.solarPosition = null;
+    area.connect('repaint', actor => {
+        const cr = actor.get_context(), [width, height] = actor.get_surface_size();
+        try {
+            const horizontalInset = px(6);
+            const verticalInset = px(SOLAR_GLOW_RADIUS);
+            if (width <= 2 * horizontalInset || height <= 2 * verticalInset) return;
+            const horizon = height / 2;
+            const x = progress => horizontalInset + progress * (width - 2 * horizontalInset);
+            // Use the full body height with the same elevation mapping for every date.
+            const elevationScale = (horizon - verticalInset) / SOLAR_ELEVATION_RANGE;
+            const y = elevation => horizon - mapSolarElevation(elevation) * elevationScale;
+            cr.setLineCap(1);
+            if (!solar) {
+                tint(cr, .78, .83, .91, .55);
+                cr.setLineWidth(px(1));
+                cr.moveTo(width / 2 - px(3), horizon);
+                cr.lineTo(width / 2 + px(3), horizon);
+                cr.stroke();
+                return;
+            }
+
+            const guide = new Cairo.LinearGradient(x(0), 0, x(1), 0);
+            for (const [stop, alpha] of [[0, 0], [.28, .43], [.72, .43], [1, 0]])
+                guide.addColorStopRGBA(stop, .78, .83, .91, alpha);
+            cr.setSource(guide);
+            cr.setLineWidth(px(.9));
+            cr.moveTo(x(0), horizon);
+            cr.lineTo(x(1), horizon);
+            cr.stroke();
+
+            const position = actor.solarPosition;
+            const color = position?.isDay ? [1, .78, .42] : [.57, .74, 1];
+            const muted = [.72, .77, .86, .52];
+            cr.setLineJoin(1);
+            const {samples} = solar;
+            cr.moveTo(x(0), y(samples[0]));
+            for (let i = 1; i < samples.length; i++)
+                cr.lineTo(x(i / (samples.length - 1)), y(samples[i]));
+            // A soft outline keeps the warm and cool strokes readable on tinted cards.
+            tint(cr, .08, .11, .17, .52);
+            cr.setLineWidth(px(3.2));
+            cr.strokePreserve();
+            tint(cr, ...muted);
+            if (position) {
+                const start = solarIntervalStart(samples, position);
+                const end = position.progress;
+                if (start < end) {
+                    const ink = new Cairo.LinearGradient(x(0), 0, x(1), 0);
+                    ink.addColorStopRGBA(0, ...muted);
+                    ink.addColorStopRGBA(start, ...muted);
+                    ink.addColorStopRGBA(start, ...color, 1);
+                    ink.addColorStopRGBA(end, ...color, 1);
+                    ink.addColorStopRGBA(end, ...muted);
+                    ink.addColorStopRGBA(1, ...muted);
+                    cr.setSource(ink);
+                }
+            }
+            cr.setLineWidth(px(1.7));
+            cr.stroke();
+
+            if (position) {
+                const markerX = x(position.progress), markerY = y(position.elevation);
+                for (const [radius, alpha] of [[SOLAR_GLOW_RADIUS, .24], [4.4, .38], [3.1, 1]]) {
+                    tint(cr, ...color, alpha);
+                    cr.arc(markerX, markerY, px(radius), 0, 2 * Math.PI);
+                    cr.fill();
+                }
+                tint(cr, 1, 1, 1, .95);
+                cr.arc(markerX, markerY, px(1.25), 0, 2 * Math.PI);
+                cr.fill();
+            }
+        } finally {
+            cr.$dispose();
+        }
+    });
+    return area;
+}
+
 function detailLabel(text, muted=false, prominent=false) {
     const actor=label(text,'isle-cal-weather-detail',{opacity:muted?220:255});
     actor.set_style(`font-size: ${prominent?'1.04em':'0.88em'}; color: rgba(255,255,255,${muted?'0.78':'0.96'});${prominent?' font-weight: 600;':''}`);
     actor.clutter_text.ellipsize=Pango.EllipsizeMode.END;
     return actor;
 }
-function detailRow(name,value,prominent=false,bar=null) {
+function detailRow(name,value,prominent=false,bar=null,compact=false) {
     const row=new St.BoxLayout({style:'spacing: 5px;'});
-    const title=detailLabel(name,true);title.x_expand=true;row.add_child(title);
+    const title=detailLabel(name,true);title.x_expand=!compact;row.add_child(title);
     const val=bar?bar(44,prominent?12:9):detailLabel(value??'—',false,prominent);val.x_align=Clutter.ActorAlign.END;row.add_child(val);
+    if (compact && !bar) {
+        title.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        val.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+    }
     return row;
 }
 // Placeholder shapes; one page-owned pulse animates only eligible visible bars.
@@ -157,35 +258,37 @@ function metricScale(kind,value){
         if(Number.isFinite(value)){tint(cr,1,1,1,.95);cr.arc(3+(w-6)*Math.min(1,Math.max(0,value/max)),h/2,2.7,0,2*Math.PI);cr.fill();}
     }finally{cr.$dispose();}});return area;
 }
-// Measure the two lower stacks at their allocated widths. The metric stack
-// gets 60% of the space unless a minimum requires a different split.
-function cardWidths(width, minimums, gap=px(5)) {
+// Divide the available width proportionally, subject to measured minimums.
+function cardWidths(width, minimums, gap=px(5), firstShare=.60) {
     gap=Math.max(0,Math.min(Math.floor(width),Math.round(gap)));
     const room=Math.max(0,Math.floor(width)-gap);
     if(minimums.length!==2)return [room+gap];
     const [a,b]=minimums.map(v=>Math.max(0,Math.ceil(v)));
-    let first=Math.round(room*.60);
+    let first=Math.round(room*firstShare);
     if(a+b<=room)first=Math.max(a,Math.min(room-b,first));
     else if(a+b>0)first=Math.round(room*a/(a+b));
     return [first,room-first];
 }
 const DetailRowLayout=GObject.registerClass(class DetailRowLayout extends Clutter.LayoutManager {
+    gap = 5;
+    firstShare = .60;
+
     vfunc_get_preferred_width(container,height){
         const children=container.get_children();if(!children.length)return [0,0];
-        const widths=children.map(c=>c.get_preferred_width(height));const gap=Math.round(px(5))*(children.length-1);
+        const widths=children.map(c=>c.get_preferred_width(height));const gap=Math.round(px(this.gap))*(children.length-1);
         return [0,1].map(i=>Math.ceil(widths.reduce((sum,w)=>sum+w[i],gap)));
     }
     vfunc_get_preferred_height(container,width){
         const children=container.get_children();if(!children.length)return [0,0];
-        const sizes=cardWidths(width<0?this.vfunc_get_preferred_width(container,-1)[1]:width,children.map(c=>c.get_preferred_width(-1)[0]));
+        const sizes=cardWidths(width<0?this.vfunc_get_preferred_width(container,-1)[1]:width,children.map(c=>c.get_preferred_width(-1)[0]),px(this.gap),this.firstShare);
         const heights=children.map((c,i)=>c.get_preferred_height(sizes[i]));
         return [0,1].map(i=>Math.ceil(Math.max(...heights.map(h=>h[i]))));
     }
     vfunc_allocate(container,box){
         const children=container.get_children();if(!children.length)return;
         const left=Math.ceil(box.x1),top=Math.ceil(box.y1),right=Math.max(left,Math.floor(box.x1+box.get_width())),bottom=Math.max(top,Math.floor(box.y1+box.get_height()));
-        const gap=Math.min(Math.round(px(5)),right-left);
-        const sizes=cardWidths(right-left,children.map(c=>c.get_preferred_width(-1)[0]),gap);
+        const gap=Math.min(Math.round(px(this.gap)),right-left);
+        const sizes=cardWidths(right-left,children.map(c=>c.get_preferred_width(-1)[0]),gap,this.firstShare);
         let x=left;
         children.forEach((c,i)=>{const end=Math.min(right,x+sizes[i]);c.allocate(Clutter.ActorBox.new(x,top,end,bottom));x=Math.min(right,end+gap);});
     }
@@ -252,21 +355,58 @@ function weatherDetails({pressure,pressureText,dew,visText,windName,bearing}={},
         }
         details.x_align=Clutter.ActorAlign.FILL;return details;
 }
-function astronomyTiles({sunTitle='Sun',sunRows=[],moonRows=[],profile,phase,daylight,daylightText}={},bar=null){
-        const sunTile=detailTile(sunTitle,true);
-        const moonTile=detailTile('Moon · approx.',true);
-        for(const [tile,kind,rows,art] of [[sunTile,'sun',sunRows,profile],[moonTile,'moon',moonRows,phase]]){
-            const body=new St.BoxLayout({style:'spacing: 4px;',y_align:Clutter.ActorAlign.CENTER});
-            const illustration=bar?bar(44,28):graphic(kind,art);if(!bar)illustration.set_style('width: 44px; height: 28px;');body.add_child(illustration);
-            const times=new St.BoxLayout({...VERTICAL,x_expand:true,style:'spacing: 2px;'});
-            times.add_child(detailRow('Rise',rows[0],false,bar));
-            times.add_child(detailRow('Set',rows[1],false,bar));
-            body.add_child(times);tile.add_child(body);
-        }
-        sunTile.add_child(bar?bar(95,14):detailLabel(daylight===null?'Daylight unavailable':daylightText,false,true));
-        moonTile.add_child(bar?bar(95,14):detailLabel(`${Math.round(phase.fraction*100)}% illuminated`,false,true));
-        moonTile.add_child(bar?bar(80,9):detailLabel(phase.name,true));
-        return [sunTile,moonTile];
+function astronomyTiles({sunTitle='Sun', sunRows=[], moonRows=[], solar, phase, daylightText}={}, bar=null) {
+    const sunTile = detailTile(null, true);
+    const heading = new St.BoxLayout({style: 'spacing: 4px;'});
+    const title = label(sunTitle, 'isle-cal-day-name', {x_expand: true});
+    title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+    heading.add_child(title);
+    const daylight = bar ? bar(95, 14) : detailLabel(daylightText, false, true);
+    if (!bar) daylight.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+    heading.add_child(daylight);
+    sunTile.add_child(heading);
+
+    const layout = new DetailRowLayout();
+    layout.gap = 4;
+    layout.firstShare = .40;
+    const sunBody = new St.Widget({layout_manager: layout, y_expand: true, y_align: Clutter.ActorAlign.FILL});
+    const sunReadings = new St.BoxLayout({...VERTICAL, style: 'spacing: 1px;', y_align: Clutter.ActorAlign.CENTER});
+    const sunTimes = new St.BoxLayout({...VERTICAL, style: 'spacing: 2px; min-height: 28px;'});
+    sunTimes.add_child(detailRow('Rise', sunRows[0], false, bar, true));
+    sunTimes.add_child(detailRow('Set', sunRows[1], false, bar, true));
+    sunReadings.add_child(sunTimes);
+    // Reserve a line so the plot has the same height with a future date selected.
+    const status = bar ? bar(28, 14) : detailLabel(' ', true, true);
+    sunReadings.add_child(status);
+    // The readings set the minimum height, and the plot fills the allocated body.
+    const plot = bar ? bar(SOLAR_PLOT_WIDTH, 0, true) : solarPlot(solar);
+    if (bar) plot.y_align = Clutter.ActorAlign.FILL;
+    sunBody.add_child(sunReadings);
+    sunBody.add_child(plot);
+    sunTile.add_child(sunBody);
+    if (!bar) {
+        sunTile.setSolarPosition = position => {
+            if (plot.solarPosition?.progress === position?.progress) return;
+            const text = position ? (position.isDay ? 'Day' : 'Night') : ' ';
+            if (status.text !== text) status.text = text;
+            plot.solarPosition = position;
+            plot.queue_repaint();
+        };
+    }
+
+    const moonTile = detailTile('Moon · approx.', true);
+    const body = new St.BoxLayout({style: 'spacing: 4px;', y_align: Clutter.ActorAlign.CENTER});
+    const illustration = bar ? bar(44, 28) : graphic('moon', phase);
+    if (!bar) illustration.set_style('width: 44px; height: 28px;');
+    body.add_child(illustration);
+    const times = new St.BoxLayout({...VERTICAL, x_expand: true, style: 'spacing: 2px;'});
+    times.add_child(detailRow('Rise', moonRows[0], false, bar));
+    times.add_child(detailRow('Set', moonRows[1], false, bar));
+    body.add_child(times);
+    moonTile.add_child(body);
+    moonTile.add_child(bar ? bar(95, 14) : detailLabel(`${Math.round(phase.fraction*100)}% illuminated`, false, true));
+    moonTile.add_child(bar ? bar(80, 9) : detailLabel(phase.name, true));
+    return [sunTile, moonTile];
 }
 function renderPollen(tile, {pollen=[], covered, pollenDay, airStatus, loading, stale}={}, placeholder=null) {
     const peaks = pollen.filter(p => p.value > 0).slice(0,3);

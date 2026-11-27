@@ -18,7 +18,7 @@ import {label} from '../widgets.js';
 import {Page} from './page.js';
 import * as Weather from '../weather.js';
 import {WeatherGraph, ForecastMarkerLayout, forecastMarker, emptyForecastMarkers} from '../weatherGraph.js';
-import {dayEvents, lunarPhase, solarProfile} from '../weatherAstronomy.js';
+import {dayEvents, daylightDuration, lunarPhase, solarPosition} from '../weatherAstronomy.js';
 import * as Local from '../localSettings.js';
 import {tint, weatherDetail, forecastPanelStyle, detailLabel, detailTile, detailPair, detailColumnGap, loadingDashboard, forecastRow, setForecastSelected, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse} from '../weatherWidgets.js';
 
@@ -986,21 +986,25 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const daily=state.daily?.[civilKey(date)];
         const nativeTime=t=>Number.isFinite(t)&&t>=bounds[0]&&t<bounds[1]?t:null;
         const nativeRise=nativeTime(daily?.sunrise),nativeSet=nativeTime(daily?.sunset);
-        const sun=this._events?.sun,moon=this._events?.moon;
+        const {sun,moon,solar}=this._events??{};
         const rise=nativeRise??sun?.rise, set=nativeSet??sun?.set;
-        const daylight=Number.isFinite(rise)&&Number.isFinite(set)&&set>rise?set-rise:null;
-        // Marker shows elapsed fraction of daylight, not physical altitude.
-        const profile=solarProfile(rise,set,this._events?.coords,bounds,now);
+        const daylight=daylightDuration(bounds,rise,set,solar);
         const phase=lunarPhase((bounds[0]+bounds[1])/2);
         const eventText=(value,known)=>value===null||value===undefined?(known?'No event':'—'):time(value);
         const sunRows=[eventText(rise,!!sun),eventText(set,!!sun)];
         const moonRows=[eventText(moon?.rise,!!moon),eventText(moon?.set,!!moon)];
         const sunTitle='Sun'+(nativeRise!==null&&nativeSet!==null?'':' · approx.');
-        const key=JSON.stringify([pressure,pressureText,dew,visText,windName,bearing,sunTitle,sunRows,moonRows,daylight,profile,phase]);
-        if(key===this._extraKey)return;
-        this._extraKey=key;this._detailsHost.destroy_all_children();this._astroHost.destroy_all_children();
-        this._detailsHost.add_child(weatherDetails({pressure,pressureText,dew,visText,windName,bearing}));
-        for(const tile of astronomyTiles({sunTitle,sunRows,moonRows,profile,phase,daylight,daylightText:daylight===null?'Daylight unavailable':`${durationText(daylight)} daylight`}))this._astroHost.add_child(tile);
+        const key=JSON.stringify([pressure,pressureText,dew,visText,windName,bearing,sunTitle,sunRows,moonRows,daylight,eventKey,phase]);
+        if(key!==this._extraKey){
+            this._extraKey=key;this._detailsHost.destroy_all_children();this._astroHost.destroy_all_children();
+            this._detailsHost.add_child(weatherDetails({pressure,pressureText,dew,visText,windName,bearing}));
+            const daylightText=daylight===null?'Daylight unavailable':`${durationText(daylight)} daylight`;
+            const [sunTile,moonTile]=astronomyTiles({sunTitle,sunRows,moonRows,solar,phase,daylightText});
+            this._sunTile=sunTile;
+            this._astroHost.add_child(sunTile);
+            this._astroHost.add_child(moonTile);
+        }
+        this._sunTile.setSolarPosition(solarPosition(solar,now));
     }
     _syncSupplement(city,date) {
         const key=coordinateKey(city.location);

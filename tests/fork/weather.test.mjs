@@ -41,11 +41,11 @@ const pending=[];let networkCalls=0;
 class Session{send_and_read_async(message,p,token,callback){networkCalls++;pending.push({message,token,callback,session:this});}send_and_read_finish(result){return result;}abort(){this.aborted=true;}}
 const Soup={Session,Message:{new:(method,url)=>({url,get_status:()=>200})}};
 Gio.Cancellable=class {cancel(){this.cancelled=true;}};
-const Cairo={LinearGradient:class {constructor(...args){assert.ok(args.every(Number.isFinite));}addColorStopRGBA(...args){assert.ok(args.every(Number.isFinite));}}};
+const Cairo={LinearGradient:class {constructor(...args){assert.ok(args.every(Number.isFinite));this.coords=args;this.stops=[];}addColorStopRGBA(...args){assert.ok(args.every(Number.isFinite));this.stops.push(args);}}};
 let cities=[city,other];const WorldClocks={shellSettings:()=>null,readCities:()=>cities};
 let animations=true;const settings={get enable_animations(){return animations;},connect(n,cb){this.cb=cb;return 1;},disconnect(id){assert.equal(id,1);this.cb=null;}};
 let timelineCount=0;class Timeline{constructor(props){Object.assign(this,props);timelineCount++;}connect(n,fn){assert.equal(n,'new-frame');this.frame=fn;}start(){this.running=true;}stop(){this.running=false;}}
-const context={WorldClocks,Cairo,Soup,Theme,onUiScale:()=>{},GWeather:{TemperatureUnit:{DEFAULT:1,CENTIGRADE:3,FAHRENHEIT:4,KELVIN:2,to_real:()=>3},PressureUnit:{HPA:1},DistanceUnit:{KM:2},SpeedUnit:{DEFAULT:0},WindDirection:{N:1,NNE:2,NE:3}},PopupMenu:{PopupMenuItem:MenuItem,Ornament:{CHECK:1,NONE:0}},Date:Clock,GLib,Gio,Local,TextEncoder,TextDecoder,Weather,Format:{timeOfDay:()=>'',uses12Hour:()=>false},cityBounds:(d,z)=>[civilUTC(d)-z*3600000,civilUTC(d)-z*3600000+86400000,civilUTC(d)-z*3600000+13*3600000],GObject:{registerClass:c=>c},Page,WeatherGraph,St:{Settings:{get:()=>settings},DrawingArea:Actor,Widget:Actor,BoxLayout:Actor,Button:Actor,Icon:Actor,ScrollView:Actor,PolicyType:{NEVER:0,EXTERNAL:1,AUTOMATIC:2}},Clutter:{Timeline,LayoutManager:class{},ActorBox:{new:(x1,y1,x2,y2)=>({x1,y1,x2,y2})},EventType:{BUTTON_PRESS:1},KEY_Escape:65307,EVENT_PROPAGATE:false,EVENT_STOP:true,FixedLayout:Actor,BinLayout:Actor,BoxLayout:Actor,Orientation:{VERTICAL:1,HORIZONTAL:0},ActorAlign:{CENTER:1,END:2,START:3,FILL:4}},Pango:{EllipsizeMode:{END:1}},VERTICAL:{},px:n=>n,label:(text,style,props)=>new Actor({text,...props}),iconButton:(_i,_s,fn)=>new Actor({click:fn})};
+const context={WorldClocks,Cairo,Soup,Theme,onUiScale:()=>{},GWeather:{TemperatureUnit:{DEFAULT:1,CENTIGRADE:3,FAHRENHEIT:4,KELVIN:2,to_real:()=>3},PressureUnit:{HPA:1},DistanceUnit:{KM:2},SpeedUnit:{DEFAULT:0},WindDirection:{N:1,NNE:2,NE:3}},PopupMenu:{PopupMenuItem:MenuItem,Ornament:{CHECK:1,NONE:0}},Date:Clock,GLib,Gio,Local,TextEncoder,TextDecoder,Weather,Format:{timeOfDay:()=>'',uses12Hour:()=>false},cityBounds:(d,z)=>[civilUTC(d)-z*3600000,civilUTC(d)-z*3600000+86400000,civilUTC(d)-z*3600000+13*3600000],GObject:{registerClass:c=>c},Page,WeatherGraph,St:{Settings:{get:()=>settings},DrawingArea:Actor,Widget:Actor,BoxLayout:Actor,Button:Actor,Icon:Actor,ScrollView:Actor,PolicyType:{NEVER:0,EXTERNAL:1,AUTOMATIC:2}},Clutter:{Timeline,LayoutManager:class{},ActorBox:{new:(x1,y1,x2,y2)=>({x1,y1,x2,y2})},EventType:{BUTTON_PRESS:1},KEY_Escape:65307,EVENT_PROPAGATE:false,EVENT_STOP:true,FixedLayout:Actor,BinLayout:Actor,BoxLayout:Actor,Orientation:{VERTICAL:1,HORIZONTAL:0},ActorAlign:{CENTER:1,END:2,START:3,FILL:4}},Pango:{EllipsizeMode:{NONE:0,END:1}},VERTICAL:{},px:n=>n,label:(text,style,props)=>new Actor({text,...props}),iconButton:(_i,_s,fn)=>new Actor({click:fn})};
 const expandedSource = fs.readFileSync(new URL('src/expanded.js',extension),'utf8');
 const {ExpandedView, PAGE_HEIGHT, LARGE_PAGE_HEIGHT, EXPANDED_WIDTH, LARGE_WIDTH} = vm.runInNewContext(
     expandedSource.replace(/^import .*;$/gm,'').replaceAll('export ','') +
@@ -61,7 +61,9 @@ const graphHelpers = vm.runInNewContext(
     {...context});
 Object.assign(context, graphHelpers);
 const names=widgetSource.match(/export \{ ([^}]+) \};/)[1];
-const widgets=vm.runInNewContext(widgetSource.replace(/^import .*;$/gm,'').replace(/export \{[^}]+\};/,'')+'\n({'+names+'})',{...context});
+let widgetScale = 1;
+const widgets=vm.runInNewContext(widgetSource.replace(/^import .*;$/gm,'').replace(/export \{[^}]+\};/,'')+'\n({'+names+'})',
+    {...context, px: n => n * widgetScale});
 const imported=raw.match(/import \{([^}]+)\} from '\.\.\/weatherWidgets\.js';/)[1].split(',').map(s=>s.trim());
 for(const name of imported){assert.ok(Object.hasOwn(widgets,name),name);context[name]=widgets[name];}
 const astronomyImports = raw.match(/import \{([^}]+)\} from '\.\.\/weatherAstronomy\.js';/)[1];
@@ -232,55 +234,194 @@ assert.equal(pollen.y_expand,false);
 assert.equal(page._detailsHost.y_expand,true);
 assert.ok(page._detailsHost.children[0].children.slice(1).every(row => row.y_expand));
 assert.equal(page._astroHost.y_expand,false);
-assert.match(page._astroHost.children[0].children[0].text,/^Sun/);
+function sunActors(weather) {
+    const card = weather._astroHost.children[0];
+    const [title, daylight] = card.children[0].children;
+    const [readings, plot] = card.children[1].children;
+    const [times, status] = readings.children;
+    return {card, title, status, times, plot, daylight};
+}
+assert.match(sunActors(page).title.text,/^Sun/);
 assert.match(page._astroHost.children[1].children[0].text,/^Moon/);
 {
-    const {dayEvents, solarProfile, lunarPhase} = astronomy;
+    const samples = [-91, -25, -8, 0, 8, 25, 60, 91];
+    const [card] = widgets.astronomyTiles({solar:{samples}, phase:{fraction:.5, name:'First quarter'}, daylightText:'9h 13m daylight'});
+    const [placeholder] = widgets.astronomyTiles({}, widgets.skeletonBar);
+    const body = card.children[1];
+    const [readings,plot] = body.children;
+    assert.equal(plot.style,'min-width: 44px;');
+    assert.equal(plot.y_align,context.Clutter.ActorAlign.FILL);
+    assert.equal(placeholder.children[1].children[1].y_align,plot.y_align);
+    assert.equal(readings.y_align,context.Clutter.ActorAlign.CENTER);
+    assert.equal(card.children[0].children[1].clutter_text.ellipsize,context.Pango.EllipsizeMode.NONE);
+    for (const element of [card,placeholder]) {
+        assert.equal(element.children.length,2);
+        const body = element.children[1];
+        const [readings,plot] = body.children;
+        const times = readings.children[0];
+        assert.match(times.style,/min-height: 28px/);
+        assert.ok(times.children.every(row => row.children[0].x_expand === false));
+        plot.get_preferred_width = () => [44,44];
+        for (const [minimum,allocated] of [[70,80],[95,95]]) {
+            readings.get_preferred_width = () => [minimum,100];
+            body.layout_manager.vfunc_allocate(body,{x1:0,y1:0,get_width:()=>204,get_height:()=>44});
+            assert.deepEqual(readings.box,{x1:0,y1:0,x2:allocated,y2:44});
+            assert.deepEqual(plot.box,{x1:allocated+4,y1:0,x2:204,y2:44});
+        }
+    }
+
+    const repaint = (plot,width,height,position) => {
+        const points = [], arcs = [], gradients = [];
+        const pathPoint = (x,y) => points.push([x,y]);
+        plot.get_surface_size = () => [width,height];
+        plot.get_context = () => ({
+            setLineCap(){}, setLineJoin(){}, setSourceRGBA(){}, setLineWidth(){},
+            moveTo:pathPoint, lineTo:pathPoint, stroke(){}, strokePreserve(){},
+            setSource: gradient => gradients.push(gradient),
+            arc:(x,y,radius) => arcs.push([x,y,radius]), fill(){}, $dispose(){},
+        });
+        plot.solarPosition = position;
+        plot.repaint(plot);
+        return {points,arcs,gradients};
+    };
+    try {
+        for (const [scale,allocatedHeight] of [[1,36],[1,55],[2,60]]) {
+            widgetScale = scale;
+            const width = 96 * scale, height = allocatedHeight * scale;
+            const horizon = height / 2;
+            const {points,arcs,gradients} = repaint(plot,width,height,{progress:1, elevation:91, isDay:true});
+            const [guide,ink] = gradients;
+            assert.equal(guide.stops[0][4],0);
+            assert.ok(guide.stops[1][4] > 0);
+            assert.equal(guide.stops.at(-1)[4],0);
+            assert.deepEqual(guide.coords,[6*scale,0,width-6*scale,0]);
+            assert.deepEqual(ink.stops[2],[3/7,1,.78,.42,1]);
+            assert.equal(points[0][1],horizon);
+            const curve = points.slice(2);
+            const elevations = curve.map(([,y]) => y);
+            assert.ok(elevations.every((y,i) => i === 0 || y < elevations[i-1]));
+            assert.equal(elevations[3],horizon);
+            const peak = (horizon-elevations[5])/scale;
+            assert.ok(peak > (allocatedHeight === 36 ? 5 : 9));
+            const top = 5.8*scale;
+            assert.ok(Math.abs(elevations.at(-1)-top) < 1e-9);
+            const [x,y,radius] = arcs[0];
+            assert.deepEqual([x,y],curve.at(-1));
+            assert.ok(x+radius < width && y-radius >= -1e-9);
+            assert.ok(curve[0][0]-radius > 0 && curve[0][1]+radius <= height+1e-9);
+        }
+    } finally {
+        widgetScale = 1;
+    }
+
+    const nightPlot = widgets.astronomyTiles({solar:{samples:[-8,8,8,-8,-25]},
+        phase:{fraction:.5, name:'First quarter'}, daylightText:'9h 13m daylight'})[0].children[1].children[1];
+    for (const [progress,elevation,start] of [[.0625,-4,0],[.875,-16,.625]]) {
+        const {gradients} = repaint(nightPlot,96,44,{progress,elevation,isDay:false});
+        assert.deepEqual(gradients[1].stops.slice(2,4),[[start,.57,.74,1,1],[progress,.57,.74,1,1]]);
+    }
+    const future = repaint(nightPlot,96,44,null);
+    assert.equal(future.gradients.length,1);
+    assert.equal(future.arcs.length,0);
+    assert.equal(future.points.length,7);
+}
+{
+    const {dayEvents, daylightDuration, lunarPhase, solarPosition} = astronomy;
     const cityDate = new Clock(2026,10,27);
     const start = Date.UTC(2026,10,26,20); // Tehran fixture uses UTC+04:00.
-    const end = start+86400000;
+    const hour = 3600000;
+    const end = start+24*hour;
     const bounds = [start,end];
     const events = dayEvents(other.location.get_coords(),bounds);
     assert.ok(events.sun.rise>=start && events.sun.set<end && events.sun.rise<events.sun.set);
     assert.ok(events.moon.rise>=start && events.moon.rise<end);
-    const rise = start+7*3600000;
-    const set = start+17*3600000;
-    const profile = solarProfile(rise,set,events.coords,bounds,(rise+set)/2);
-    assert.equal(profile.samples.length,33);
-    assert.equal(profile.samples[0],0);
-    assert.equal(profile.samples.at(-1),0);
-    assert.equal(Math.max(...profile.samples),1);
-    assert.equal(profile.progress,0.5);
-    assert.equal(solarProfile(rise,set,events.coords,bounds,start-1).progress,null);
-    assert.equal(solarProfile(set,rise,events.coords,bounds,start),null);
+    const rise = start+7*hour;
+    const set = start+17*hour;
+    const {solar} = events;
+    assert.ok(solar.samples[0] < 0 && solar.samples.at(-1) < 0);
+    assert.ok(Math.max(...solar.samples) > 25);
+    assert.equal(solarPosition(solar,start).progress,0);
+    const noon = solarPosition(solar,start+12*hour);
+    assert.equal(noon.progress,.5);
+    assert.equal(noon.elevation,solar.samples[(solar.samples.length-1)/2]);
+    assert.equal(noon.isDay,true);
+    assert.equal(solarPosition(solar,start-1),null);
+    assert.equal(solarPosition(solar,end),null);
+    for (const [crossing,isRising] of [[events.sun.rise,true],[events.sun.set,false]]) {
+        const before = solarPosition(solar,crossing-60000);
+        const after = solarPosition(solar,crossing+60000);
+        assert.ok(Math.abs(solarPosition(solar,crossing).elevation) < .001);
+        assert.equal(before.isDay,!isRising);
+        assert.equal(after.isDay,isRising);
+        assert.ok(before.progress < after.progress);
+    }
+    assert.equal(daylightDuration(bounds,rise,set,solar),10*hour);
+    assert.equal(daylightDuration(bounds,set,rise,solar),14*hour);
+    assert.equal(daylightDuration(bounds,rise,null,solar),17*hour);
+    assert.equal(daylightDuration(bounds,null,set,solar),17*hour);
+    assert.equal(daylightDuration(bounds,rise,null,null),null);
+    assert.equal(daylightDuration(bounds,rise,set,null),10*hour);
     assert.equal(dayEvents([91,0],bounds),null);
-    assert.deepEqual(dayEvents([90,0],bounds).sun,{rise:null,set:null});
+    assert.equal(dayEvents(null,bounds),null);
+    assert.equal(solarPosition(null,start),null);
+    const polarCases = [[Date.UTC(2026,5,20,22),true],[Date.UTC(2026,11,20,23),false]];
+    const peaks = [];
+    for (const [midnight,isDay] of polarCases) {
+        const polarBounds = [midnight,midnight+24*hour];
+        const polar = dayEvents([69.65,18.96],polarBounds);
+        assert.deepEqual(polar.sun,{rise:null,set:null});
+        assert.ok(polar.solar.samples.every(elevation=>isDay ? elevation > 0 : elevation < 0));
+        assert.equal(solarPosition(polar.solar,midnight+12*hour).isDay,isDay);
+        assert.equal(daylightDuration(polarBounds,null,null,polar.solar),isDay ? 24*hour : 0);
+        peaks.push(Math.max(...polar.solar.samples));
+    }
+    assert.ok(peaks[0]-peaks[1] > 40);
 
     const format = context.Format.timeOfDay;
     context.Format.timeOfDay = dt=>dt.format('%T');
     const cityTime = t=>clockTime(Math.round(t/1000)*1000,other.timezone).format('%T');
     const daily = {'2026-11-27':{sunrise:rise,sunset:set}};
     const tile = (index)=>page._astroHost.children[index];
-    const rows = (index)=>tile(index).children[1].children[1].children.map(row=>row.children[1].text);
+    const values = times=>times.children.map(row=>row.children[1].text);
+    const sunTimes = ()=>values(sunActors(page).times);
     page._syncExtra({...state,daily},other,cityDate);
     const cachedEvents = page._events;
-    assert.equal(tile(0).children[0].text,'Sun');
-    assert.deepEqual(rows(0),[cityTime(rise),cityTime(set)]);
-    assert.equal(tile(0).children[2].text,'10h 0m daylight');
+    assert.equal(sunActors(page).title.text,'Sun');
+    assert.deepEqual(sunTimes(),[cityTime(rise),cityTime(set)]);
+    assert.equal(sunActors(page).daylight.text,'10h 0m daylight');
+    assert.equal(sunActors(page).status.text.trim(),'');
+    assert.equal(sunActors(page).plot.solarPosition,null);
     assert.equal(tile(1).children[0].text,'Moon · approx.');
     const phase = lunarPhase((start+end)/2);
     assert.equal(tile(1).children[2].text,`${Math.round(phase.fraction*100)}% illuminated`);
     assert.equal(tile(1).children[3].text,phase.name);
-    assert.deepEqual(rows(1),[events.moon.rise,events.moon.set].map(t=>t===null?'No event':cityTime(t)));
+    assert.deepEqual(values(tile(1).children[1].children[1]),[events.moon.rise,events.moon.set].map(t=>t===null?'No event':cityTime(t)));
+    context.Format.timeOfDay = dt=>`Preference ${dt.format('%T')}`;
+    page._syncExtra({...state,daily},other,cityDate);
+    assert.deepEqual(sunTimes(),[rise,set].map(t=>`Preference ${cityTime(t)}`));
+    context.Format.timeOfDay = dt=>dt.format('%T');
     daily['2026-11-27'].sunset = end;
     page._syncExtra({...state,daily},other,cityDate);
     assert.equal(page._events,cachedEvents);
-    assert.equal(tile(0).children[0].text,'Sun · approx.');
-    assert.deepEqual(rows(0),[cityTime(rise),cityTime(events.sun.set)]);
+    assert.equal(sunActors(page).title.text,'Sun · approx.');
+    assert.deepEqual(sunTimes(),[cityTime(rise),cityTime(events.sun.set)]);
     page._syncExtra({...state,daily:{}},other,cityDate);
-    assert.deepEqual(rows(0),[cityTime(events.sun.rise),cityTime(events.sun.set)]);
+    assert.deepEqual(sunTimes(),[cityTime(events.sun.rise),cityTime(events.sun.set)]);
     page._syncExtra({...state,daily:{}},other,new Clock(2026,10,28));
     assert.notEqual(page._events,cachedEvents);
+    const tromso = {...other,timezone:2,location:{has_coords:()=>true,get_coords:()=>[69.65,18.96]}};
+    page._syncExtra({...state,daily:{}},tromso,new Clock(2026,5,21));
+    assert.deepEqual(sunTimes(),['No event','No event']);
+    assert.equal(sunActors(page).daylight.text,'24h 0m daylight');
+    page._syncExtra({...state,daily:{}},{...tromso,timezone:1},new Clock(2026,11,21));
+    assert.deepEqual(sunTimes(),['No event','No event']);
+    assert.equal(sunActors(page).daylight.text,'0h 0m daylight');
+    const unavailable = {...other,location:{has_coords:()=>false}};
+    page._syncExtra({...state,daily:{}},unavailable,cityDate);
+    assert.deepEqual(sunTimes(),['—','—']);
+    assert.equal(sunActors(page).daylight.text,'Daylight unavailable');
+    assert.equal(sunActors(page).plot.accessible_name,'Solar trajectory unavailable');
+    assert.equal(sunActors(page).status.text.trim(),'');
     context.Format.timeOfDay = format;
     page._syncExtra(state,local,new Clock(2026,10,26));
     console.log('PASS: extracted astronomy, city-local events, provider precedence, solar fallback and Moon rendering.');
@@ -677,11 +818,31 @@ console.log('PASS: Weather Overview shares the regular panel allocation across r
         if (name === 'extreme-cold') assert.ok(Math.min(...temperatures(hours)) <= -57);
         if (name === 'freezing-rain') assert.match(weather._weatherSummary.text, /^Freezing rain/);
         if (name === 'missing-pollen') assert.equal(weather._pollenTile.children[1].text, 'No forecast for this date');
+        if (name === 'clear-day' || name === 'clear-night') {
+            const {status, plot} = sunActors(weather);
+            const marker = plot.solarPosition;
+            assert.equal(status.text,name === 'clear-day' ? 'Day' : 'Night');
+            assert.equal(marker.progress,((fixture.now % 86400) / 86400));
+            const events = weather._events;
+            const moon = weather._astroHost.children[1];
+            supplement.simulated.now = clock + 60000;
+            weather._tick();
+            assert.equal(weather._events,events);
+            assert.equal(weather._astroHost.children[1],moon);
+            assert.equal(sunActors(weather).plot,plot);
+            assert.ok(plot.solarPosition.progress > marker.progress);
+            supplement.simulated.now = clock;
+            weather._tick();
+        }
         if (name === 'midnight-crossing') {
             assert.equal(hours.at(-1).time, clock + 3600000);
+            assert.equal(sunActors(weather).status.text,'Night');
+            assert.equal(sunActors(weather).plot.solarPosition.progress,22/24);
             weather._strip.children[1].clicked();
             assert.equal(weather._weatherGraph.hours[0].time, clock + 7200000);
             assert.equal(weather._sky.icon, 'weather-overcast-symbolic');
+            assert.equal(sunActors(weather).status.text.trim(),'');
+            assert.equal(sunActors(weather).plot.solarPosition,null);
             const tomorrow = weather._date;
             weather._dashboardToggle.clicked();
             assert.equal(weather._date,tomorrow);
@@ -703,8 +864,14 @@ console.log('PASS: Weather Overview shares the regular panel allocation across r
             assert.equal(weather._weatherGraph.hours[0].time,clock+26*3600000);
             weather._dashboardToggle.clicked();
             assert.equal(weather._strip.children[1].checked,true);
+            assert.equal(sunActors(weather).status.text.trim(),'');
+            assert.equal(sunActors(weather).plot.solarPosition,null);
+            weather._strip.children[0].clicked();
+            assert.equal(sunActors(weather).status.text,'Night');
+            assert.equal(sunActors(weather).plot.solarPosition.progress,.5/24);
+            weather._strip.children[1].clicked();
         }
-        assert.equal(weather._astroHost.children[0].children[0].text, 'Sun');
+        assert.equal(sunActors(weather).title.text,'Sun');
         assert.equal(weather._astroHost.children[1].children[0].text, 'Moon · approx.');
         weather._citySelector.clicked();
         weather._pickerList.children[1].clicked();
