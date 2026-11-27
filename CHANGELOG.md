@@ -18,7 +18,7 @@ All notable changes to Isle are listed here. The format follows
 
 ### Development
 
-- Plot the Moon’s city-local elevation in the Weather Dashboard with a silver-blue trajectory, a Today horizon status and a marker that highlights the elapsed part of the current interval. Keep the disk, phase, illumination and rise and set times alongside the plot.
+- Plot the Moon’s city-local elevation in the Weather Dashboard with a vertically centered silver-blue trajectory and a horizon that moves with it at the existing elevation scale. Show Today’s horizon status and highlight the elapsed part of the current interval. Keep the disk, phase, illumination and rise and set times alongside the plot.
 - Plot a full city-local solar trajectory in the Weather Dashboard Sun card, with a fading horizon, more separation at low elevations, and a marker that highlights the elapsed portion of the current day or night interval. Show daylight duration in the heading and group rise and set times beside the full-height plot.
 - Document current JavaScript Weather behavior as the reference for backend extraction, with Devkit scenarios and verification guidance.
 - Align the expanded Weather forecast sidebar with the main column and share its extra height among the seven forecast rows in both size presets.

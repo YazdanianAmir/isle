@@ -390,10 +390,10 @@ assert.match(moonActors(page).title.text,/^Moon/);
     ]) {
         moonCard.setLunarPosition({progress,elevation,aboveHorizon});
         assert.equal(status.text,aboveHorizon ? 'Above horizon' : 'Below horizon');
-        const {arcs,gradients} = repaint(moonPlot,96,56,moonPlot.trajectoryPosition);
+        const {points,arcs,gradients} = repaint(moonPlot,96,56,moonPlot.trajectoryPosition);
         assert.deepEqual(gradients[1].stops.slice(2,4),[[start,...color,1],[progress,...color,1]]);
         assert.equal(arcs[0][0],6+84*progress);
-        assert.equal(arcs[0][1]<28,aboveHorizon);
+        assert.equal(arcs[0][1]<points[0][1],aboveHorizon);
     }
     moonCard.setLunarPosition(null);
     assert.equal(status.text.trim(),'');
@@ -401,6 +401,29 @@ assert.match(moonActors(page).title.text,/^Moon/);
     assert.equal(lunarForecast.gradients.length,1);
     assert.equal(lunarForecast.arcs.length,0);
     assert.equal(lunarForecast.points.length,7);
+    const [[,horizon], , ...curve] = lunarForecast.points;
+    const elevations = curve.map(([,y]) => y);
+    assert.ok(horizon > 28);
+    assert.ok(Math.abs((Math.min(...elevations) + Math.max(...elevations)) / 2 - 28) < 1e-9);
+    assert.ok(Math.abs((elevations[0] + elevations[1]) / 2 - horizon) < 1e-9);
+    const elevationScale = (28 - 5.8) / Math.asinh(91 / 16);
+    assert.ok(Math.abs(horizon - elevations[4] - Math.asinh(25 / 16) * elevationScale) < 1e-9);
+
+    for (const direction of [-1, 1]) {
+        const [,card] = widgets.astronomyTiles({lunar:{samples:[45,60,80].map(value => direction * value)},
+            phase:{fraction:.5, name:'First quarter'}});
+        const {points} = repaint(card.children[1].children[1],96,56,null);
+        const [[,guide], , ...path] = points;
+        assert.ok(guide > 0 && guide < 56);
+        assert.ok(path.every(([,y]) => direction * (guide - y) > 0));
+    }
+
+    const [,edgeMoon] = widgets.astronomyTiles({lunar:{samples:[-91,70]},
+        phase:{fraction:.5, name:'First quarter'}});
+    const {arcs: edgeArcs} = repaint(edgeMoon.children[1].children[1],96,56,
+        {progress:0.99, elevation:91, aboveHorizon:true});
+    const [,markerY,glowRadius] = edgeArcs[0];
+    assert.ok(markerY - glowRadius >= -1e-9 && markerY + glowRadius <= 56 + 1e-9);
 }
 {
     const {dayEvents, daylightDuration, lunarPhase, solarPosition, lunarPosition} = astronomy;

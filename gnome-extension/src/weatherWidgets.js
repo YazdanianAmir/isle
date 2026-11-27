@@ -148,6 +148,8 @@ function trajectoryIntervalStart(samples, position, aboveHorizon) {
 
 function trajectoryPlot(trajectory, lunar = false) {
     const body = lunar ? 'Lunar' : 'Solar';
+    const lunarElevationBounds = lunar && trajectory
+        ? [Math.min(...trajectory.samples), Math.max(...trajectory.samples)] : null;
     const area = new St.DrawingArea({style: `min-width: ${TRAJECTORY_PLOT_WIDTH}px;`,
         x_expand: true, y_align: Clutter.ActorAlign.FILL,
         accessible_name: trajectory ? `${body} elevation across the selected city-local day` : `${body} trajectory unavailable`});
@@ -158,11 +160,26 @@ function trajectoryPlot(trajectory, lunar = false) {
             const horizontalInset = px(6);
             const verticalInset = px(TRAJECTORY_GLOW_RADIUS);
             if (width <= 2 * horizontalInset || height <= 2 * verticalInset) return;
-            const horizon = height / 2;
+            const midpoint = height / 2;
             const x = progress => horizontalInset + progress * (width - 2 * horizontalInset);
             // Use the full body height with the same elevation mapping for every date.
-            const elevationScale = (horizon - verticalInset) / TRAJECTORY_ELEVATION_RANGE;
-            const y = elevation => horizon - mapElevation(elevation) * elevationScale;
+            const elevationScale = (midpoint - verticalInset) / TRAJECTORY_ELEVATION_RANGE;
+            const elevationOffset = elevation => mapElevation(elevation) * elevationScale;
+            const position = actor.trajectoryPosition;
+            let horizon = midpoint;
+            if (lunarElevationBounds) {
+                const [minimum, maximum] = lunarElevationBounds;
+                const top = -elevationOffset(maximum);
+                const bottom = -elevationOffset(minimum);
+                const centeredHorizon = midpoint - (top + bottom) / 2;
+                const marker = position ? -elevationOffset(position.elevation) : null;
+                // Keep the guide visible and allow for a live marker beyond the sampled extrema.
+                const guideInset = px(1);
+                const lower = Math.max(guideInset, verticalInset - Math.min(top, marker ?? top));
+                const upper = Math.min(height - guideInset, height - verticalInset - Math.max(bottom, marker ?? bottom));
+                horizon = Math.max(lower, Math.min(upper, centeredHorizon));
+            }
+            const y = elevation => horizon - elevationOffset(elevation);
             cr.setLineCap(1);
             if (!trajectory) {
                 tint(cr, .78, .83, .91, .55);
@@ -182,7 +199,6 @@ function trajectoryPlot(trajectory, lunar = false) {
             cr.lineTo(x(1), horizon);
             cr.stroke();
 
-            const position = actor.trajectoryPosition;
             const aboveHorizon = lunar ? position?.aboveHorizon : position?.isDay;
             const color = lunar
                 ? (aboveHorizon ? [.80, .88, 1] : [.52, .67, .90])
