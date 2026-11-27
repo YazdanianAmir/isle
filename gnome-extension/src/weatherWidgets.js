@@ -198,7 +198,9 @@ function detailColumnGap(expand = true) {
 
 function forecastRow(item,title,selected,colorful,geometry,onPick,bar=null,compactIconSize=0){
     const day=item?.day;
-    const cell = new St.BoxLayout({...VERTICAL,x_expand:true});
+    const expand = !bar && !compactIconSize;
+    const cell = new St.BoxLayout({...VERTICAL,x_expand:true,
+        y_align:expand ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.FILL});
     if (compactIconSize) {
         cell.style_class = 'isle-weather-overview-day';
         const center = {x_align:Clutter.ActorAlign.CENTER};
@@ -223,7 +225,7 @@ function forecastRow(item,title,selected,colorful,geometry,onPick,bar=null,compa
         range.add_child(bar?bar(22,9):label(`${day.high}°`,'isle-cal-weather-temp'));
         cell.add_child(range);
     }
-    const button=new St.Button({style_class:'isle-tab',child:cell,x_expand:true,can_focus:!bar,reactive:!bar,
+    const button=new St.Button({style_class:'isle-tab',child:cell,x_expand:true,y_expand:expand,can_focus:!bar,reactive:!bar,
         accessible_name:bar?'Forecast loading':`${title}, ${day.summary}, high ${day.high}, low ${day.low}`});
     setForecastSelected(button,!bar&&selected,compactIconSize);
     if(!bar)button.connect('clicked',onPick);

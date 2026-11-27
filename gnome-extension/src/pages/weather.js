@@ -550,13 +550,16 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         card.y_align = Clutter.ActorAlign.START;
         this._body = new St.BoxLayout({x_expand:true,y_expand:false,style:'spacing: 8px;'});
         this._main = new St.BoxLayout({...VERTICAL,x_expand:true,y_align:Clutter.ActorAlign.START,style:'spacing: 5px;'});
-        this._sidebar = new St.BoxLayout({...VERTICAL,y_align:Clutter.ActorAlign.START,x_expand:false,visible:false,style:forecastPanelStyle});
-        this._sideColumn=new St.BoxLayout({...VERTICAL,x_expand:false,y_align:Clutter.ActorAlign.START,style:'spacing: 6px;'});
+        this._sidebar = new St.BoxLayout({...VERTICAL,y_expand:true,x_expand:false,visible:false,style:forecastPanelStyle});
+        this._sideColumn=new St.BoxLayout({...VERTICAL,x_expand:false,style:'spacing: 6px;'});
         this._body.add_child(this._main);this._body.add_child(this._sideColumn);this._sideColumn.add_child(this._sidebar);
         this._main.add_child(card);
         this._scroll = new St.ScrollView({style_class:'isle-weather-dashboard-scroll', hscrollbar_policy:St.PolicyType.NEVER,
             vscrollbar_policy:St.PolicyType.AUTOMATIC,x_expand:true,y_expand:true,visible:false});
-        this._scroll.set_child(this._body);
+        // Let the Dashboard columns share the body’s height within the viewport.
+        const scrollContent = new St.BoxLayout({...VERTICAL,x_expand:true});
+        scrollContent.add_child(this._body);
+        this._scroll.set_child(scrollContent);
         this._content.add_child(this._scroll);
         // A single Isle-styled surface, not a PopupMenu nested in a ScrollView.
         // Its short list is a natural-height box; only long lists get a viewport.
@@ -709,6 +712,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         }
         this._strip.layout_manager.orientation = dashboard ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
         this._strip.layout_manager.homogeneous = !dashboard;
+        this._strip.y_expand = dashboard;
         this._strip.set_style(dashboard ? 'spacing: 2px;' :
             'spacing: 4px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.12);');
         this._weatherTop.layout_manager.orientation = dashboard ? Clutter.Orientation.HORIZONTAL : Clutter.Orientation.VERTICAL;
@@ -719,6 +723,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._weatherGraph.overview = !dashboard;
         this._weatherGraph.y_expand = !dashboard;
         this._weatherGraph._plot.y_expand = !dashboard;
+        this._body.y_expand = !dashboard;
         this._main.y_align = dashboard ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL;
         card.y_align = dashboard ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL;
         card.y_expand = !dashboard;
