@@ -6,8 +6,13 @@ All notable changes to Isle are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Disable upstream release checks, alerts and installer controls in the customized extension so they cannot replace it with upstream Isle. Keep saved update preferences.
+
 ### Development
 
+- Document current JavaScript Weather behavior as the reference for backend extraction, with Devkit scenarios and verification guidance.
 - Align the expanded Weather forecast sidebar with the main column and share its extra height among the seven forecast rows in both size presets.
 - Make the five-day Weather Overview selectable. Today keeps current conditions and the rolling
   temperature graph. Future dates show forecast conditions and a full city-local day. Overview

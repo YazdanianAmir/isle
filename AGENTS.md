@@ -10,6 +10,7 @@ Consult relevant project documentation:
 
 - `docs/README.md` — project overview.
 - `docs/ARCHITECTURE.md` — architecture and module responsibilities.
+- `docs/DEVKIT.md` — private staging, diagnostic modes, and Weather simulation.
 - `docs/TESTING.md` — testing procedures and verification status.
 - `docs/ROADMAP.md` — priorities and planned work.
 - `docs/WEATHER.md` — Weather-specific architecture and behavior.
@@ -113,7 +114,7 @@ The standard development command is:
 
 `python3 scripts/devkit.py`
 
-Every launch must stage the latest working source, including uncommitted changes, independently of the installed live extension.
+Every launch must stage the latest working extension source, including uncommitted changes, independently of the installed live extension. The private D-Bus can activate compatible installed daemon and ShelfWindow helper binaries.
 
 Keep the staged extension, settings, runtime, services, cache, and state separate from the live desktop.
 

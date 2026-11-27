@@ -1,5 +1,11 @@
 # Installing Isle
 
+> [!IMPORTANT]
+> This guide covers upstream Isle releases. Upstream and the customized fork
+> share the extension UUID, so using these installers can replace a customized
+> install. The fork disables its built-in updater. See the
+> [fork development guide](README.md) for the Devkit workflow.
+
 Three steps and an optional fourth: about a minute, no root and nothing to compile.
 
 ## 1. Check your desktop
@@ -99,6 +105,9 @@ installers, and takes what your login shell sets for them
 (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, an API key, a proxy).
 
 ## Updating
+
+These steps apply to upstream installations. The customized fork disables
+the built-in updater.
 
 Isle tells you in the island when a new version is out.
 

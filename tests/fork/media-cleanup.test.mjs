@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 import fs from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert/strict';
 const read=n=>fs.readFileSync(new URL('../../gnome-extension/src/'+n+'.js',import.meta.url),'utf8');
 const cut=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length));

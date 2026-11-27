@@ -39,9 +39,11 @@ python3 scripts/devkit.py
 | Forecast boundaries and gaps | `midnight-crossing`, `missing-hourly-data`, `missing-pollen` |
 | Provider states | `loading`, `provider-failure` |
 
-The simulator starts at a fixed Bucharest location. Any configured World Clock city can also use the selected scenario. Weather uses the fixture’s January 2025 date and local hour for the current reading, rolling forecast, daily groups and astronomy. `midnight-crossing` starts at 22:00 local time. Today in Overview rolls into tomorrow. Selecting tomorrow shows its full day in both presentations. `missing-pollen` keeps EU AQI and reports a missing pollen forecast at the default location. `loading` stays in the existing loading presentation, and `provider-failure` stays in the unavailable presentation for the session.
+The simulator defaults to a fixed Bucharest location. Configured World Clock cities with coordinates can use the same scenario. Weather uses the forecast fixture’s January 2025 date and local hour for current conditions, rolling hours, daily groups and astronomy. In `midnight-crossing`, the clock stays at 22:00 city-local time. The Overview graph extends into tomorrow, and selecting tomorrow shows its full available hourly forecast in both views. The automated regression advances the fixture clock to check rollover.
 
-Devkit validates the scenario name before launch and copies its JSON into the temporary data directory of the isolated session. The source [fixtures](../tests/fork/fixtures/weather/) live under the test suite, outside the release package inputs. Each JSON has a scenario name and an outcome. Forecast outcomes include a fixed `now` and Open-Meteo-shaped `weather` and `air` responses. Their Unix timestamps encode local wall times on a UTC reference calendar. The page shifts those times and its clock together into the selected city's zone before normalization.
+`missing-hourly-data` omits selected hourly samples to exercise gaps in the plot. `missing-pollen` keeps EU AQI and reports a missing pollen forecast in Bucharest. `loading` and `provider-failure` stay in their respective states for the session.
+
+Devkit validates the scenario name before launch and copies its JSON into the temporary data directory of the isolated session. See the [Weather reference](WEATHER.md#devkit-simulation-and-verification) for fixture structure and clock handling.
 
 Isle Weather serves both views from the fixture without creating a network session, updating the live forecast cache or scheduling refreshes. The retained Devkit log names the selected scenario and reports any staging, loading or normalization error. A defective fixture leaves Weather unavailable for that simulation.
 
@@ -49,12 +51,12 @@ Isle Weather serves both views from the fixture without creating a network sessi
 
 A per-user-session lock allows one launch at a time. The disposable dconf profile starts from a snapshot of host preferences and keeps its writes in private config. Data, cache, state and runtime directories are temporary. Bubblewrap uses a separate PID namespace and masks the host runtime, exposing the host Wayland socket for the viewer. PipeWire uses its own socket and WirePlumber runs its policy-only profile for stream linking.
 
-The private bus discovers D-Bus service descriptors in the original host data paths before the child switches XDG directories. The compatible installed `isled` executable and ShelfWindow helper can start through their direct activation entries on that bus. The launcher reports a missing direct daemon entry. Portal, systemd, GVFS, Flatpak and GSConnect activation stays filtered. Devkit shares home files, devices, network and system D-Bus with the host. Use the regular host session for portal and hardware tests, and keep the About page’s installation/update action out of development sessions.
+The private bus discovers D-Bus service descriptors in the original host data paths before the child switches XDG directories. The compatible installed `isled` executable and ShelfWindow helper can start through their direct activation entries on that bus. The launcher reports a missing direct daemon entry. Portal, systemd, GVFS, Flatpak and GSConnect activation stays filtered. Devkit shares home files, devices, network and system D-Bus with the host. Use the regular host session for portal and hardware tests.
 
 ## Shutdown and logs
 
 Close the window normally or press Ctrl+C. The launcher stops its wrapper and disposes of the staged source and private directories on close, interruption or startup failure. Logs are retained under `~/.local/state/isle-devkit/logs/`. Use the path printed at launch when checking rendering and shutdown.
 
 ```bash
-grep -E 'Devkit source|Staged Isle source|Isle daemon|Devkit extension selection|Nested Shell exit status|PipeWire|WirePlumber|ERROR:' "/path/from/launcher.log"
+grep -E 'Devkit source|Staged Isle source|Devkit Weather scenario|Isle daemon|Devkit extension selection|Nested Shell exit status|PipeWire|WirePlumber|ERROR:' "/path/from/launcher.log"
 ```

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Stage this checkout and supervise the private GNOME Shell Devkit session.
 Not a security sandbox: host files, GPU, network and system bus remain available.
 """

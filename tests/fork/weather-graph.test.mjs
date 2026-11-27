@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const src=fs.readFileSync(new URL('../../gnome-extension/src/weatherGraph.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');

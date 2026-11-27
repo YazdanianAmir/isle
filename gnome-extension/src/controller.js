@@ -51,6 +51,7 @@ import {TimerPage} from './pages/timer.js';
 import {UsagePage} from './pages/usage.js';
 import {ReminderWatcher} from './reminders.js';
 import * as Theme from './theme.js';
+import {UPSTREAM_UPDATES_ENABLED} from './updatePolicy.js';
 import {GREETING, InstalledApps, UNDO_MS, VoiceView, stopUnit, actionTypes, aiSettings, openSetUp, openSignIn, runActions, signInHint, stopPending, voiceContext} from './voice.js';
 import {autoHide, revealBand} from './visibilityRules.js';
 import {TextWriter} from './writer.js';
@@ -723,7 +724,8 @@ export class Controller {
             else if (key === 'share')
                 this._onShare();
         });
-        this._settingsChanged.push(this._settings.connect('changed::check-updates', () => this._syncUpdates()));
+        if (UPSTREAM_UPDATES_ENABLED)
+            this._settingsChanged.push(this._settings.connect('changed::check-updates', () => this._syncUpdates()));
         this._settingsChanged.push(this._settings.connect('changed::lyrics-online', () => this._syncLyrics()));
         this._voice.connect('orb-clicked', () => this._onVoiceKey());
         // The × on an answer or an alert puts it away, as a click on the answer or a right click on the alert does.
@@ -2541,13 +2543,20 @@ export class Controller {
 
     // Updates
 
-    /** Tells isled whether to look for new versions. */
+    /** Applies the release-check policy whenever isled's update proxy gets an owner. */
     _syncUpdates() {
-        this._daemon.call('updates', 'SetEnabled', this._settings.get_boolean('check-updates'));
+        if (UPSTREAM_UPDATES_ENABLED) {
+            this._daemon.call('updates', 'SetEnabled', this._settings.get_boolean('check-updates'));
+        } else {
+            // Older daemons may lack the update interface or method.
+            this._daemon.attemptQuietly('updates', 'SetEnabled', false);
+        }
     }
 
     /** A newer Isle is out: said once per version; in Do Not Disturb, next time Isle starts. */
     _onLatest() {
+        if (!UPSTREAM_UPDATES_ENABLED)
+            return;
         const latest = this._daemon.state.updates;
         if (!latest || latest === this._settings.get_string('update-shown') || this._notifications.dnd)
             return;

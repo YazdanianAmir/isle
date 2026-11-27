@@ -19,6 +19,7 @@ import {Bot, COLORS, SHAPES, paletteFor} from './src/bot.js';
 import {paintRim} from './src/glow.js';
 import {movePage, pageOrder, storedOrder} from './src/pageOrder.js';
 import {listenForSuperV} from './src/shortcutRecorder.js';
+import {UPSTREAM_UPDATES_ENABLED} from './src/updatePolicy.js';
 import * as WorldClocks from './src/worldClocks.js';
 
 const DAEMON = 'io.github.zickrian.isle.Daemon';
@@ -71,11 +72,14 @@ export default class IslePreferences extends ExtensionPreferences {
             row.connect('activated', () => new Gtk.UriLauncher({uri: url}).launch(window, null, null));
             return row;
         };
-        // Whether a newer Isle is out, as isled last found, and the switch for asking.
-        for (const row of updateRows(settings, window, this.metadata['version-name'] ?? '', this.path))
-            about.add(row);
-        about.add(link('Website', 'Features, installing and updating', 'https://github.com/zickrian/isle'));
-        about.add(link('Report a problem', 'On GitHub; paste the report below in it', 'https://github.com/zickrian/isle/issues/new/choose'));
+        if (UPSTREAM_UPDATES_ENABLED) {
+            for (const row of updateRows(settings, window, this.metadata['version-name'] ?? '', this.path))
+                about.add(row);
+        } else {
+            about.add(new Adw.ActionRow({title: 'Updates are disabled for this fork', activatable: false}));
+        }
+        about.add(link('Upstream Isle', 'Original project by zickrian', 'https://github.com/zickrian/isle'));
+        about.add(link('Upstream issue tracker', 'Report issues with upstream Isle', 'https://github.com/zickrian/isle/issues/new/choose'));
         const report = new Adw.ActionRow({title: 'Copy a bug report', subtitle: 'What’s installed, what works, and recent activity, ready to paste into a report',
             activatable: true});
         report.add_suffix(new Gtk.Image({icon_name: 'edit-copy-symbolic'}));

@@ -512,7 +512,7 @@
       <default>true</default>
       <summary>Play a sound when a focus session or break ends, and for reminders</summary>
     </key>
-  
+
     <key name="local-large-width" type="i">
       <default>860</default>
       <range min="760" max="1000"/>

@@ -94,6 +94,12 @@ appear in the same place instead of in the middle of the screen.
 
 ## Installation
 
+> [!IMPORTANT]
+> The commands and packages in this section install upstream Isle. Upstream and
+> this fork share the extension UUID, so an upstream install can replace a
+> customized install. This fork disables built-in updates. To work
+> with this checkout, use the [fork development guide](docs/README.md).
+
 1. Run this in a terminal:
 
    ```sh
@@ -122,7 +128,7 @@ not appear.
 ### Other ways to install
 
 **Ubuntu and Debian (.deb), Fedora (.rpm).** Each
-[release](../../releases) also has a system-wide package, for every user of
+[release](https://github.com/zickrian/isle/releases) also has a system-wide package, for every user of
 the computer. Install it, log out and back in (GNOME Shell only finds a new
 extension at login), then turn Isle on once as each user, in the Extensions
 app or with `gnome-extensions enable`:
@@ -162,7 +168,7 @@ package's takes over. Releases can be checked with
 <summary><b>From the release tarball, or from source</b></summary>
 
 **From a release package.** Download `isle-<version>-x86_64-linux.tar.gz`
-from [Releases](../../releases), then:
+from [upstream Releases](https://github.com/zickrian/isle/releases), then:
 
 ```sh
 tar -xzf isle-*-x86_64-linux.tar.gz
@@ -252,9 +258,8 @@ Click the gear right of the clock in the open island (or Isle's gear in the
 - **AI Usage:** on or off, which plans to show, and when to warn; and
   under **AI Agents**, a switch for each of Claude Code and Codex that is
   installed (on by default; none listed when neither is).
-- **About:** the version and whether it is up to date (with how to update,
-  and the switch for asking GitHub once a day), help, a bug report to copy
-  (`isled --report`), and resetting every setting.
+- **About:** the version, the fork’s update status, upstream project links,
+  a bug report to copy (`isled --report`), and resetting settings.
 
 ## Voice assistant
 
@@ -525,7 +530,7 @@ is missing (speech recognition, an AI, or its sign-in) and what to run.
 
 **Something else.** Run `~/.local/bin/isled --report` (or Settings → About → Copy a bug
 report): it gathers the versions, what works and recent logs, without your
-data. Please [open an issue](../../issues) and paste it there.
+data. For upstream issues, please [open an issue with upstream Isle](https://github.com/zickrian/isle/issues) and paste it there.
 
 With a .deb, .rpm or AUR package, Isle's commands are in `/usr/bin`: run
 them by name alone (`isled --doctor`, `isled --report`).
@@ -566,8 +571,9 @@ remove it with `sudo apt remove isle`, `sudo dnf remove isle` or
 ```
 
 GNOME Shell extensions are written in JavaScript, and on Wayland only the
-shell can draw into the top bar. So the extension only draws, and everything
-else lives in Rust behind a D-Bus API.
+shell can draw into the top bar. The extension draws the island and uses the
+Rust services over D-Bus. The fork’s [Weather implementation](docs/WEATHER.md)
+also fetches and processes its forecast data in GNOME Shell.
 
 | Path | Contents |
 |---|---|
