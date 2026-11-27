@@ -1828,6 +1828,7 @@
 .isle-cal-city-weather-name { font-size: 8.4975pt; font-weight: 600; }
 .isle-cal-city-weather-credit { font-size: 6.9525pt; color: rgba(255, 255, 255, 0.70); }
 .isle-cal-city-weather-status { font-size: 9.27pt; color: rgba(255, 255, 255, 0.85); }
+.isle-cal-day-name.isle-weather-city-time { font-weight: 400; color: rgba(255, 255, 255, 0.80); }
 
 
 

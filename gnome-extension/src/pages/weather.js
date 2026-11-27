@@ -45,7 +45,9 @@ function localSource(client) {
     try {
         const location=client?.info?.get_location?.();
         if(!coordinateKey(location))return null;
-        return {location,name:localCityName(client),timezone:location.get_timezone()??GLib.TimeZone.new_local()};
+        const timezone=location.get_timezone();
+        return {location,name:localCityName(client),timezone:timezone??GLib.TimeZone.new_local(),
+            timezoneFallback:timezone==null};
     }catch(_){return null;}
 }
 function dayBounds(date,city){return cityBounds(date,city.timezone);}
@@ -521,10 +523,14 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._selectorLabel.clutter_text.ellipsize=Pango.EllipsizeMode.END;
         this._citySelector.set_style('border-radius: 9px; padding: 4px 9px;');
         header.add_child(this._citySelector);
-        this._dateLabel = label('', 'isle-cal-day-name',{x_expand:true,x_align:Clutter.ActorAlign.START,
-            y_align:Clutter.ActorAlign.CENTER});
+        const dateGroup = new St.BoxLayout({style:'spacing: 6px;',x_expand:true,y_align:Clutter.ActorAlign.CENTER});
+        this._dateLabel = label('', 'isle-cal-day-name',{x_align:Clutter.ActorAlign.START});
         this._dateLabel.clutter_text.ellipsize=Pango.EllipsizeMode.END;
-        header.add_child(this._dateLabel);
+        dateGroup.add_child(this._dateLabel);
+        this._cityTimeLabel = label('', 'isle-cal-day-name isle-weather-city-time',{visible:false});
+        this._cityTimeLabel.clutter_text.ellipsize=Pango.EllipsizeMode.NONE;
+        dateGroup.add_child(this._cityTimeLabel);
+        header.add_child(dateGroup);
         this._dashboardToggle = new St.Button({style_class:'isle-cal-today',can_focus:true});
         this._dashboardToggle.connect('clicked', () => this._setDashboard(!this._dashboard));
         this._expandContent = new St.BoxLayout({style:'spacing: 6px;'});
@@ -599,7 +605,6 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._picker.connect('key-press-event',escape);
         this._citySelector.connect('key-press-event',escape);
         // Attribution is right aligned in both the card and the overview header.
-        this._cityCredit.clutter_text.ellipsize=Pango.EllipsizeMode.END;
         this._cityCredit.x_expand = true;
         this._cityCredit.x_align = Clutter.ActorAlign.END;
         this._cityCredit.set_style('color: rgba(255,255,255,0.64);');
@@ -682,6 +687,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._overviewTint.hide();
             this._weatherSummary.translation_x = 0;
         }
+        // In the compact header, let the city name ellipsize first.
+        this._cityCredit.clutter_text.ellipsize = dashboard ? Pango.EllipsizeMode.END : Pango.EllipsizeMode.NONE;
         const conditions = dashboard ? this._overviewConditions : this._weatherTop;
         conditions.remove_child(this._sky);
         conditions.remove_child(this._weatherNow);
@@ -1116,6 +1123,17 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._dateLabel.text = cleanDate(GLib.DateTime.new_local(selected.date.getFullYear(),selected.date.getMonth()+1,selected.date.getDate(),12,0,0).format('%A, %e %B'));
         else
             this._dateLabel.text = selected && !selected.today ? 'Forecast' : '';
+        this._dateLabel.visible = dashboard || !!this._dateLabel.text;
+        let cityTime = '';
+        if (selected?.today && source.timezone != null && !source.timezoneFallback) {
+            const instant = GLib.DateTime.new_from_unix_utc(Math.floor(+now / 1000));
+            const there = instant.to_timezone(source.timezone);
+            if (there.get_utc_offset() !== instant.to_local().get_utc_offset())
+                cityTime = `·\u2002${Format.timeOfDay(there)}`;
+        }
+        if (this._cityTimeLabel.text !== cityTime)
+            this._cityTimeLabel.text = cityTime;
+        this._cityTimeLabel.visible = !!cityTime;
         this._scroll.visible=!!selected;this._weatherView.visible=!!selected;
         if(dashboard&&available&&!selected&&!this._skeleton)this._buildSkeleton();
         if(this._skeleton)this._skeleton.visible=dashboard&&available&&!selected;

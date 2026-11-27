@@ -6,6 +6,10 @@ All notable changes to Isle are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Show the selected city’s local time after a centered dot on Today when its UTC offset differs from the system’s. Place it beside the city selector in Weather Overview and beside the date in Dashboard. Use Isle’s clock format and the existing Weather refresh.
+
 ### Fixed
 
 - Use the current Weather clock for Today’s Moon phase, disk and illumination, refreshed in place. Use city-local noon for forecast dates and show illumination to one decimal place.

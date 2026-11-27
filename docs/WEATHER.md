@@ -13,6 +13,8 @@ This document specifies the current JavaScript Weather implementation on `custom
 
 Day buttons are mouse- and keyboard-activatable. They share the selected date and update the checked state and presentation from the existing cache without initiating a request. Expanding preserves the date when available. Collapsing returns to Today when the Dashboard selection falls outside the Overview range. City changes and entering Weather reset the date. When a selection is missing, both views prefer Today, and Dashboard can fall back to the first available day. The Dashboard metric is kept independently in the Weather page instance. Switching metrics resynchronizes the view through the ordinary cache eligibility checks.
 
+On Today, the header shows the selected city’s local time after a centered dot when the city’s timezone is known and its UTC offset differs from the system timezone at the same instant. In Overview the time sits beside the city selector. In Dashboard it follows the date. Equivalent timezone identifiers and daylight saving are handled through those offsets. The time follows Isle’s 12/24-hour preference and uses the existing Weather clock and minute refresh, including the fixed time in Devkit simulations.
+
 The city picker uses the GNOME Shell Weather location by default and offers configured GNOME World Clock cities with valid coordinates. It uses a separate Blur my Shell target when the current theme and integration permit it, with an opaque fallback. A missing location shows a prompt to set one in GNOME Weather or choose a World Clock city. With a location but no usable forecast, Overview shows a status message and Dashboard uses the placeholder layout.
 
 ## Components and execution

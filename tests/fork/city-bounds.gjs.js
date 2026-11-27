@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import GLib from 'gi://GLib';
 import {cityBounds} from '../../gnome-extension/src/cityWeather.js';
+import {setClockFormat, timeOfDay} from '../../gnome-extension/src/format.js';
 import {dayEvents, solarPosition, lunarPosition} from '../../gnome-extension/src/weatherAstronomy.js';
 
 const zone = GLib.TimeZone.new_identifier('Europe/Bucharest');
@@ -32,4 +33,13 @@ for (const {month, day, length, afternoon} of cases) {
         lunarPosition(lunar, end) !== null)
         throw new Error(`Wrong lunar marker for 2026-${month}-${day}`);
 }
-print('PASS: city-local dates and Sun and Moon trajectories follow spring and autumn clock changes.');
+setClockFormat('24h');
+for (const [month, day, before, after] of [[2, 29, '02:59', '04:00'], [9, 25, '03:59', '03:00']]) {
+    for (const [hour, minute, expected] of [[0, 59, before], [1, 0, after]]) {
+        const instant = GLib.DateTime.new_from_unix_utc(Date.UTC(2026, month, day, hour, minute) / 1000);
+        const shown = timeOfDay(instant.to_timezone(zone));
+        if (shown !== expected)
+            throw new Error(`Expected ${expected} in Bucharest, got ${shown}`);
+    }
+}
+print('PASS: city-local times, day bounds, and Sun and Moon trajectories follow spring and autumn clock changes.');
