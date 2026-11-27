@@ -452,6 +452,8 @@
 .isle-header-time { font-size: 10.0425pt; font-weight: 600; }
 .isle-header-time-box { spacing: 3px; }
 .isle-header-meridiem { font-size: 8.034pt; font-weight: 600; color: rgba(255, 255, 255, 0.72); }
+.isle-header-pin { color: rgba(255, 255, 255, 0.55); padding: 4px; }
+.isle-header-pin:hover, .isle-header-pin.on { color: #ffffff; }
 .isle-header-settings { padding: 4px; color: rgba(255, 255, 255, 0.6); }
 .isle-header-settings:hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.1); }
 .isle-header-status { spacing: 10px; }
@@ -531,18 +533,12 @@
 /* Lyrics: the player in a column beside the words. */
 
 .isle-lyrics-layout { spacing: 26px; }
-/* 248 wide: a title of the usual length fits beside the lyrics' pin (see .isle-lyrics-pin). */
 .isle-lyrics-side { width: 248px; spacing: 8px; }
 .isle-lyrics-side .isle-player-top { spacing: 12px; }
 .isle-lyrics-side .isle-player-progress { padding-top: 2px; }
 .isle-lyrics-controls { spacing: 4px; }
 .isle-lyrics-controls .isle-transport { spacing: 14px; }
 .isle-lyrics-controls .isle-mode-toggle { color: rgba(255, 255, 255, 0.75); }
-/* The lyrics' pin (keeps the island open on them), right of the title and quiet until pressed: small, so the title
- * keeps most of the line and the line stays its height. */
-.isle-lyrics-title-line { spacing: 4px; }
-.isle-lyrics-pin { color: rgba(255, 255, 255, 0.55); padding: 2px; }
-.isle-lyrics-pin:hover, .isle-lyrics-pin.on { color: #ffffff; }
 .isle-side-title { font-size: 11.5875pt; font-weight: 700; letter-spacing: -0.2px; }
 .isle-side-artist { font-size: 9.27pt; color: rgba(255, 255, 255, 0.6); }
 .isle-side-bars { padding-top: 5px; }

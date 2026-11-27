@@ -9,12 +9,14 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
 
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
 import {timerColor} from './compact.js';
-import {VERTICAL, onUiScale, px, uiScale} from './compat.js';
+import {VERTICAL, isWayland, onUiScale, px, uiScale} from './compat.js';
 import * as Format from './format.js';
 import * as Playback from './playback.js';
 import {watchClock} from './wallClock.js';
-import {Bars, PrivacyDots, RecordingDot, Ring, easeTo, fence, icon, iconButton, label, slideBy} from './widgets.js';
+import {Bars, PrivacyDots, RecordingDot, Ring, easeTo, fence, icon, iconButton, label, setButtonIcon, slideBy} from './widgets.js';
 
 /** Sizes and distances in CSS pixels (see `px`). */
 export const EXPANDED_WIDTH = 600;
@@ -84,6 +86,7 @@ export const ExpandedView = GObject.registerClass({
         'voice-requested': {},
         // The gear by the clock: Isle's settings.
         'settings-requested': {},
+        'pin-requested': {},
     },
 }, class ExpandedView extends St.BoxLayout {
     /** `privacy` and `call` feed the header's status; `pages` are built by the island, in tab order. */
@@ -173,7 +176,7 @@ export const ExpandedView = GObject.registerClass({
         this._tabsBox = this._buildTabs();
         header.add_child(this._tabsBox);
 
-        // Right: a running recording (click to stop), privacy dots, music, the focus ring and the clock.
+        // Right: a running recording (click to stop), privacy dots, the pin, music, the focus ring and the clock.
         // A call has its own green tab on the left.
         const status = this._status = new St.BoxLayout({style_class: 'isle-header-status', x_expand: true, x_align: Clutter.ActorAlign.END, y_align: Clutter.ActorAlign.CENTER});
         const recordingBox = new St.BoxLayout({style_class: 'isle-recording-pill-box'});
@@ -192,6 +195,7 @@ export const ExpandedView = GObject.registerClass({
         this._headerBars = new Bars({height: 14});
         status.add_child(this._recordingButton);
         status.add_child(this._privacyDots);
+        status.add_child(this._buildPinButton());
         status.add_child(this._headerBars);
         // The assistant, as AI rather than a microphone: it listens, and it can be typed to.
         this._micButton = iconButton('isle-sparkle-symbolic', 'isle-button-flat isle-header-mic',
@@ -219,6 +223,51 @@ export const ExpandedView = GObject.registerClass({
         status.add_child(settings);
         header.add_child(status);
         return header;
+    }
+
+    _buildPinButton() {
+        const pin = this._pinButton = iconButton('isle-pin', 'isle-button-flat isle-mode-toggle isle-header-pin',
+            () => this.emit('pin-requested'), {size: 15, accessibleName: 'Pin Isle'});
+        pin.track_hover = true;
+        const tooltip = this._pinTooltip = label('Pin Isle', 'dash-label', {visible: false, reactive: false});
+        // Only X11 needs the tooltip excluded from the stage input region.
+        Main.layoutManager.addTopChrome(tooltip, isWayland() ? undefined : {affectsInputRegion: false});
+        pin.connectObject(
+            'notify::hover', () => this._syncPinTooltip(),
+            'key-focus-in', () => this._syncPinTooltip(),
+            'key-focus-out', () => this._syncPinTooltip(),
+            'notify::mapped', () => this._syncPinTooltip(),
+            'notify::allocation', () => this._syncPinTooltip(),
+            tooltip);
+        return pin;
+    }
+
+    set pinned(pinned) {
+        const pin = this._pinButton;
+        setButtonIcon(pin, pinned ? 'isle-pin-fill' : 'isle-pin');
+        if (pinned)
+            pin.add_style_class_name('on');
+        else
+            pin.remove_style_class_name('on');
+        const action = pinned ? 'Unpin Isle' : 'Pin Isle';
+        pin.accessible_name = action;
+        this._pinTooltip.text = action;
+        this._syncPinTooltip();
+    }
+
+    _syncPinTooltip() {
+        const pin = this._pinButton;
+        const tooltip = this._pinTooltip;
+        if (!this._active || !pin.mapped || !(pin.hover || pin.has_key_focus())) {
+            tooltip.hide();
+            return;
+        }
+        const [x, y] = pin.get_transformed_position();
+        const [width, height] = pin.get_transformed_size();
+        const [, labelWidth] = tooltip.get_preferred_width(-1);
+        const left = Math.max(0, Math.min(x + (width - labelWidth) / 2, global.stage.width - labelWidth));
+        tooltip.set_position(Math.round(left), Math.round(y + height + px(4)));
+        tooltip.show();
     }
 
     /** Whether the voice assistant is on, to show its mic button. */
@@ -592,6 +641,7 @@ export const ExpandedView = GObject.registerClass({
         if (active === this._active)
             return;
         this._active = active;
+        this._syncPinTooltip();
         this.page.setActive(active);
         if (active) {
             this._updateHeader();
@@ -962,6 +1012,7 @@ export const ExpandedView = GObject.registerClass({
 
     /** Lets go of the timers and the signals of objects that outlive the view. */
     _onDestroy() {
+        this._pinTooltip.destroy();
         this._endOpenWarm();
         St.ThemeContext.get_for_stage(global.stage).disconnect(this._themeChanged);
         this._stopClock();

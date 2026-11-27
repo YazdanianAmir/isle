@@ -203,6 +203,7 @@ export class Controller {
         /** A warm-up the island opened in the middle of, and whether it was of all (see `_warmUp`); else null. */
         this._warmHeld = null;
         this._expandWanted = false;
+        this._pinned = false;
         this._alert = null;
         this._queue = [];
         this._keyboardGrab = null;
@@ -476,12 +477,10 @@ export class Controller {
             this._shelfHelper?.sync();
         });
         expanded.connect('page-settled', () => this._shelfHelper?.sync());
-        // Another page shown by itself (Music left out in Settings, say): pinned lyrics no longer hold it open.
-        expanded.connect('page-changed', () => {
-            if (expanded.pageNamed('music')?.pinned && !this._lyricsHeld)
-                this._onLyricsHold();
+        expanded.connect('pin-requested', () => {
+            if (this._expandWanted)
+                this._setPinned(!this._pinned);
         });
-        expanded.pageNamed('music').connect('hold-changed', () => this._onLyricsHold());
         expanded.pageNamed('shelf').connect('helper-area-changed', () => this._shelfHelper?.sync());
         // Lyrics widen the island and wash it with the cover's colour; a page that lists things may be taller.
         for (const signal of ['width-changed', 'height-changed']) {
@@ -997,8 +996,8 @@ export class Controller {
     _syncFullscreen() {
         this._island.visible = this._settings.get_boolean('alerts-over-fullscreen') ||
             !(global.window_group.visible && this._monitor?.inFullscreen);
-        // Hidden under a full-screen app, pinned lyrics let go: kept open, they would hold the alerts back after it.
-        if (!this._island.visible && this._lyricsHeld)
+        // A pinned island hidden by a fullscreen app closes so it cannot hold back alerts.
+        if (!this._island.visible && this._pinned)
             this.collapse();
     }
 
@@ -1899,7 +1898,7 @@ export class Controller {
         });
     }
 
-    /** Closes, unless the pointer is on the shelf helper's window over the island, or the lyrics are pinned open. */
+    /** Closes unless the pointer is on the shelf helper's window or the island is pinned. */
     _collapseUnlessHeld() {
         // The shelf helper window covers the island; the pointer may be on it.
         if (this._shelfHelper.containsPointer()) {
@@ -1908,21 +1907,18 @@ export class Controller {
         }
         // Pinned: it stays until unpinned, Esc or a click elsewhere while it holds the keyboard, or an alert. One that
         // came while the pointer was on it waits only until the pointer leaves, never as long as the pin lasts.
-        if (this._lyricsHeld && !this._queue.some(alert => !alert.transient))
+        if (this._pinned && !this._queue.some(alert => !alert.transient))
             return;
         this.collapse();
     }
 
-    /** Whether the open island stays open on the pinned lyrics (#62), the pointer away or not. */
-    get _lyricsHeld() {
-        return this._expandWanted && !this._voiceOpen && this._expanded.page?.name === 'music' &&
-            this._expanded.page.holdsOpen;
-    }
-
-    /** The lyrics pinned or let go: pinned, the keyboard is let go (the windows below are worked in meanwhile); let
-     * go with the pointer away, it closes as the pointer leaving would have. */
-    _onLyricsHold() {
-        if (this._lyricsHeld) {
+    /** Pinning releases the keyboard. Unpinning away from the island resumes pointer dismissal. */
+    _setPinned(pinned) {
+        if (this._pinned === pinned)
+            return;
+        this._pinned = pinned;
+        this._expanded.pinned = pinned;
+        if (pinned) {
             if (this._keyboardGrab)
                 this._setKeyboard(false);
             return;
@@ -2122,10 +2118,7 @@ export class Controller {
         if (!this._expandWanted)
             return;
         this._expandWanted = false;
-        // Closed, the lyrics' pin is let go: it holds them open only until then.
-        const music = this._expanded.pageNamed('music');
-        if (music)
-            music.pinned = false;
+        this._setPinned(false);
         this._nextAlert();
     }
 
@@ -2271,9 +2264,8 @@ export class Controller {
             this._showAlert(alert, {inPlace: true});
             return;
         }
-        // The lyrics pinned open with no one at them: an alert must not wait behind them for as long as the pin may
-        // last. They close (unpinned) and the alert shows; volume and the like are let pass, as when open.
-        if (!alert.transient && this._lyricsHeld && !this._island.hovered && !this._keyboardGrab)
+        // A pinned island with no one at it closes for a non-transient alert.
+        if (!alert.transient && this._pinned && !this._island.hovered && !this._keyboardGrab)
             this.collapse();
         if (this._expandWanted || this._voiceOpen) {
             // Volume and the like are stale by the time the island closes.
@@ -2651,6 +2643,7 @@ export class Controller {
         this._cancel('expand');
         this._cancel('collapse');
         this._expandWanted = false;
+        this._setPinned(false);
         this._shelveAnswer();
         this._voiceOpen = true;
         this._voiceByHover = false;
@@ -2767,6 +2760,7 @@ export class Controller {
         this._cancel('expand');
         this._cancel('collapse');
         this._expandWanted = false;
+        this._setPinned(false);
         this._shelveAnswer();
         this._voiceOpen = true;
         this._voiceByHover = byHover;

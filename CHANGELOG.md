@@ -12,12 +12,14 @@ All notable changes to Isle are listed here. The format follows
 
 ### Changed
 
+- Move the Music lyrics pin to Isle’s shared navigation bar. Pin Isle from any tab and keep it open while switching tabs or changing Weather layouts.
 - Reorganize the expanded Weather Dashboard with the city picker and weather fetch age inside the primary card, two metric grids, a combined full-width Sun and Moon presentation, and a three-column forecast sidebar. Match the Dashboard loading skeleton to the new layout.
 - Give the Sun and Moon trajectories more drawing height and match the solar status to the live trajectory color. Balance the primary conditions, align the icon-led metric grids, and use consistent forecast columns with larger art and longer range tracks. Mirror the refinements in loading placeholders.
 - Show the provider's daily precipitation total and use compact severity pills for UV and EU AQI. Put Pollen in the Daily conditions heading for covered cities, with selected-date readings and recent cached activity in an overlay.
 
 ### Fixed
 
+- Fix Isle startup on GNOME Shell 51 by passing the pin tooltip’s input-region option only on X11.
 - Give Devkit a private temporary filesystem so Xwayland startup can proceed when host X11 display locks are occupied.
 - Let the Dashboard plot canvases yield height before the scroll viewport overflows, fit seven 42 px forecast illustrations with compact row insets, and render both metric-grid rules as shared overlays.
 - Gather the primary card spacing above the graph tabs and align its conditions around a shorter divider. Split the metric-grid column rules into two inset segments.
