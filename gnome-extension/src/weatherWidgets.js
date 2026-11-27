@@ -62,7 +62,12 @@ function dailyIcon(name, colorful, size=22) {
 // One shared surface around the week. Individual rows use native tab hover
 // and focus styling; only the selected day gets its own tinted highlight.
 const forecastPanelStyle = 'spacing: 5px; padding: 7px; border-radius: 12px; background-color: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.08);';
-const tileStyle = selected => `padding: 4px 5px; border-radius: 8px; border: 1px solid ${selected ? 'rgba(151,199,255,0.36)' : 'transparent'};${selected ? ' background-color: rgba(110,170,255,0.17);' : ''}`;
+function setForecastSelected(button, selected, compact) {
+    button.checked = selected;
+    const inset = compact ? 'padding: 0;' :
+        `padding: 4px 5px; border: 1px solid ${selected ? 'rgba(151,199,255,0.36)' : 'transparent'};`;
+    button.set_style(`border-radius: 8px; ${inset}${selected ? ' background-color: rgba(110,170,255,0.17);' : ''}`);
+}
 
 
 const tint=(cr,r,g,b,a=1)=>cr.setSourceRGBA(r,g,b,a);
@@ -193,34 +198,34 @@ function detailColumnGap(expand = true) {
 
 function forecastRow(item,title,selected,colorful,geometry,onPick,bar=null,compactIconSize=0){
     const day=item?.day;
+    const cell = new St.BoxLayout({...VERTICAL,x_expand:true});
     if (compactIconSize) {
-        const cell = new St.BoxLayout({...VERTICAL,x_expand:true,style_class:'isle-weather-overview-day'});
+        cell.style_class = 'isle-weather-overview-day';
         const center = {x_align:Clutter.ActorAlign.CENTER};
         const date = label(title,'isle-cal-weather-detail',center);
         date.clutter_text.ellipsize=Pango.EllipsizeMode.END;
         cell.add_child(date);
         cell.add_child(dailyIcon(item.icon,colorful,compactIconSize));
         cell.add_child(label(`${day.high}° / ${day.low}°`,'isle-cal-weather-temp',center));
-        cell.accessible_name = `${title}, ${day.summary}, high ${day.high}, low ${day.low}`;
-        return cell;
+    } else {
+        cell.set_style('spacing: 1px;');
+        const top=new St.BoxLayout({style:'spacing: 6px;',y_align:Clutter.ActorAlign.CENTER});
+        if(bar){
+            top.add_child(bar(70,12));top.add_child(new St.Widget({x_expand:true}));top.add_child(bar(18,18));
+        }else{
+            top.add_child(label(title,'isle-cal-world-city',{x_expand:true,y_align:Clutter.ActorAlign.CENTER}));
+            top.add_child(dailyIcon(item.icon,colorful));
+        }
+        cell.add_child(top);
+        const range=new St.BoxLayout({style:'spacing: 6px;',y_align:Clutter.ActorAlign.CENTER});
+        range.add_child(bar?bar(22,9):label(`${day.low}°`,'isle-cal-weather-temp',{opacity:170}));
+        range.add_child(bar?bar(0,5,true):graphic('range',geometry));
+        range.add_child(bar?bar(22,9):label(`${day.high}°`,'isle-cal-weather-temp'));
+        cell.add_child(range);
     }
-    const cell=new St.BoxLayout({...VERTICAL,x_expand:true,style:'spacing: 1px;'});
-    const top=new St.BoxLayout({style:'spacing: 6px;',y_align:Clutter.ActorAlign.CENTER});
-    if(bar){
-        top.add_child(bar(70,12));top.add_child(new St.Widget({x_expand:true}));top.add_child(bar(18,18));
-    }else{
-        top.add_child(label(title,'isle-cal-world-city',{x_expand:true,y_align:Clutter.ActorAlign.CENTER}));
-        top.add_child(dailyIcon(item.icon,colorful));
-    }
-    cell.add_child(top);
-    const range=new St.BoxLayout({style:'spacing: 6px;',y_align:Clutter.ActorAlign.CENTER});
-    range.add_child(bar?bar(22,9):label(`${day.low}°`,'isle-cal-weather-temp',{opacity:170}));
-    range.add_child(bar?bar(0,5,true):graphic('range',geometry));
-    range.add_child(bar?bar(22,9):label(`${day.high}°`,'isle-cal-weather-temp'));
-    cell.add_child(range);
-    const button=new St.Button({style_class:'isle-tab',child:cell,x_expand:true,can_focus:!bar,reactive:!bar,checked:!bar&&selected,
+    const button=new St.Button({style_class:'isle-tab',child:cell,x_expand:true,can_focus:!bar,reactive:!bar,
         accessible_name:bar?'Forecast loading':`${title}, ${day.summary}, high ${day.high}, low ${day.low}`});
-    button.set_style(tileStyle(!bar&&selected));
+    setForecastSelected(button,!bar&&selected,compactIconSize);
     if(!bar)button.connect('clicked',onPick);
     return button;
 }
@@ -436,4 +441,4 @@ class LoadingPulse {
     }
 }
 
-export { tint, weatherDetail, forecastPanelStyle, graphic, detailLabel, detailRow, skeletonBar, detailTile, metricScale, detailPair, cardWidths, DetailRowLayout, detailColumnGap, loadingDashboard, forecastRow, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse };
+export { tint, weatherDetail, forecastPanelStyle, graphic, detailLabel, detailRow, skeletonBar, detailTile, metricScale, detailPair, cardWidths, DetailRowLayout, detailColumnGap, loadingDashboard, forecastRow, setForecastSelected, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse };

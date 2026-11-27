@@ -320,22 +320,42 @@ page._dashboardToggle.clicked();
 assert.equal(page.pageHeight,LARGE_PAGE_HEIGHT);
 assert.equal(page.preferredWidth,null);
 assert.equal(page._strip.children.length,5);
-assert.ok(page._strip.children.every(row=>!row.clicked));
+assert.ok(page._strip.children.every(row=>row.clicked && row.can_focus && row.reactive));
+assert.equal(page._strip.children[1].checked,true);
+assert.ok(page._strip.children[1].style.includes('background-color: rgba(110,170,255,0.17)'));
+assert.equal(page._date,dashboardDate);
+assert.equal(page._dateLabel.text,'Forecast');
 assert.equal(page._strip.layout_manager.homogeneous,true);
 assert.equal(page._overviewTint.visible,true);
 assert.equal(page._weatherGraph.overview,true);
 assert.deepEqual(page._weatherTop.children,[page._overviewConditions,page._weatherDetails]);
 assert.deepEqual(page._overviewConditions.children,[page._sky,page._weatherNow]);
 assert.deepEqual(page._weatherNow.children,[page._weatherBig,page._weatherSummary]);
-assert.ok(page._strip.children.every(row=>row.children[1].icon_size===33));
-assert.equal(page._weatherGraph.hours.length,10);
-assert.equal(page._weatherGraph.hours[0].time,now);
+assert.ok(page._strip.children.every(row=>row.child.children[1].icon_size===33));
+assert.equal(page._weatherGraph.hours.length,24);
+assert.equal(page._weatherGraph.hours[0].time,base+86400000);
+assert.equal(page._weatherGraph.hours.at(-1).time,base+47*3600000);
+assert.equal(page._weatherGraph.hours[0].celsius,-4);
+assert.equal(page._weatherBig.text,`${days[1].day.temp}°`);
+assert.equal(page._weatherSummary.text,`${days[1].day.summary}  ·  ↑8° ↓-4°`);
+assert.equal(page._weatherDetails.children[0].children[1].text,'Feels -6°');
 assert.ok(!page._extra.visible && !page._sideColumn.visible && !page._metricSelector.visible);
 assert.equal(page._events,currentEvents);
 assert.equal(page._pollenTile.children[0],displayedPollen);
 assert.deepEqual([...page.timers],currentTimers);
 assert.equal(page._supplement.session,initialSession);
 assert.equal(networkCalls,2);
+const overviewRows = page._strip.get_children().slice();
+overviewRows[0].clicked();
+assert.equal(page._dateLabel.text,'');
+assert.equal(page._weatherBig.text,'3°');
+assert.equal(page._weatherGraph.hours.length,10);
+assert.equal(page._weatherGraph.hours[0].time,now);
+assert.equal(overviewRows[0].checked,true);
+assert.equal(overviewRows[1].checked,false);
+assert.equal(page._strip.children[0],overviewRows[0]);
+overviewRows[1].clicked();
+assert.equal(page._strip.children[1],overviewRows[1]);
 page._dashboardToggle.clicked();
 assert.equal(page.pageHeight,620);
 assert.equal(page._date,dashboardDate);
@@ -383,6 +403,35 @@ animateSky = true;
 settings.cb();
 assert.equal(reusedSky.playing,true);
 assert.equal(networkCalls,2);
+page._strip.children[5].clicked();
+assert.equal(page._strip.children[5].checked,true);
+page._dashboardToggle.clicked();
+assert.equal(page._strip.children[0].checked,true);
+assert.equal(page._date,+days[0].date);
+assert.equal(page._weatherGraph.hours[0].time,now);
+page._dashboardToggle.clicked();
+assert.equal(page._date,+days[0].date);
+assert.equal(page._metric,'Humidity');
+
+// A stale usable cache is eligible for refresh. Neither presentation's date
+// buttons nor the expand/collapse controls should start that refresh.
+const freshClock = now;
+const cachedWeather = page._supplement.state('weather');
+const dateTimers = [...page.timers];
+now = cachedWeather.until + 1;
+assert.equal(page._supplement.gate('weather').reason,'ready');
+assert.equal(page._supplement.state('weather').stale,true);
+page._strip.children[1].clicked();
+page._dashboardToggle.clicked();
+page._strip.children[2].clicked();
+assert.equal(page._date,+days[2].date);
+assert.equal(page._supplement.state('weather').rows,cachedWeather.rows);
+assert.equal(page._supplement.session,initialSession);
+assert.equal(page._supplement.pending.size,0);
+assert.deepEqual([...page.timers],dateTimers);
+assert.equal(networkCalls,2);
+page._dashboardToggle.clicked();
+now = freshClock;
 page._citySelector.clicked();assert.equal(page._picker.visible,true);page._pickerList.children[2].clicked();assert.equal(page._selectedCity,other);assert.equal(page._selectorLabel.text,'Tehran');assert.equal(page._message.visible,false);assert.equal(page._skeleton.visible,true);assert.equal(page._scroll.visible,false);assert.equal(networkCalls,2); // global endpoint gap
 assert.equal(page._message.text,'Waiting for request limit…');assert.equal(page._skeletonStatus.text,'Waiting for request limit…');assert.equal(page._skeletonSidebar.children.length,8);assert.equal(page.timers.get('weather-eligibility').at,now+3000);now+=2999;page._sync();assert.equal(networkCalls,2);now+=1;page.fire('weather-eligibility');assert.equal(networkCalls,4);assert.equal(page._message.text,'Loading forecast…');assert.equal(page._skeletonStatus.text,'Loading forecast…');assert.equal(page._skeleton.visible,true);const switched=pending.slice(-2);const closedSession=page._supplement.session;page.active=false;page.onDeactivate();assert.equal(page._pulse.timeline,null);assert.equal(page._supplement.session,null);assert.equal(closedSession.aborted,true);assert.ok(switched.every(r=>r.token.cancelled));assert.equal(page._sky.playing,false);assert.equal(locationDisconnections,1);respond(switched[0],fixture);assert.equal(page._supplement.key,null);assert.equal(page._supplement.state('weather'),null);
 console.log('PASS: standalone WeatherPage loads without any Calendar object; real renderer, all 4 graphs, pollen, city picker, source attribution, no date requests, switching and cancellation.');
@@ -632,6 +681,27 @@ console.log('PASS: Weather Overview shares the regular panel allocation across r
             weather._strip.children[1].clicked();
             assert.equal(weather._weatherGraph.hours[0].time, clock + 7200000);
             assert.equal(weather._sky.icon, 'weather-overcast-symbolic');
+            const tomorrow = weather._date;
+            weather._dashboardToggle.clicked();
+            assert.equal(weather._date,tomorrow);
+            assert.equal(weather._dateLabel.text,'Forecast');
+            assert.equal(weather._weatherGraph.hours.length,24);
+            assert.equal(weather._weatherGraph.hours[0].time,clock+7200000);
+            assert.equal(weather._weatherGraph.hours.at(-1).time,clock+25*3600000);
+
+            // Advance only the fixture's clock across city-local midnight.
+            supplement.simulated.now = clock + 2.5*3600000;
+            weather.clockChanged();
+            assert.equal(weather._date,tomorrow);
+            assert.equal(weather._strip.children[0].checked,true);
+            assert.equal(weather._dateLabel.text,'');
+            assert.equal(weather._weatherGraph.hours.length,10);
+            assert.equal(weather._weatherGraph.hours[0].time,clock+3*3600000);
+            weather._strip.children[1].clicked();
+            assert.equal(weather._dateLabel.text,'Forecast');
+            assert.equal(weather._weatherGraph.hours[0].time,clock+26*3600000);
+            weather._dashboardToggle.clicked();
+            assert.equal(weather._strip.children[1].checked,true);
         }
         assert.equal(weather._astroHost.children[0].children[0].text, 'Sun');
         assert.equal(weather._astroHost.children[1].children[0].text, 'Moon · approx.');
@@ -639,6 +709,7 @@ console.log('PASS: Weather Overview shares the regular panel allocation across r
         weather._pickerList.children[1].clicked();
         assert.equal(weather._selectorLabel.text, 'Kolkata');
         assert.equal(supplement.forecastTime(), (fixture.now - 19800) * 1000);
+        assert.equal(weather._strip.children[0].checked,true);
         assert.equal(weather._pollenTile.children[1].text, 'Outside CAMS coverage');
         const selectedState = supplement.state('weather');
         weather.clockChanged();
@@ -646,6 +717,21 @@ console.log('PASS: Weather Overview shares the regular panel allocation across r
         weather._dashboardToggle.clicked();
         assert.equal(supplement.state('weather'), selectedState);
         assert.equal(weather._weatherGraph.hours[0].time, supplement.forecastTime());
+        if (name === 'midnight-crossing') {
+            const today = weather._date;
+            weather._strip.children[1].clicked();
+            weather._dashboardToggle.clicked();
+            assert.notEqual(weather._date,today);
+            weather.active = false;
+            weather.onDeactivate();
+            weather.active = true;
+            weather.onActivate();
+            assert.equal(weather._dashboard,false);
+            assert.equal(weather._date,today);
+            assert.equal(weather._strip.children[0].checked,true);
+            assert.equal(weather._metric,'Wind');
+            assert.equal(weather._weatherGraph.hours[0].time,supplement.forecastTime());
+        }
         deactivate(weather);
     }
 

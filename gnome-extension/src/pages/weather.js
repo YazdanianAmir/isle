@@ -20,12 +20,13 @@ import * as Weather from '../weather.js';
 import {WeatherGraph, ForecastMarkerLayout, forecastMarker, emptyForecastMarkers} from '../weatherGraph.js';
 import {dayEvents, lunarPhase, solarProfile} from '../weatherAstronomy.js';
 import * as Local from '../localSettings.js';
-import {tint, weatherDetail, forecastPanelStyle, detailLabel, detailTile, detailPair, detailColumnGap, loadingDashboard, forecastRow, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse} from '../weatherWidgets.js';
+import {tint, weatherDetail, forecastPanelStyle, detailLabel, detailTile, detailPair, detailColumnGap, loadingDashboard, forecastRow, setForecastSelected, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse} from '../weatherWidgets.js';
 
 const civil = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const plusDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const sameCity = (a, b) => a === b || (!!a && !!b && a.location.equal(b.location));
 const RANGE = 7; // Today plus six city-local calendar days; no pagination.
+const OVERVIEW_RANGE = 5;
 const cleanDate = text => text.replace(/\s+/g, ' ').trim();
 function localCityName(client) {
     try {
@@ -89,20 +90,20 @@ function forecastHour(row, city, unit) {
     const value = displayTemp(row.temperature_2m, unit);
     const time = GLib.DateTime.new_from_unix_utc(Math.floor(row.time / 1000)).to_timezone(city.timezone);
     return {time:row.time, icon:condition(row.weather_code,row.is_day!==0).icon,
-        temp:Math.round(value), value, labelTime:Format.timeOfDay(time)};
+        temp:Math.round(value), value, celsius:row.temperature_2m, labelTime:Format.timeOfDay(time)};
 }
 
 function rollingHours(rows, city, now, unit) {
     const end = now + 10 * 3600000;
     return (rows ?? []).filter(row => row.time >= now && row.time < end &&
         Number.isFinite(row.temperature_2m))
-        .map(row => ({...forecastHour(row,city,unit), celsius:row.temperature_2m}));
+        .map(row => forecastHour(row,city,unit));
 }
 
-export function forecastDays(state,city,now=new Date(),unit=temperatureUnit(),overview=false) {
+export function forecastDays(state,city,now=new Date(),unit=temperatureUnit(),{overview=false,selectedDate=null}={}) {
     if(!state?.rows||!city)return [];
     const today=localDate(city,+now),days=[];
-    for(let i=0;i<(overview ? 5 : RANGE);i++){
+    for(let i=0;i<(overview ? OVERVIEW_RANGE : RANGE);i++){
         const date=plusDays(today,i),bounds=dayBounds(date,city);
         const rows=daySupplement(state.rows,bounds).filter(r=>Number.isFinite(r.temperature_2m));
         const main=modelSample(state,date,city,+now);
@@ -117,9 +118,10 @@ export function forecastDays(state,city,now=new Date(),unit=temperatureUnit(),ov
             Number.isFinite(main.wind_speed_10m)?`Wind ${Number(main.wind_speed_10m.toFixed(1))} km/h`:'Wind —',
             Number.isFinite(main.relative_humidity_2m)?`Humidity ${Math.round(main.relative_humidity_2m)}%`:'Humidity —',
         ];
-        // A selected day is a full city-local calendar day, including earlier
-        // hours when viewing today late in the evening.
-        const hours=overview ? [] : rows.map(row => forecastHour(row,city,unit));
+        // Overview only needs full-day samples for a selected future date.
+        // Dashboard also includes earlier hours when viewing today.
+        const fullDay = !overview || (i > 0 && +date === selectedDate);
+        const hours=fullDay ? rows.map(row => forecastHour(row,city,unit)) : [];
         // Daily icon represents the daily weather code, not the current night.
         days.push({date,today:i===0,icon:condition(daily?.weather_code??main.weather_code,true).icon,
             day:{...weather,temp:Math.round(displayTemp(main.temperature_2m,unit)),high:Math.round(Math.max(high,low)),low:Math.round(Math.min(high,low)),details,hours}});
@@ -887,7 +889,10 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._sync(true);
     }
     _pick(date) {
-        this._pickingCity=false;this._date=date.getTime(); this._stripKey=null; this._sync();
+        if (this._pickingCity)
+            this._closePicker();
+        this._date = date.getTime();
+        this._render();
     }
     _tick() {
         if (!this.active) return;
@@ -900,6 +905,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._locationSignal=0;this._locationClient=null;
     }
     onActivate() {
+        this._date = null;
         this._setDashboard(false);
         this._disconnectLocation();
         this._locationClient=this._supplement.simulation?null:Weather.shellClient();
@@ -1091,13 +1097,13 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const available = !!source && !!this._sourceKey;
         const now = new Date(this._supplement.forecastTime());
         const unit = temperatureUnit();
-        const days = available ? forecastDays(state,source,now,unit,!dashboard) : [];
-        const selected = dashboard
-            ? days.find(d=>d.date.getTime()===this._date)??days[0]
-            : days.find(d=>d.today);
-        if (dashboard)
-            this._date=selected?.date.getTime()??null;
-        this._dateLabel.text=dashboard&&selected?cleanDate(GLib.DateTime.new_local(selected.date.getFullYear(),selected.date.getMonth()+1,selected.date.getDate(),12,0,0).format('%A, %e %B')):'';
+        const days = available ? forecastDays(state,source,now,unit,{overview:!dashboard,selectedDate:this._date}) : [];
+        const selected = days.find(d=>+d.date===this._date) ?? days.find(d=>d.today) ?? (dashboard ? days[0] : null);
+        this._date = selected ? +selected.date : null;
+        if (dashboard && selected)
+            this._dateLabel.text = cleanDate(GLib.DateTime.new_local(selected.date.getFullYear(),selected.date.getMonth()+1,selected.date.getDate(),12,0,0).format('%A, %e %B'));
+        else
+            this._dateLabel.text = selected && !selected.today ? 'Forecast' : '';
         this._scroll.visible=!!selected;this._weatherView.visible=!!selected;
         if(dashboard&&available&&!selected&&!this._skeleton)this._buildSkeleton();
         if(this._skeleton)this._skeleton.visible=dashboard&&available&&!selected;
@@ -1123,7 +1129,9 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._weatherHours.visible=false;
             this._weatherGraph.visible=true;
         }
-        const day = dashboard ? selected.day : {...selected.day, hours:rollingHours(state?.rows,source,+now,unit)};
+        const day = !dashboard && selected.today
+            ? {...selected.day, hours:rollingHours(state?.rows,source,+now,unit)}
+            : selected.day;
         this._renderWeatherDay(day,source);
         if (this._sky._icon) {
             const iconStyle = !dashboard ? `icon-size: ${this._large ? 64 : 56}px;` :
@@ -1137,18 +1145,23 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._syncLoadingPulse();
         }
         const colorful = this._settings.get_boolean('local-atmosphere');
-        const low=dashboard ? Math.min(...days.map(d=>d.day.low).filter(Number.isFinite)) : null;
-        const high=dashboard ? Math.max(...days.map(d=>d.day.high).filter(Number.isFinite)) : null;
-        const stripKey=JSON.stringify([this._date,colorful,!dashboard&&this._large,days.map(d=>[+d.date,d.icon,d.day.summary,d.day.high,d.day.low,d.today])]);
-        if(stripKey===this._stripKey)return;
-        this._stripKey=stripKey;this._strip.destroy_all_children();
-        for(const item of days){
-            const day=item.day;
-            const selected=item.date.getTime()===this._date;
-            const title=item.today?'Today':cleanDate(GLib.DateTime.new_local(item.date.getFullYear(),item.date.getMonth()+1,item.date.getDate(),12,0,0).format('%a %e'));
-            this._strip.add_child(dashboard
-                ? forecastRow(item,title,selected,colorful,rangeGeometry(day,low,high),()=>this._pick(item.date))
-                : forecastRow(item,title,false,colorful,null,null,null,this._large ? 33 : 28));
+        const compactSize = dashboard ? 0 : this._large ? 33 : 28;
+        const stripKey=JSON.stringify([colorful,compactSize,days.map(d=>[+d.date,d.icon,d.day.summary,d.day.high,d.day.low,d.today])]);
+        if (stripKey !== this._stripKey) {
+            this._stripKey=stripKey;this._strip.destroy_all_children();
+            const low=dashboard ? Math.min(...days.map(d=>d.day.low).filter(Number.isFinite)) : null;
+            const high=dashboard ? Math.max(...days.map(d=>d.day.high).filter(Number.isFinite)) : null;
+            for(const item of days){
+                const title=item.today?'Today':cleanDate(GLib.DateTime.new_local(item.date.getFullYear(),item.date.getMonth()+1,item.date.getDate(),12,0,0).format('%a %e'));
+                const geometry = dashboard ? rangeGeometry(item.day,low,high) : null;
+                this._strip.add_child(forecastRow(item,title,item===selected,colorful,geometry,()=>this._pick(item.date),null,compactSize));
+            }
+        } else {
+            this._strip.get_children().forEach((row,i) => {
+                const checked = days[i] === selected;
+                if (row.checked !== checked)
+                    setForecastSelected(row,checked,compactSize);
+            });
         }
     }
 });

@@ -8,6 +8,9 @@ All notable changes to Isle are listed here. The format follows
 
 ### Development
 
+- Make the five-day Weather Overview selectable. Today keeps current conditions and the rolling
+  temperature graph. Future dates show forecast conditions and a full city-local day. Overview
+  and Dashboard share the selected date and render date changes from cache.
 - Add Devkit-only Weather scenarios for deterministic Overview and Dashboard checks, with
   private fixtures, a fixed city-local clock, loading and provider failure states.
 - Keep visible Weather graph labels centered on their forecast timestamps.
