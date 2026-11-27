@@ -259,21 +259,22 @@ assert.match(pickerStyle(false),/rgb\(17,17,17\)/);
     assert.equal(page._pickerBlur.visible, false);
     page._settings.get_boolean = originalSetting;
 }
-assert.deepEqual(page._extra.children,[page._detailPair]);
+assert.deepEqual(page._scroll.child.children,[page._body]);
+assert.deepEqual(page._body.children,[page._main,page._sideColumn]);
+assert.deepEqual(page._main.children,[page._weatherView,page._detailPair]);
 assert.deepEqual(page._detailPair.children,[page._detailLeft,page._detailRight]);
-const [details, leftGap, peaks] = page._detailLeft.children;
-const [pollen, rightGap, astronomyCards] = page._detailRight.children;
-assert.equal(details,page._detailsHost);
-assert.equal(peaks,page._supplementTile);
-assert.equal(pollen,page._pollenTile);
-assert.equal(astronomyCards,page._astroHost);
-assert.equal(leftGap.y_expand,false);
-assert.equal(rightGap.y_expand,true);
-assert.equal(peaks.y_expand,false);
-assert.equal(pollen.y_expand,false);
+assert.deepEqual(page._detailLeft.children,[page._detailsHost,page._supplementTile]);
+assert.deepEqual(page._detailRight.children,[page._pollenTile,page._astroHost]);
+assert.equal(page._detailLeft.style,'spacing: 5px;');
+assert.equal(page._detailRight.style,page._detailLeft.style);
+assert.equal(page._supplementTile.y_expand,false);
+assert.equal(page._pollenTile.y_expand,false);
+assert.equal(page._weatherTop.y_expand,false);
+assert.ok([page._body,page._weatherView,page._weatherGraph,page._weatherGraph._plot,
+    page._detailPair,page._astroHost,page._sidebar,page._strip,...page._strip.children].every(actor => actor.y_expand));
 assert.equal(page._detailsHost.y_expand,true);
 assert.ok(page._detailsHost.children[0].children.slice(1).every(row => row.y_expand));
-assert.equal(page._astroHost.y_expand,false);
+assert.ok(page._astroHost.children.every(card => card.y_expand && card.children[1].y_expand));
 function sunActors(weather) {
     const card = weather._astroHost.children[0];
     const [title, daylight] = card.children[0].children;
@@ -571,12 +572,14 @@ for(const width of [480,592,740,1184]){
  assert.equal(a.box.x2+5,b.box.x1);assert.equal(b.box.x2,width);assert.equal(a.box.y2,b.box.y2);
 }
 assert.deepEqual(Array.from(cardWidths(400,[100,210],5)),[185,210]);
-console.log('PASS: five cards in requested order; forecast isolated; width allocation, minimums, aligned measured heights and compact right stack.');
+console.log('PASS: five cards in order, expandable Dashboard plots and forecast rows, aligned detail allocations and fixed card spacing.');
 for (const preset of [580,620]) {
     page.setSizePreset(preset===620 ? LARGE_PAGE_HEIGHT : PAGE_HEIGHT,preset===620);
     for (const mode of ['Wind','Humidity','Rain']) {
         page._metricButtons.get(mode).clicked();
         assert.equal(page._alternate.children.length,2);
+        assert.equal(page._alternate.y_expand,true);
+        assert.equal(page._alternate.children[0].y_expand,true);
         assert.equal(page._alternate.children[0].style,page._weatherGraph._plot.style);
         assert.equal(page._alternate.style,page._weatherGraph.style);
         assert.equal(page._cityCredit.text,'Data: Open-Meteo · CAMS ENSEMBLE');
@@ -611,7 +614,7 @@ assert.equal(page._weatherGraph.hours[0].celsius,-4);
 assert.equal(page._weatherBig.text,`${days[1].day.temp}°`);
 assert.equal(page._weatherSummary.text,`${days[1].day.summary}  ·  ↑8° ↓-4°`);
 assert.equal(page._weatherDetails.children[0].children[1].text,'Feels -6°');
-assert.ok(!page._extra.visible && !page._sideColumn.visible && !page._metricSelector.visible);
+assert.ok(!page._detailPair.visible && !page._sideColumn.visible && !page._metricSelector.visible);
 assert.equal(page._events,currentEvents);
 assert.equal(page._pollenTile.children[0],displayedPollen);
 assert.deepEqual([...page.timers],currentTimers);

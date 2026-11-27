@@ -305,10 +305,6 @@ const DetailRowLayout=GObject.registerClass(class DetailRowLayout extends Clutte
     }
 });
 function detailPair(){return new St.Widget({layout_manager:new DetailRowLayout(),x_expand:true});}
-// A column can give its spare height to the gap or to a card.
-function detailColumnGap(expand = true) {
-    return new St.Widget({y_expand:expand, style:'height: 5px; min-height: 5px;'});
-}
 
 function forecastRow(item,title,selected,colorful,geometry,onPick,bar=null,compactIconSize=0){
     const day=item?.day;
@@ -637,4 +633,4 @@ class LoadingPulse {
     }
 }
 
-export { tint, weatherDetail, forecastPanelStyle, graphic, detailLabel, detailRow, skeletonBar, detailTile, metricScale, detailPair, cardWidths, DetailRowLayout, detailColumnGap, loadingDashboard, forecastRow, setForecastSelected, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse };
+export { tint, weatherDetail, forecastPanelStyle, graphic, detailLabel, detailRow, skeletonBar, detailTile, metricScale, detailPair, cardWidths, DetailRowLayout, loadingDashboard, forecastRow, setForecastSelected, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse };

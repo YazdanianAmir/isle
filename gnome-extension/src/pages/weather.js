@@ -20,7 +20,7 @@ import * as Weather from '../weather.js';
 import {WeatherGraph, ForecastMarkerLayout, forecastMarker, emptyForecastMarkers} from '../weatherGraph.js';
 import {dayEvents, daylightDuration, lunarPhase, solarPosition, lunarPosition} from '../weatherAstronomy.js';
 import * as Local from '../localSettings.js';
-import {tint, weatherDetail, forecastPanelStyle, detailLabel, detailTile, detailPair, detailColumnGap, loadingDashboard, forecastRow, setForecastSelected, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse} from '../weatherWidgets.js';
+import {tint, weatherDetail, forecastPanelStyle, detailLabel, detailTile, detailPair, loadingDashboard, forecastRow, setForecastSelected, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse} from '../weatherWidgets.js';
 
 const civil = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const plusDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -416,10 +416,8 @@ function pickerStyle(blurred=false){
     return `padding: 5px; border-radius: 11px; background-color: ${blurred?`rgba(${rgb.join(',')},0.98)`:`rgb(${rgb.join(',')})`}; border: 1px solid rgba(255,255,255,${alpha});`;
 }
 const alternateMetrics={Wind:['wind_speed_10m','km/h','weather-windy-symbolic'],Humidity:['relative_humidity_2m','%','weather-fog-symbolic'],Rain:['precipitation_probability','%','weather-showers-symbolic']};
-// CSS height is the preferred plot height. Keep the minimum request unchanged
-// so Clutter can give the extra space back before the viewport needs to scroll.
 const plotHeight = pageHeight => pageHeight >= 620 ? 59 : 51;
-// Use the former gap above the markers for drawing without moving the markers.
+// Keep the existing plot baseline. The visible graph grows with its card.
 const graphPlotHeight = pageHeight => plotHeight(pageHeight) + 2;
 // A common time coordinate for curve, bars and text. Missing samples are
 // never interpolated across; the endpoints are the actual available hours.
@@ -434,7 +432,7 @@ const metricFraction=(series,time)=>series.end>series.start?(time-series.start)/
 const metricInset=width=>Math.min(px(38),width/4);
 const metricX=(series,time,width)=>metricInset(width)+(width-2*metricInset(width))*metricFraction(series,time);
 function alternatePlot(series,field,height){
-    const area=new St.DrawingArea({style:`height: ${height}px;`,x_expand:true});
+    const area=new St.DrawingArea({style:`height: ${height}px;`,x_expand:true,y_expand:true});
     area.connect('repaint',a=>{const cr=a.get_context();try{const [w,h]=a.get_surface_size();if(w<2||h<2||!series.rows.length)return;
         const isRain=field==='precipitation_probability',max=field==='wind_speed_10m'?Math.max(1,maxMetric(series.rows,field)??0):100;
         const x=t=>metricX(series,t,w),bottom=h-px(3),y=v=>bottom-(h-px(8))*v/max;
@@ -549,20 +547,15 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         // Clutter maps parents before their children. The icon must be mapped
         // before starting its implicit transitions.
         this._sky._icon.connect('notify::mapped', () => this._syncSkyAnimation());
-        // Scroll the entire forecast body, not the card alone. The card and graph
-        // keep their natural heights, so annotations cannot fall into a separate
-        // clipped viewport while the daily strip remains fixed below them.
-        card.y_expand = false;
-        card.y_align = Clutter.ActorAlign.START;
-        this._body = new St.BoxLayout({x_expand:true,y_expand:false,style:'spacing: 8px;'});
-        this._main = new St.BoxLayout({...VERTICAL,x_expand:true,y_align:Clutter.ActorAlign.START,style:'spacing: 5px;'});
+        // Fill the viewport and scroll both columns together when they overflow.
+        this._body = new St.BoxLayout({x_expand:true,y_expand:true,style:'spacing: 8px;'});
+        this._main = new St.BoxLayout({...VERTICAL,x_expand:true,style:'spacing: 5px;'});
         this._sidebar = new St.BoxLayout({...VERTICAL,y_expand:true,x_expand:false,visible:false,style:forecastPanelStyle});
         this._sideColumn=new St.BoxLayout({...VERTICAL,x_expand:false,style:'spacing: 6px;'});
         this._body.add_child(this._main);this._body.add_child(this._sideColumn);this._sideColumn.add_child(this._sidebar);
         this._main.add_child(card);
         this._scroll = new St.ScrollView({style_class:'isle-weather-dashboard-scroll', hscrollbar_policy:St.PolicyType.NEVER,
             vscrollbar_policy:St.PolicyType.AUTOMATIC,x_expand:true,y_expand:true,visible:false});
-        // Let the Dashboard columns share the body’s height within the viewport.
         const scrollContent = new St.BoxLayout({...VERTICAL,x_expand:true});
         scrollContent.add_child(this._body);
         this._scroll.set_child(scrollContent);
@@ -611,28 +604,28 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._cityName.x_expand = false;
         this._cityName.x_align = Clutter.ActorAlign.START;
         this._weatherTop.set_style('spacing: 8px; padding: 0 2px;');
-        this._weatherGraph.y_expand = false;
+        this._weatherGraph.y_expand = true;
+        this._weatherGraph._plot.y_expand = true;
         this._weatherGraph.set_style('spacing: 0px;');
         this._stripHeader = new St.BoxLayout({style:'spacing: 6px;',visible:false});
         this._stripHeader.add_child(label('Forecast','isle-cal-day-name',{x_expand:true}));
         this._sidebar.add_child(this._stripHeader);
         this._strip = new St.BoxLayout({...VERTICAL,style:'spacing: 2px;',x_expand:true,visible:false});
         this._sidebar.add_child(this._strip);
-        this._extra = new St.BoxLayout({...VERTICAL,style:'spacing: 5px;',x_expand:true,visible:false});
-        this._main.add_child(this._extra);
+        // The weather card and the lower cards share the main column's spare height.
         this._detailPair=detailPair();
-        this._detailLeft=new St.BoxLayout({...VERTICAL,x_expand:true});
-        this._detailRight=new St.BoxLayout({...VERTICAL,x_expand:true});
+        this._detailPair.y_expand=true;
+        this._detailPair.visible=false;
+        this._main.add_child(this._detailPair);
+        this._detailLeft=new St.BoxLayout({...VERTICAL,x_expand:true,style:'spacing: 5px;'});
+        this._detailRight=new St.BoxLayout({...VERTICAL,x_expand:true,style:'spacing: 5px;'});
         this._detailPair.add_child(this._detailLeft);this._detailPair.add_child(this._detailRight);
-        this._extra.add_child(this._detailPair);
         this._detailsHost=new St.Widget({layout_manager:new Clutter.BinLayout(),x_expand:true,y_expand:true});
         this._detailLeft.add_child(this._detailsHost);
-        this._detailLeft.add_child(detailColumnGap(false));
         this._pollenTile=detailTile(null,true);
         this._pollenTile.y_expand=false;
         this._detailRight.add_child(this._pollenTile);
-        this._detailRight.add_child(detailColumnGap());
-        this._astroHost=new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:false,style:'spacing: 5px;'});
+        this._astroHost=new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:true,style:'spacing: 5px;'});
         this._detailRight.add_child(this._astroHost);
         this._metricSelector=new St.BoxLayout({style_class:'isle-segmented',style:'spacing: 1px;',x_expand:true});
         this._metricButtons=new Map();
@@ -642,7 +635,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         }
         // Keep the native temperature graph; alternate views occupy its slot.
         card.insert_child_above(this._metricSelector,this._weatherTop);
-        this._alternate=new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:false,style:'spacing: 0px;',visible:false});
+        this._alternate=new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:true,style:'spacing: 0px;',visible:false});
         card.insert_child_above(this._alternate,this._weatherGraph);
         this._supplementTile=detailTile('Additional forecast',true);
         this._supplementTile.y_expand=false;
@@ -725,15 +718,12 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._weatherTop.layout_manager.orientation = dashboard ? Clutter.Orientation.HORIZONTAL : Clutter.Orientation.VERTICAL;
         this._weatherTop.set_style(dashboard ? 'spacing: 8px; padding: 0 2px;' : 'spacing: 8px;');
         this._weatherTop.x_expand = dashboard;
+        // Keep the sky's expanding layers from growing the Dashboard summary.
+        this._weatherTop.y_expand = !dashboard;
         this._weatherTop.y_align = dashboard ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.CENTER;
         this._weatherGraph.y_align = Clutter.ActorAlign.FILL;
         this._weatherGraph.overview = !dashboard;
-        this._weatherGraph.y_expand = !dashboard;
-        this._weatherGraph._plot.y_expand = !dashboard;
-        this._body.y_expand = !dashboard;
-        this._main.y_align = dashboard ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL;
-        card.y_align = dashboard ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL;
-        card.y_expand = !dashboard;
+        card.y_expand = true;
         // Keep the content inset while letting the Overview tint span the full page.
         this._root.set_style(dashboard ? 'spacing: 6px;' : 'spacing: 8px; padding: 6px 20px 0;');
         this._citySelector.set_style('border-radius: 9px; padding: 4px 9px;');
@@ -1047,6 +1037,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         for(const [name,b] of this._metricButtons)b.checked=name===this._metric;
         const other=this._metric!=='Temperature';this._alternate.visible=other;
         this._weatherGraph.visible=!other&&this._localGraph;this._weatherHours.visible=!other&&!this._localGraph;
+        // Give the lower cards the surplus when Temperature uses hourly tiles.
+        this._weatherView.y_expand = !this._weatherHours.visible;
         if(!other)return;
         const [field,unit]=alternateMetrics[this._metric];
         // All metrics show the full selected city-local day, including today.
@@ -1142,7 +1134,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const status=available?this._supplement.status('weather'):'Set a location in GNOME Weather or choose a World Clock city';
         this._message.text=status;
         if(this._skeleton?.visible&&this._skeletonStatus.text!==status)this._skeletonStatus.text=status;
-        this._sideColumn.visible=this._sidebar.visible=this._stripHeader.visible=this._extra.visible=dashboard&&!!selected;
+        this._sideColumn.visible=this._sidebar.visible=this._stripHeader.visible=this._detailPair.visible=dashboard&&!!selected;
         this._strip.visible=!!selected;
         if(!selected){
             this._overviewTint.hide();
