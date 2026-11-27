@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16px" height="16px" viewBox="0 0 16 16">
+  <!-- SPDX-License-Identifier: CC-BY-SA-3.0-US
+       Adapted from weather-overcast-symbolic.svg in Adwaita (GNOME Project, https://www.gnome.org/).
+       Isle removed the interior cutout to make a filled variant.
+       https://creativecommons.org/licenses/by-sa/3.0/us/ -->
+  <path fill="#222" d="M-.007812 8c0 3.292969 2.667968 5.964844 5.957031 5.960938L11.5 14c2.484375 0 4.5-2.015625 4.5-4.5S13.984375 5 11.5 5c-.417969 0-.828125.058594-1.226562.171875l1.203124.585937c-.910156-2.25-3.09375-3.71875-5.519531-3.722656C2.660156 2.035156-.007812 4.707031-.007812 8Z"/>
+</svg>

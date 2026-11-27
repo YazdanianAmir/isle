@@ -2,6 +2,8 @@
 
 This document specifies the current JavaScript Weather implementation on `custom-js`. Both presentations run in GNOME Shell and share the same location, forecast data and date selection. Backend extraction and a possible Rust migration are planned work.
 
+The Weather navigation tab uses the themed `weather-overcast-symbolic` outline and a filled symbolic variant when selected in either layout. The filled cloud preserves the GNOME Project’s Adwaita silhouette and removes its interior cutout. It is licensed under [CC BY-SA 3.0 US](https://creativecommons.org/licenses/by-sa/3.0/us/).
+
 ## Overview and Dashboard
 
 | | Overview | Dashboard |

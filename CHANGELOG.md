@@ -12,6 +12,7 @@ All notable changes to Isle are listed here. The format follows
 
 ### Changed
 
+- Give the Weather tab GNOME’s outlined overcast cloud and a matching filled cloud while selected.
 - Move the Music lyrics pin to Isle’s shared navigation bar. Pin Isle from any tab and keep it open while switching tabs or changing Weather layouts.
 - Reorganize the expanded Weather Dashboard with the city picker and weather fetch age inside the primary card, two metric grids, a combined full-width Sun and Moon presentation, and a three-column forecast sidebar. Match the Dashboard loading skeleton to the new layout.
 - Give the Sun and Moon trajectories more drawing height and match the solar status to the live trajectory color. Balance the primary conditions, align the icon-led metric grids, and use consistent forecast columns with larger art and longer range tracks. Mirror the refinements in loading placeholders.

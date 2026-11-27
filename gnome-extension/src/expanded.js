@@ -40,7 +40,7 @@ const TABS = {
     reminders: {icon: 'isle-tasks', label: 'Reminders'},
     shelf: {icon: 'isle-shelf', label: 'Shelf'},
     calendar: {icon: 'isle-calendar', label: 'Calendar'},
-    weather: {icon: 'weather-few-clouds-symbolic', label: 'Weather'},
+    weather: {icon: 'weather-overcast-symbolic', filledIcon: 'isle-weather-overcast-fill-symbolic', label: 'Weather'},
     apps: {icon: 'isle-apps', label: 'Apps'},
     devices: {icon: 'isle-headphones', label: 'Devices'},
     usage: {icon: 'isle-gauge', label: 'Usage'},
@@ -283,9 +283,10 @@ export const ExpandedView = GObject.registerClass({
         /** The open name's width per page name, measured once (see `_syncTabs`); by name, as tabs may move. */
         this._nameWidths = new Map();
         this._tabs = this._pages.map(page => {
-            const {icon: iconName, label: text} = TABS[page.name];
+            const {icon: iconName, filledIcon = `${iconName}-fill`, label: text} = TABS[page.name];
+            const gicons = [icon(iconName), icon(filledIcon)];
             const glyph = new St.Widget({layout_manager: new Clutter.BinLayout(), y_align: Clutter.ActorAlign.CENTER});
-            const tabIcon = new St.Icon({gicon: icon(iconName), icon_size: 16});
+            const tabIcon = new St.Icon({gicon: gicons[0], icon_size: 16});
             glyph.add_child(tabIcon);
             // Something new waits on this page (unseen notifications).
             const badge = new St.Widget({
@@ -312,8 +313,7 @@ export const ExpandedView = GObject.registerClass({
                 accessible_name: text,
                 y_align: Clutter.ActorAlign.CENTER,
             });
-            // Drawn in lines; filled while its page is open (`-fill`, see `_syncTabs`).
-            const entry = {page, tab, icon: tabIcon, name, nameClip, badge, gicons: [icon(iconName), icon(page.name === 'weather' ? iconName : `${iconName}-fill`)]};
+            const entry = {page, tab, icon: tabIcon, name, nameClip, badge, gicons};
             // Its page wherever it is now: the tabs may be put in another order (`order`).
             tab.connect('clicked', () => this.showPage(this._pages.indexOf(page)));
             // Hovering fades its icon only: nothing else of the tabs changes.
