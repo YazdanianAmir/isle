@@ -1828,8 +1828,11 @@
 #isleIsland .isle-calendar-roomy .isle-weather-overview-large .isle-sky { width: 66px; height: 66px; }
 #isleIsland .isle-calendar-roomy .isle-weather-overview .isle-sky-icon { icon-size: 56px; }
 #isleIsland .isle-calendar-roomy .isle-weather-overview-large .isle-sky-icon { icon-size: 64px; }
-#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-summary { font-size: 9.27pt; }
-#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-detail { font-size: 8.4975pt; }
+#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-summary {
+    font-size: 9.27pt;
+    margin-bottom: 3px;
+}
+#isleIsland .isle-calendar-roomy .isle-weather-overview .isle-cal-weather-detail { font-size: 9.27pt; }
 .isle-weather-rain-tooltip {
   padding: 4px 8px;
   border-radius: 7px;

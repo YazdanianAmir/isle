@@ -27,7 +27,7 @@ const plusDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() +
 const sameCity = (a, b) => a === b || (!!a && !!b && a.location.equal(b.location));
 const RANGE = 7; // Today plus six city-local calendar days; no pagination.
 const OVERVIEW_RANGE = 5;
-const OVERVIEW_METRIC_ICON_SIZE = 12;
+const OVERVIEW_METRIC_ICON_SIZE = 14;
 const cleanDate = text => text.replace(/\s+/g, ' ').trim();
 function localCityName(client) {
     try {
