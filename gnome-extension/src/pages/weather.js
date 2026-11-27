@@ -20,7 +20,7 @@ import * as Weather from '../weather.js';
 import {WeatherGraph, ForecastMarkerLayout, forecastMarker, emptyForecastMarkers} from '../weatherGraph.js';
 import {dayEvents, daylightDuration, lunarPhase, solarPosition, lunarPosition} from '../weatherAstronomy.js';
 import * as Local from '../localSettings.js';
-import {tint, weatherDetail, forecastPanelStyle, detailLabel, detailTile, detailPair, loadingDashboard, forecastRow, setForecastSelected, weatherDetails, astronomyTiles, renderPollen, renderDailyPeaks, weatherCard, LoadingPulse} from '../weatherWidgets.js';
+import {tint, weatherDetail, conditionReading, dashboardCardStyle, dashboardConditions, dashboardGraphStyle, forecastHeading, forecastPanelStyle, detailLabel, detailTile, detailPair, loadingDashboard, forecastRow, setForecastSelected, weatherDetails, astronomyTiles, pollenButton, renderPollen, dailyConditionsCard, renderDailyConditions, weatherCard, LoadingPulse} from '../weatherWidgets.js';
 
 const civil = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const plusDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -116,14 +116,22 @@ export function forecastDays(state,city,now=new Date(),unit=temperatureUnit(),{o
         const high=Number.isFinite(daily?.temperature_2m_max)?displayTemp(daily.temperature_2m_max,unit):Math.max(...temps);
         const low=Number.isFinite(daily?.temperature_2m_min)?displayTemp(daily.temperature_2m_min,unit):Math.min(...temps);
         const weather=condition(main.weather_code,main.is_day!==0);
-        const feelsLabel = overview ? 'Feels like' : 'Feels';
-        const details=[
-            Number.isFinite(main.apparent_temperature)?`${feelsLabel} ${Math.round(displayTemp(main.apparent_temperature,unit))}°`:`${feelsLabel} —`,
-            Number.isFinite(main.wind_speed_10m)?`Wind ${Number(main.wind_speed_10m.toFixed(1))} km/h`:'Wind —',
-            Number.isFinite(main.relative_humidity_2m)?`Humidity ${Math.round(main.relative_humidity_2m)}%`:'Humidity —',
+        const feels = Number.isFinite(main.apparent_temperature)?`${Math.round(displayTemp(main.apparent_temperature,unit))}°`:null;
+        const wind = Number.isFinite(main.wind_speed_10m)?`${Number(main.wind_speed_10m.toFixed(1))} km/h`:null;
+        const humidity = Number.isFinite(main.relative_humidity_2m)?`${Math.round(main.relative_humidity_2m)}%`:null;
+        const bearing = overview ? null : windBearing(main)?.name;
+        const details = [
+            `${overview ? 'Feels like' : 'Feels'} ${feels??'—'}`,
+            `Wind ${wind??'—'}`,
+            `Humidity ${humidity??'—'}`,
+        ];
+        const readings = overview ? null : [
+            ['Feels','Feels like',feels],
+            ['Wind','Wind',wind && bearing ? `${wind} ${bearing}` : wind],
+            ['Humidity','Humidity',humidity],
         ];
         let rain = null;
-        if (overview && (i === 0 || +date === selectedDate)) {
+        if (i === 0 || +date === selectedDate) {
             // Each probability covers the hour ending at its timestamp.
             const hour = 3600000;
             const rainSample = i === 0
@@ -144,7 +152,7 @@ export function forecastDays(state,city,now=new Date(),unit=temperatureUnit(),{o
         const hours=fullDay ? rows.map(row => forecastHour(row,city,unit)) : [];
         // Daily icon represents the daily weather code, not the current night.
         days.push({date,today:i===0,icon:condition(daily?.weather_code??main.weather_code,true).icon,
-            day:{...weather,temp:Math.round(displayTemp(main.temperature_2m,unit)),high:Math.round(Math.max(high,low)),low:Math.round(Math.min(high,low)),details,hours,...(rain ? {rain} : {})}});
+            day:{...weather,temp:Math.round(displayTemp(main.temperature_2m,unit)),high:Math.round(Math.max(high,low)),low:Math.round(Math.min(high,low)),details,hours,...(readings ? {readings} : {}),...(rain ? {rain} : {})}});
     }
     return days;
 }
@@ -177,10 +185,46 @@ function freshness(message,now) {
 const POLLEN_FIELDS=['alder_pollen','birch_pollen','grass_pollen','mugwort_pollen','olive_pollen','ragweed_pollen'];
 const CURRENT_FIELDS=['temperature_2m','apparent_temperature','relative_humidity_2m','weather_code','is_day','wind_speed_10m','wind_direction_10m','pressure_msl'];
 const SUPPLEMENT_FIELDS = {weather:[...CURRENT_FIELDS,'dew_point_2m','visibility','wind_gusts_10m','precipitation_probability','precipitation','uv_index'], air:['european_aqi']};
-const DAILY_FIELDS=['temperature_2m_max','temperature_2m_min','weather_code','sunrise','sunset'];
+const DAILY_FIELDS=['temperature_2m_max','temperature_2m_min','weather_code','sunrise','sunset','precipitation_sum'];
 function pollenCoverage(key){if(!key)return false;const [lat,lon]=key.split(',').map(Number);return lat>=30&&lat<=72&&lon>=-25&&lon<=45;}
 function supplementFields(key,kind){return kind==='air'&&pollenCoverage(key)?[...SUPPLEMENT_FIELDS.air,...POLLEN_FIELDS]:SUPPLEMENT_FIELDS[kind];}
-function pollenPeaks(rows){return POLLEN_FIELDS.map(field=>({name:field.split('_')[0],value:maxMetric(rows,field)})).filter(p=>p.value!==null).sort((a,b)=>b.value-a.value);}
+// Concentration bands from the EEA CAMS pollen viewer. These classify
+// readings, independently of whether a pollen season has started.
+function pollenLevel(name,value) {
+    if (!(value > 0)) return null;
+    const lowerThresholds = name === 'grass' || name === 'ragweed';
+    const [moderate,high] = lowerThresholds ? [3,50] : [10,100];
+    return value >= high ? 2 : value >= moderate ? 1 : 0;
+}
+
+function pollenPeaks(rows) {
+    return POLLEN_FIELDS.map(field => {
+        const name = field.split('_')[0];
+        const value = maxMetric(rows,field);
+        return {name,value,level:pollenLevel(name,value)};
+    });
+}
+
+const POLLEN_HISTORY_DAYS = 7;
+function recentPollen(state,today,timezone) {
+    const city = {timezone};
+    const [start] = dayBounds(plusDays(today,-POLLEN_HISTORY_DAYS),city);
+    const [end] = dayBounds(today,city);
+    const recent = {};
+    for (const field of POLLEN_FIELDS) {
+        const previous = state?.recentPollen?.[field];
+        if (previous >= start && previous < end) recent[field] = previous;
+    }
+    // Forecast rows from before Today are the only historical evidence.
+    for (const row of daySupplement(state?.rows,[start,end])) {
+        for (const field of POLLEN_FIELDS) {
+            if (row[field] > 0 && row.time > (recent[field]??-Infinity))
+                recent[field] = row.time;
+        }
+    }
+    return recent;
+}
+
 function coordinateKey(location) {
     try {if(!location?.has_coords())return null;const [lat,lon]=location.get_coords();
         return Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180?`${lat.toFixed(2)},${lon.toFixed(2)}`:null;
@@ -194,6 +238,7 @@ function numericMetric(field,n){
     if(field==='weather_code')return Number.isInteger(n)&&n>=0&&n<=99?n:null;
     if(field==='is_day')return n===0||n===1?n:null;
     if(field==='wind_direction_10m')return n>=0&&n<=360?n:null;
+    if(field==='precipitation_sum')return n>=0?n:null;
     const ceiling=field.includes('probability')||field==='relative_humidity_2m'?100:field==='uv_index'?30:field.endsWith('_pollen')?Infinity:1000;
     return n>=0&&n<=ceiling?n:null;
 }
@@ -249,6 +294,7 @@ function loadWeatherSimulation() {
         scenario,
         local: {
             name: 'Bucharest',
+            country: 'Romania',
             timezone: GLib.TimeZone.new_offset(7200),
             location: {has_coords: () => true, get_coords: () => [44.43, 26.10]},
         },
@@ -286,14 +332,14 @@ function simulatedForecast(fixture, key, timezone) {
     const daily = weather.daily;
     return {
         now: time + shift * 1000,
-        weather: parseWeather({
+        weather: {fetched: time + shift * 1000, ...parseWeather({
             ...weather,
             utc_offset_seconds: -shift,
             current: weather.current ? {...weather.current, time: shiftTime(weather.current.time)} : undefined,
             hourly: shiftHourly(weather.hourly),
             daily: daily ? {...daily, time: shiftTimes(daily.time),
                 sunrise: shiftTimes(daily.sunrise), sunset: shiftTimes(daily.sunset)} : undefined,
-        }),
+        })},
         air: {rows: parseSupplement({hourly: shiftHourly(air?.hourly)}, supplementFields(key, 'air'))},
     };
 }
@@ -383,7 +429,12 @@ class SupplementCache {
                     if(this.pending.get(id)!==token)return;
                     this.pending.delete(id);
                     const done=Date.now();
-                    if(payload){const until=done+freshness(message,done);this.save(id,{...payload,fetched:done,freshUntil:until,until,failures:0});}
+                    if (payload) {
+                        const until=done+freshness(message,done);
+                        if (kind==='air' && timezone != null && pollenCoverage(key))
+                            payload.recentPollen = recentPollen(entry,localDate({timezone},done),timezone);
+                        this.save(id,{...payload,fetched:done,freshUntil:until,until,failures:0});
+                    }
                     else this.failure(id,kind,status,retryDelay(message,done),done);
                     if(this.key===key)this.changed?.();
                 });
@@ -424,8 +475,14 @@ class SupplementCache {
 }
 function daySupplement(rows,bounds){return (rows??[]).filter(r=>r.time>=bounds[0]&&r.time<bounds[1]);}
 function maxMetric(rows,field){const values=rows.map(r=>r[field]).filter(Number.isFinite);return values.length?Math.max(...values):null;}
-function aqiCategory(n){return n<=20?'Good':n<=40?'Fair':n<=60?'Moderate':n<=80?'Poor':n<=100?'Very poor':'Extremely poor';}
-function uvCategory(n){return n<3?'Low':n<6?'Moderate':n<8?'High':n<11?'Very high':'Extreme';}
+function weatherUpdateText(state, now, refreshing, unavailable) {
+    if (!state?.rows || !Number.isFinite(state.fetched))
+        return unavailable;
+    const minutes = Math.floor(Math.max(0,now - state.fetched) / 60000);
+    const hours = Math.floor(minutes / 60);
+    const age = hours ? `${hours} h ago` : minutes ? `${minutes} min ago` : 'just now';
+    return refreshing ? `Refreshing · updated ${age}` : state.stale ? `Cached · updated ${age}` : `Updated ${age}`;
+}
 function pickerStyle(blurred=false){
     const edge=Theme.edge();const alpha=edge?Math.max(.08,edge.top):.12;
     // Neutral glass fallback from the current Isle theme, not a green-black tint.
@@ -435,7 +492,7 @@ function pickerStyle(blurred=false){
 }
 const alternateMetrics={Wind:['wind_speed_10m','km/h','weather-windy-symbolic'],Humidity:['relative_humidity_2m','%','weather-fog-symbolic'],Rain:['precipitation_probability','%','weather-showers-symbolic']};
 const plotHeight = pageHeight => pageHeight >= 620 ? 59 : 51;
-// Keep the existing plot baseline. The visible graph grows with its card.
+// Request the existing preferred plot heights. The canvases yield space before the labels.
 const graphPlotHeight = pageHeight => plotHeight(pageHeight) + 2;
 // A common time coordinate for curve, bars and text. Missing samples are
 // never interpolated across; the endpoints are the actual available hours.
@@ -450,7 +507,7 @@ const metricFraction=(series,time)=>series.end>series.start?(time-series.start)/
 const metricInset=width=>Math.min(px(38),width/4);
 const metricX=(series,time,width)=>metricInset(width)+(width-2*metricInset(width))*metricFraction(series,time);
 function alternatePlot(series,field,height){
-    const area=new St.DrawingArea({style:`height: ${height}px;`,x_expand:true,y_expand:true});
+    const area=new St.DrawingArea({style:dashboardGraphStyle(height),x_expand:true,y_expand:true});
     area.connect('repaint',a=>{const cr=a.get_context();try{const [w,h]=a.get_surface_size();if(w<2||h<2||!series.rows.length)return;
         const isRain=field==='precipitation_probability',max=field==='wind_speed_10m'?Math.max(1,maxMetric(series.rows,field)??0):100;
         const x=t=>metricX(series,t,w),bottom=h-px(3),y=v=>bottom-(h-px(8))*v/max;
@@ -535,10 +592,15 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         selectorContent.add_child(this._selectorLabel);
         selectorContent.add_child(new St.Icon({icon_name:'pan-down-symbolic',icon_size:14,y_align:Clutter.ActorAlign.CENTER}));
         this._citySelector = new St.Button({style_class:'isle-cal-today',child:selectorContent,can_focus:true,accessible_name:'Choose weather location'});
-        this._citySelector.connect('clicked',()=>{this._pickingCity=!this._pickingCity;this._sync();});
+        this._citySelector.connect('clicked',()=>{
+            if (this._pickingPollen) this._closePicker();
+            this._pickingCity=!this._pickingCity;
+            this._sync();
+        });
         this._selectorLabel.clutter_text.ellipsize=Pango.EllipsizeMode.END;
         this._citySelector.set_style('border-radius: 9px; padding: 4px 9px;');
         header.add_child(this._citySelector);
+        this._citySelectorHost = header;
         const dateGroup = new St.BoxLayout({style:'spacing: 6px;',x_expand:true,y_align:Clutter.ActorAlign.CENTER});
         this._dateLabel = label('', 'isle-cal-day-name',{x_align:Clutter.ActorAlign.START});
         this._dateLabel.clutter_text.ellipsize=Pango.EllipsizeMode.END;
@@ -561,6 +623,10 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         root.add_child(this._content);
         this._message = label('', 'isle-cal-city-weather-status',{x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER,visible:false});
         this._content.add_child(this._message);
+        this._emptyCard = detailTile(null,true);
+        this._emptyCard.y_align = Clutter.ActorAlign.START;
+        this._emptyCard.visible = false;
+        this._content.add_child(this._emptyCard);
         const card = this._buildWeather();
         // Clutter maps parents before their children. The icon must be mapped
         // before starting its implicit transitions.
@@ -577,10 +643,13 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const scrollContent = new St.BoxLayout({...VERTICAL,x_expand:true});
         scrollContent.add_child(this._body);
         this._scroll.set_child(scrollContent);
+        this._watchDashboardScroll(this._scroll);
         this._content.add_child(this._scroll);
         this._rainTooltipLayer = new St.Widget({layout_manager: new Clutter.FixedLayout(),
             x_expand: true, y_expand: true, reactive: false});
         this._rainTooltip = label('', 'isle-weather-rain-tooltip', {visible: false, reactive: false});
+        this._rainTooltip.clutter_text.line_wrap = true;
+        this._rainTooltip.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         this._rainTooltipLayer.add_child(this._rainTooltip);
         this._content.add_child(this._rainTooltipLayer);
         // A single Isle-styled surface, not a PopupMenu nested in a ScrollView.
@@ -604,18 +673,24 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const bmsSignal=this._settings.connect?.('changed::local-bms',()=>this._syncPickerStyle());
         this._content.add_child(this._pickerLayer);
         root.connect('captured-event',(_actor,event)=>{
-            if(this._pickingCity&&event.type()===Clutter.EventType.BUTTON_PRESS){
+            if(this._picker.visible&&event.type()===Clutter.EventType.BUTTON_PRESS){
                 let source=event.get_source?.();
                 if(!source&&typeof global!=='undefined'){
                     const [x,y]=event.get_coords();
                     source=global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE,x,y);
                 }
-                if(source&&!this._picker.contains(source)&&!this._citySelector.contains(source))this._closePicker();
+                const trigger = this._pickingPollen ? this._pollenButton : this._citySelector;
+                if(source&&!this._picker.contains(source)&&!trigger.contains(source))this._closePicker();
             }
             return Clutter.EVENT_PROPAGATE;
         });
         const escape=(_actor,event)=>{
-            if(this._pickingCity&&event.get_key_symbol()===Clutter.KEY_Escape){this._closePicker();this._citySelector.grab_key_focus();return Clutter.EVENT_STOP;}
+            if (this._picker.visible && event.get_key_symbol()===Clutter.KEY_Escape) {
+                const trigger = this._pickingPollen ? this._pollenButton : this._citySelector;
+                this._closePicker();
+                trigger.grab_key_focus();
+                return Clutter.EVENT_STOP;
+            }
             return Clutter.EVENT_PROPAGATE;
         };
         this._picker.connect('key-press-event',escape);
@@ -624,14 +699,12 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._cityCredit.x_expand = true;
         this._cityCredit.x_align = Clutter.ActorAlign.END;
         this._cityCredit.set_style('color: rgba(255,255,255,0.64);');
-        this._cityName.x_expand = false;
-        this._cityName.x_align = Clutter.ActorAlign.START;
-        this._weatherTop.set_style('spacing: 8px; padding: 0 2px;');
+        this._dashboardHero = dashboardConditions();
         this._weatherGraph.y_expand = true;
         this._weatherGraph._plot.y_expand = true;
         this._weatherGraph.set_style('spacing: 0px;');
-        this._stripHeader = new St.BoxLayout({style:'spacing: 6px;',visible:false});
-        this._stripHeader.add_child(label('Forecast','isle-cal-day-name',{x_expand:true}));
+        this._stripHeader = forecastHeading();
+        this._stripHeader.visible = false;
         this._sidebar.add_child(this._stripHeader);
         this._strip = new St.BoxLayout({...VERTICAL,style:'spacing: 2px;',x_expand:true,visible:false});
         this._sidebar.add_child(this._strip);
@@ -641,15 +714,11 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._detailPair.visible=false;
         this._main.add_child(this._detailPair);
         this._detailLeft=new St.BoxLayout({...VERTICAL,x_expand:true,style:'spacing: 5px;'});
-        this._detailRight=new St.BoxLayout({...VERTICAL,x_expand:true,style:'spacing: 5px;'});
-        this._detailPair.add_child(this._detailLeft);this._detailPair.add_child(this._detailRight);
+        this._detailPair.add_child(this._detailLeft);
         this._detailsHost=new St.Widget({layout_manager:new Clutter.BinLayout(),x_expand:true,y_expand:true});
         this._detailLeft.add_child(this._detailsHost);
-        this._pollenTile=detailTile(null,true);
-        this._pollenTile.y_expand=false;
-        this._detailRight.add_child(this._pollenTile);
-        this._astroHost=new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:true,style:'spacing: 5px;'});
-        this._detailRight.add_child(this._astroHost);
+        this._astroHost=detailTile(null,true);
+        this._detailPair.add_child(this._astroHost);
         this._metricSelector=new St.BoxLayout({style_class:'isle-segmented',style:'spacing: 1px;',x_expand:true});
         this._metricButtons=new Map();
         for(const name of ['Temperature','Wind','Humidity','Rain']){
@@ -660,8 +729,10 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         card.insert_child_above(this._metricSelector,this._weatherTop);
         this._alternate=new St.BoxLayout({...VERTICAL,x_expand:true,y_expand:true,style:'spacing: 0px;',visible:false});
         card.insert_child_above(this._alternate,this._weatherGraph);
-        this._supplementTile=detailTile('Additional forecast',true);
-        this._supplementTile.y_expand=false;
+        this._pollenButton = pollenButton(()=>this._togglePollenPicker());
+        this._pollenButton.connect('key-press-event',escape);
+        this._dailyConditions = dailyConditionsCard(this._pollenButton);
+        this._supplementTile = this._dailyConditions.tile;
         this._detailLeft.add_child(this._supplementTile);
         this._overviewHero = new St.BoxLayout({x_expand:true,y_expand:true,style_class:'isle-weather-overview-hero'});
         this._overviewConditions = new St.BoxLayout({style:'spacing: 6px;'});
@@ -698,28 +769,41 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._overviewTint.hide();
         // In the compact header, let the city name ellipsize first.
         this._cityCredit.clutter_text.ellipsize = dashboard ? Pango.EllipsizeMode.END : Pango.EllipsizeMode.NONE;
-        const conditions = dashboard ? this._overviewConditions : this._weatherTop;
-        conditions.remove_child(this._sky);
+        const hero = this._dashboardHero;
+        const leavingDashboard = this._weatherTop.contains(hero.view);
+        const conditions = dashboard ? this._overviewConditions : leavingDashboard ? hero.current : this._weatherTop;
+        if (leavingDashboard)
+            hero.illustration.set_child(null);
+        else
+            conditions.remove_child(this._sky);
         conditions.remove_child(this._weatherNow);
         for (const [actor, parent] of [
             [this._weatherTop, dashboard ? this._overviewHero : card],
             [this._weatherGraph, dashboard ? this._overviewHero : card],
             [this._strip, dashboard ? card : this._sidebar],
-            [this._cityCredit, dashboard ? this._header : this._cityBar],
+            [this._cityCredit, dashboard ? this._header : this._cityInfo],
             [this._weatherSummary, dashboard ? this._weatherTop : this._weatherNow],
         ])
             parent.remove_child(actor);
 
         if (dashboard) {
             this._weatherTop.remove_child(this._overviewConditions);
-            this._weatherTop.insert_child_at_index(this._sky,0);
-            this._weatherTop.insert_child_at_index(this._weatherNow,1);
+            this._weatherTop.remove_child(this._weatherDetails);
+            hero.illustration.set_child(this._sky);
+            hero.current.add_child(this._weatherNow);
+            hero.readings.add_child(this._weatherDetails);
+            this._weatherTop.add_child(hero.view);
             this._weatherNow.add_child(this._weatherSummary);
             card.insert_child_at_index(this._weatherTop, card.get_children().indexOf(this._metricSelector));
             card.insert_child_at_index(this._weatherGraph, card.get_children().indexOf(this._alternate));
             this._sidebar.add_child(this._strip);
-            this._cityBar.add_child(this._cityCredit);
+            this._cityInfo.add_child(this._cityCredit);
         } else {
+            if (leavingDashboard) {
+                this._weatherTop.remove_child(hero.view);
+                hero.readings.remove_child(this._weatherDetails);
+                this._weatherTop.add_child(this._weatherDetails);
+            }
             this._overviewConditions.add_child(this._sky);
             this._overviewConditions.add_child(this._weatherNow);
             this._weatherTop.insert_child_at_index(this._overviewConditions,0);
@@ -732,11 +816,12 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._strip.layout_manager.orientation = dashboard ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
         this._strip.layout_manager.homogeneous = !dashboard;
         this._strip.y_expand = dashboard;
-        this._strip.set_style(dashboard ? 'spacing: 2px;' :
+        this._strip.set_style(dashboard ? 'spacing: 0;' :
             'spacing: 4px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.12);');
         this._weatherTop.layout_manager.orientation = dashboard ? Clutter.Orientation.HORIZONTAL : Clutter.Orientation.VERTICAL;
-        this._weatherTop.set_style(dashboard ? 'spacing: 8px; padding: 0 2px;' : null);
+        this._weatherTop.set_style(dashboard ? 'spacing: 0; padding: 0;' : null);
         this._weatherTop.x_expand = dashboard;
+        this._weatherDetails.set_style(dashboard ? 'spacing: 1px;' : null);
         this._weatherNow.x_expand = dashboard;
         // Keep the sky's expanding layers from growing the Dashboard summary.
         this._weatherTop.y_expand = !dashboard;
@@ -746,7 +831,10 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         card.y_expand = true;
         // Keep the content inset while letting the Overview tint span the full page.
         this._root.set_style(dashboard ? 'spacing: 6px;' : 'spacing: 2px; padding: 6px 20px 0;');
-        this._citySelector.set_style('border-radius: 9px; padding: 4px 9px;');
+        this._citySelector.x_align = dashboard ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL;
+        this._selectorLabel.x_expand = dashboard;
+        this._citySelector.set_style(dashboard ? 'border-radius: 9px; padding: 3px 8px;' : 'border-radius: 9px; padding: 4px 9px;');
+        this._placeCitySelector(dashboard ? this._cityIdentity : this._header);
         this._overviewHero.visible = !dashboard;
         this._metricSelector.visible = dashboard;
         this._dashboardToggle.accessible_name = dashboard ? 'Collapse dashboard' : 'Expand dashboard';
@@ -756,6 +844,21 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._dashboardToggle.label = null;
             this._dashboardToggle.set_child(this._expandContent);
         }
+    }
+
+    _placeCitySelector(host) {
+        if (host === this._citySelectorHost) return;
+        this._citySelectorHost.remove_child(this._citySelector);
+        host.insert_child_at_index(this._citySelector,0);
+        this._citySelectorHost = host;
+    }
+
+    _placeDashboardIdentity(host) {
+        if (host === this._cityBarHost) return;
+        if (this._pickingCity) this._closePicker();
+        this._cityBarHost.remove_child(this._cityBar);
+        host.insert_child_at_index(this._cityBar,0);
+        this._cityBarHost = host;
     }
 
     _setDashboard(dashboard) {
@@ -780,27 +883,44 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     }
 
     _buildSkeleton(){
-        const {view,status,plot,sidebar,bars}=loadingDashboard(plotHeight(this.pageHeight));
-        this._skeleton=view;this._skeletonStatus=status;this._skeletonPlot=plot;this._skeletonSidebar=sidebar;this._skeletonBars=bars;
+        const {view,card,plot,sidebar,bars,sky}=loadingDashboard(graphPlotHeight(this.pageHeight));
+        this._skeleton=view;this._skeletonCard=card;this._skeletonPlot=plot;this._skeletonSidebar=sidebar;this._skeletonBars=bars;this._skeletonSky=sky;
         this._content.insert_child_above(view,this._scroll);
+        this._watchDashboardScroll(view);
         this._applyCardSize();
+    }
+
+    _watchDashboardScroll(view) {
+        view.vadjustment.connectObject('notify::value',()=>{
+            if (view.visible && this._dashboard && (this._pickingCity || this._pickingPollen))
+                this._closePicker();
+        },this);
     }
     _buildWeather() {
         const card=weatherCard(new WeatherGraph(),this._localGraph);
         for(const [name,actor] of Object.entries(card))this[`_${name}`]=actor;
+        this._cityBarHost = card.weatherView;
         return card.weatherView;
     }
 
     _addRainReading({chance, period}) {
         const text = `Rain ${chance}%`;
         const row = weatherDetail(text, true, OVERVIEW_METRIC_ICON_SIZE);
+        this._attachWeatherTooltip(row, period, `${text} · ${period}`);
+        this._weatherDetails.add_child(row);
+    }
+
+    _attachWeatherTooltip(row, text, accessibleName) {
         row.reactive = row.track_hover = row.can_focus = true;
-        row.accessible_name = `${text} · ${period}`;
+        row.accessible_name = accessibleName;
         const tooltip = this._rainTooltip;
         const layer = this._rainTooltipLayer;
         const sync = () => {
-            if (!this.active || this._dashboard || this._pickingCity || !(row.hover || row.has_key_focus())) {
-                tooltip.hide();
+            if (!this.active || this._picker.visible || !(row.hover || row.has_key_focus())) {
+                if (this._tooltipOwner === row) {
+                    this._tooltipOwner = null;
+                    tooltip.hide();
+                }
                 return;
             }
             const [stageX, stageY] = row.get_transformed_position();
@@ -809,14 +929,28 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
                 tooltip.hide();
                 return;
             }
-            tooltip.text = period;
-            const [, width] = tooltip.get_preferred_width(-1);
+            this._tooltipOwner = row;
+            tooltip.text = text;
+            tooltip.set_size(-1,-1);
+            const [, naturalWidth] = tooltip.get_preferred_width(-1);
+            const width = Math.min(naturalWidth,layer.width);
+            tooltip.set_size(width,-1);
             const [, height] = tooltip.get_preferred_height(width);
+            const beside = x + row.width + px(6);
+            const fitsBeside = beside + width <= layer.width;
+            const left = fitsBeside ? beside : x;
+            const top = fitsBeside ? y + (row.height - height) / 2 : y + row.height + px(4);
             tooltip.set_position(
-                Math.max(0, Math.min(x + row.width + px(6), layer.width - width)),
-                Math.max(0, Math.min(y + (row.height - height) / 2, layer.height - height)));
+                Math.max(0, Math.min(left, layer.width - width)),
+                Math.max(0, Math.min(top, layer.height - height)));
             tooltip.show();
         };
+        row.connect('destroy', () => {
+            if (this._tooltipOwner === row) {
+                this._tooltipOwner = null;
+                tooltip.hide();
+            }
+        });
         row.connect('notify::hover', sync);
         row.connect('key-focus-in', sync);
         row.connect('key-focus-out', sync);
@@ -827,13 +961,12 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             }
             return Clutter.EVENT_PROPAGATE;
         });
-        this._weatherDetails.add_child(row);
     }
 
     _renderWeatherDay(day, city) {
         const sky = Weather.skyOf(day.icon);
         const atmosphere = this._settings.get_boolean('local-atmosphere');
-        let classes = 'isle-cal-weather-view';
+        let classes = this._dashboard ? 'isle-cal-weather-view isle-weather-dashboard' : 'isle-cal-weather-view';
         if (atmosphere)
             classes += this._dashboard ? ` isle-weather-atmosphere isle-weather-sky-${sky}` : ` isle-weather-sky-${sky}`;
         if (!this._dashboard)
@@ -841,7 +974,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         if (this._weatherView.style_class !== classes) this._weatherView.style_class = classes;
         const intensity = atmosphere ? this._settings.get_int('local-intensity') : 0;
         const style = this._dashboard ? (atmosphere ? Local.weatherGradient(sky,intensity) : '') +
-            ' padding: 6px 10px; spacing: 2px;' : null;
+            ` ${dashboardCardStyle}` : null;
         if (this._weatherView.get_style() !== style) this._weatherView.set_style(style);
         if (!this._dashboard) {
             const color = Local.weatherSurfaceTint(sky,intensity);
@@ -860,12 +993,19 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._weatherSummary.text = [day.summary, `↑${day.high}° ↓${day.low}°`].filter(Boolean).join('  ·  ');
             this._weatherDetails.destroy_all_children();
             this._rainTooltip.hide();
-            for (const text of day.details)
-                this._weatherDetails.add_child(this._dashboard
-                    ? weatherDetail(text, atmosphere)
-                    : weatherDetail(text, true, OVERVIEW_METRIC_ICON_SIZE));
-            if (!this._dashboard && day.rain)
-                this._addRainReading(day.rain);
+            if (this._dashboard) {
+                for (const reading of day.readings)
+                    this._weatherDetails.add_child(conditionReading(...reading));
+                const rain = conditionReading('Rain','Hourly rain chance',day.rain ? `${day.rain.chance}%` : null);
+                if (day.rain)
+                    this._attachWeatherTooltip(rain,day.rain.period,`Hourly rain chance ${day.rain.chance}% · ${day.rain.period}`);
+                this._weatherDetails.add_child(rain);
+            } else {
+                for (const text of day.details)
+                    this._weatherDetails.add_child(weatherDetail(text,true,OVERVIEW_METRIC_ICON_SIZE));
+                if (day.rain)
+                    this._addRainReading(day.rain);
+            }
             this._weatherHours.destroy_all_children();
             this._weatherGraph.setHours(day.hours);
             const fallback = this._dashboard && !this._localGraph;
@@ -913,9 +1053,12 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     }
     _closePicker() {
         this._pickingCity=false;
+        this._pickingPollen=false;
+        if (this._pollenButton) this._pollenButton.checked = false;
         this._picker.hide();this._pickerLayer.hide();this._syncPickerStyle();
     }
     _buildPicker(sources, city) {
+        this._pickerFrame.set_position(0,0);
         this._picker.destroy_all_children();
         const list=this._pickerList=new St.BoxLayout({...VERTICAL,style:'spacing: 2px;',x_expand:true});
         const rows=[];
@@ -937,11 +1080,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const overviewLimit = px(this.pageHeight - 48);
         const many = this._dashboard ? sources.length > 6 : list.get_preferred_height(-1)[1] > overviewLimit;
         if(many){
-            this._picker.remove_child(list);
-            const scroll=new St.ScrollView({hscrollbar_policy:St.PolicyType.NEVER,vscrollbar_policy:St.PolicyType.AUTOMATIC,x_expand:true});
-            scroll.set_child(list);this._picker.add_child(scroll);
             const height=rows.slice(0,6).reduce((sum,row)=>sum+Math.ceil(row.get_preferred_height(-1)[1]),0)+px(12);
-            scroll.set_height(Math.min(height,this._dashboard ? px(this.pageHeight-64) : overviewLimit));
+            this._scrollPicker(list,Math.min(height,this._dashboard ? px(this.pageHeight-64) : overviewLimit));
         }
         // Measure the actual label widths, not the number of rows times a guessed height.
         const natural=Math.ceil(list.get_preferred_width(-1)[1])+px(many?28:12);
@@ -949,13 +1089,89 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._picker.set_size(width,-1);
         this._pickerFrame.set_size(width,-1);
     }
+
+    _scrollPicker(content,height) {
+        this._picker.remove_child(content);
+        const scroll = new St.ScrollView({hscrollbar_policy:St.PolicyType.NEVER,
+            vscrollbar_policy:St.PolicyType.AUTOMATIC,x_expand:true});
+        scroll.set_child(content);
+        scroll.set_height(height);
+        this._picker.add_child(scroll);
+        return scroll;
+    }
+    _togglePollenPicker() {
+        const wasOpen = this._pickingPollen;
+        this._closePicker();
+        if (wasOpen || !this._pollenData) return;
+        this._rainTooltip.hide();
+        this._pickingPollen = this._pollenButton.checked = true;
+        this._picker.show();
+        this._pickerLayer.show();
+        this._syncPickerStyle();
+        this._buildPollenPicker();
+    }
+
+    _buildPollenPicker() {
+        this._pickerSources = null;
+        this._picker.destroy_all_children();
+        const content = new St.BoxLayout({...VERTICAL,x_expand:true});
+        this._picker.add_child(content);
+        renderPollen(content,this._pollenData);
+        const viewportWidth = this._content.width || px(300);
+        const node = this._picker.get_theme_node();
+        const minimumWidth = content.get_preferred_width(-1)[0] + node.get_horizontal_padding();
+        const width = Math.min(viewportWidth,Math.max(px(300),Math.ceil(minimumWidth)));
+        this._picker.set_size(width,-1);
+        this._pickerFrame.set_size(width,-1);
+        const viewportHeight = this._content.height;
+        if (viewportHeight > 0 && this._picker.get_preferred_height(width)[1] > viewportHeight) {
+            const availableHeight = Math.floor(viewportHeight - node.get_vertical_padding());
+            const scroll = this._scrollPicker(content,Math.max(1,availableHeight));
+            scroll.can_focus = true;
+            scroll.accessible_name = 'Pollen forecast';
+            scroll.connect('key-press-event',(_actor,event)=>{
+                const adjustment = scroll.vadjustment;
+                const {lower,upper,page_size:page,step_increment:step,value} = adjustment;
+                let next;
+                switch (event.get_key_symbol()) {
+                case Clutter.KEY_Up: next = value - step; break;
+                case Clutter.KEY_Down: next = value + step; break;
+                case Clutter.KEY_Page_Up: next = value - page; break;
+                case Clutter.KEY_Page_Down: next = value + page; break;
+                case Clutter.KEY_Home: next = lower; break;
+                case Clutter.KEY_End: next = upper - page; break;
+                default: return Clutter.EVENT_PROPAGATE;
+                }
+                adjustment.value = Math.max(lower,Math.min(upper - page,next));
+                return Clutter.EVENT_STOP;
+            });
+            scroll.grab_key_focus();
+        }
+        this._positionPicker(this._pollenButton,width,true);
+    }
+
+    _positionPicker(anchor,width,alignEnd=false) {
+        const [stageX,stageY] = anchor.get_transformed_position?.() ?? [0,0];
+        // The overlay fills the content box, which already has an allocation
+        // when the hidden picker layer is first shown.
+        const [ok,x,y] = this._content.transform_stage_point?.(stageX,stageY) ?? [false,0,0];
+        if (!ok) return;
+        const [,height] = this._picker.get_preferred_height(width);
+        const below = y + anchor.height + px(4);
+        const left = alignEnd ? x+anchor.width-width : x;
+        const top = below+height<=this._content.height ? below : y-height-px(4);
+        this._pickerFrame.set_position(
+            Math.max(0,Math.min(left,this._content.width-width)),
+            Math.max(0,Math.min(top,this._content.height-height)));
+    }
+
     _chooseCity(city) {
         this._closePicker();
         this._selectedCity=city;
         this._sync(true);
     }
     _pick(date) {
-        if (this._pickingCity)
+        if (this._picker.visible)
             this._closePicker();
         this._date = date.getTime();
         this._render();
@@ -995,25 +1211,28 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             return;
         }
         const large = this._large;
-        const height = plotHeight(this.pageHeight);
+        const height = graphPlotHeight(this.pageHeight);
+        const sky = large ? 70 : 64;
         this._sidebar.set_style(forecastPanelStyle);
         this._sidebar.width=px(large?220:192);
         this._sideColumn.width=this._sidebar.width;
         if(this._skeletonSidebar){
             this._skeletonSidebar.width=this._sidebar.width;
-            this._skeletonPlot.set_style(`height: ${height}px; border-radius: 8px; background-color: rgba(255,255,255,0.08);`);
+            this._skeletonSky.set_size(px(sky),px(sky));
+            this._skeletonPlot.set_style(`${dashboardGraphStyle(height)} border-radius: 8px; background-color: rgba(255,255,255,0.08);`);
         }
         this._sidebar.x_expand=false;
         this._sidebar.x_align=Clutter.ActorAlign.END;
-        const sky = large ? 64 : 58;
         this._sky.set_style(`width: ${sky}px; height: ${sky}px;`);
         // Temperature and alternate metrics request the same drawing height.
-        this._weatherGraph._plot?.set_style(`height: ${graphPlotHeight(this.pageHeight)}px;`);
+        this._weatherGraph._plot?.set_style(dashboardGraphStyle(height));
         this._alternateKey=null;
     }
     onPageHeight() {
         this._applyCardSize();
-        if (this._picker?.visible)
+        if (this._dashboard && (this._pickingCity || this._pickingPollen))
+            this._closePicker();
+        else if (this._pickingCity)
             this._buildPicker(this._sources(),this._selectedCity);
         if (this.active)
             this._render();
@@ -1021,7 +1240,6 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     clockChanged() {if(this.active){this._shownWeather=null;this._sync();}}
     _syncExtra(state,city,date) {
         const now=this._supplement.forecastTime();
-        const sample=modelSample(state,date,city,now);
         const bounds=cityBounds(date,city.timezone,12);
         const location=city.location;
         let coords=null,eventKey=null;
@@ -1032,11 +1250,6 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             }
         }catch(_){}
         if(eventKey!==this._eventKey){this._eventKey=eventKey;this._events=eventKey?dayEvents(coords,bounds):null;}
-        const pressure=sample?.pressure_msl??null,visibility=sample?.visibility??null;
-        const bearing=windBearing(sample),windName=bearing?.name??null;
-        const pressureText=pressure===null?null:`${Math.round(pressure)} hPa`;
-        const dew=tempText(sample?.dew_point_2m);
-        const visText=visibility===null?null:`${Number((visibility/1000).toFixed(1))} km`;
         const time=t=>{
             if(t===null||t===undefined)return '—';
             const dt=GLib.DateTime.new_from_unix_utc(Math.round(t/1000));
@@ -1053,10 +1266,9 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const sunRows=[eventText(rise,!!sun),eventText(set,!!sun)];
         const moonRows=[eventText(moon?.rise,!!moon),eventText(moon?.set,!!moon)];
         const sunTitle='Sun'+(nativeRise!==null&&nativeSet!==null?'':' · approx.');
-        const key=JSON.stringify([pressure,pressureText,dew,visText,windName,bearing,sunTitle,sunRows,moonRows,daylight,eventKey]);
+        const key=JSON.stringify([sunTitle,sunRows,moonRows,daylight,eventKey]);
         if(key!==this._extraKey){
-            this._extraKey=key;this._detailsHost.destroy_all_children();this._astroHost.destroy_all_children();
-            this._detailsHost.add_child(weatherDetails({pressure,pressureText,dew,visText,windName,bearing}));
+            this._extraKey=key;this._astroHost.destroy_all_children();
             const daylightText=daylight===null?'Daylight unavailable':`${durationText(daylight)} daylight`;
             const [sunTile,moonTile]=astronomyTiles({sunTitle,sunRows,moonRows,solar,lunar,phase,daylightText});
             this._sunTile=sunTile;
@@ -1074,27 +1286,32 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const weatherState=this._supplement.state('weather'),airState=this._supplement.state('air');
         const weather=daySupplement(weatherState?.rows,bounds);
         const air=daySupplement(airState?.rows,bounds);
-        const gust=maxMetric(weather,'wind_gusts_10m'),rain=maxMetric(weather,'precipitation_probability'),amount=maxMetric(weather,'precipitation'),uv=maxMetric(weather,'uv_index'),aqi=maxMetric(air,'european_aqi');
+        const {pressure_msl:pressure,dew_point_2m:dewPoint,visibility} = modelSample(weatherState,date,city,this._supplement.forecastTime()) ?? {};
+        const pressureText=Number.isFinite(pressure)?`${Math.round(pressure)} hPa`:null;
+        const dew=tempText(dewPoint);
+        const visText=Number.isFinite(visibility)?`${Number((visibility/1000).toFixed(1))} km`:null;
+        const uv=maxMetric(weather,'uv_index');
+        const attachTooltip=(...args)=>this._attachWeatherTooltip(...args);
+        const detailsKey=JSON.stringify([key,+date,pressureText,dew,visText,uv,!!weatherState?.stale]);
+        if (detailsKey!==this._detailsKey) {
+            this._detailsKey=detailsKey;
+            this._detailsHost.destroy_all_children();
+            this._detailsHost.add_child(weatherDetails({pressureText,dew,visText,uv,stale:weatherState?.stale},null,attachTooltip));
+        }
+        const gust=maxMetric(weather,'wind_gusts_10m');
+        const rain=maxMetric(weather,'precipitation_probability');
+        const amount=weatherState?.daily?.[civilKey(date)]?.precipitation_sum??null;
+        const aqi=maxMetric(air,'european_aqi');
         const airGate=this._supplement.gate('air');
         const loading=!airState?.rows&&['pending','spacing','cooldown','ready'].includes(airGate.reason);
-        const airStatus=loading?(airGate.reason==='pending'?'Loading…':'Waiting…'):
-            airGate.reason==='budget'?'Daily request limit reached':
-            airGate.reason==='backoff'?'Provider backoff':airGate.reason==='failure'?'Air forecast unavailable':null;
-        const now=this._supplement.forecastTime();
-        const civilToday=city?localDate(city,now):civil(new Date(now));
-        const pollenDay=+date>=+civilToday&&+date<+plusDays(civilToday,4);
-        const pollen=pollenCoverage(key)&&pollenDay?pollenPeaks(air):[];
-        const pollenKey=JSON.stringify([key,+date,pollen,airStatus,!!airState?.stale]);
-        if(pollenKey!==this._pollenKey){
-            this._pulse.stop();this._pollenBar=null;this._pollenKey=pollenKey;this._pollenTile.destroy_all_children();
-            this._pollenBar=renderPollen(this._pollenTile,{pollen,covered:pollenCoverage(key),pollenDay,airStatus,loading,stale:airState?.stale});
-        }
         const stale=!!(weatherState?.stale&&weather.length||airState?.stale&&air.length);
-        const signature=JSON.stringify([key,+date,gust,rain,amount,uv,aqi,airStatus,stale]);
+        const signature=JSON.stringify([key,+date,gust,rain,amount,aqi,stale,loading]);
         if(signature!==this._supplementKey){
-            this._pulse.stop();this._aqiBar=null;this._supplementKey=signature;this._supplementTile.destroy_all_children();
-            this._aqiBar=renderDailyPeaks(this._supplementTile,{gust,rain,amount,uv,aqi,uvText:uv===null?'':uvCategory(uv),aqiText:aqi===null?'':aqiCategory(aqi),stale,loading});
+            this._pulse.stop();
+            this._supplementKey=signature;
+            this._aqiBar=renderDailyConditions(this._dailyConditions,{gust,rain,amount,aqi,stale,loading},null,attachTooltip);
         }
+        this._syncPollen(city,key,date,airState,air,loading,airGate.reason);
         this._syncLoadingPulse();
         for(const [name,b] of this._metricButtons)b.checked=name===this._metric;
         const other=this._metric!=='Temperature';this._alternate.visible=other;
@@ -1112,6 +1329,40 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const markers=metricAnnotations(series,field,unit,city);
         this._alternate.add_child(markers);
     }
+    _syncPollen(city,key,date,state,air,loading,reason) {
+        this._pollenButton.visible = pollenCoverage(key);
+        if (!this._pollenButton.visible) {
+            if (this._pickingPollen) this._closePicker();
+            this._pollenData = null;
+            return;
+        }
+
+        const today = localDate(city,this._supplement.forecastTime());
+        const inRange = +date >= +today && +date < +plusDays(today,4);
+        const readings = pollenPeaks(inRange ? air : []);
+        const available = readings.filter(({value})=>value !== null);
+        const strongest = Math.max(-1,...available.map(r=>r.level??-1));
+        const level = strongest < 0 ? null : strongest;
+        const history = recentPollen(state,today,city.timezone);
+        const species = Object.keys(history).map(field=>field.split('_')[0]);
+        const recent = {days:POLLEN_HISTORY_DAYS, species};
+        const airStatus = {pending:'Loading pollen forecast…',budget:'Daily request limit reached',backoff:'Provider backoff'};
+        const availability = !inRange ? 'Forecast unavailable for this date' :
+            !available.length ? airStatus[reason] ?? (loading ? 'Waiting for pollen forecast…' : 'Pollen forecast unavailable') :
+            level === null ? `No pollen forecast in ${available.length} of ${readings.length} types` :
+            `Daily peaks · ${available.length} of ${readings.length} types available`;
+        const calendar = GLib.DateTime.new_local(date.getFullYear(),date.getMonth()+1,date.getDate(),12,0,0);
+        const status = `${cleanDate(calendar.format('%b %e'))} · ${availability}${state?.stale&&available.length ? ' · cached' : ''}`;
+        const data = {readings,status,recent};
+        const signature = JSON.stringify(data);
+        if (signature === this._pollenSignature && this._pollenData) return;
+        this._pollenSignature = signature;
+        this._pollenData = data;
+        this._pollenButton.update(level,availability);
+        if (this._pickingPollen)
+            this._buildPollenPicker();
+    }
+
     _syncLoadingPulse(){
         if(!this._pulse)return;
         const active=this.active&&this.mapped&&St.Settings.get().enable_animations;
@@ -1120,7 +1371,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             return;
         }
         const loading=this._skeleton?.visible&&['pending','spacing','cooldown','ready'].includes(this._supplement?.gate('weather').reason);
-        const bars=loading?this._skeletonBars:this._scroll?.visible?[this._pollenBar,this._aqiBar].filter(Boolean):[];
+        const bars=loading?this._skeletonBars:this._scroll?.visible?[this._aqiBar].filter(Boolean):[];
         this._pulse.sync(bars??[],active);
     }
     _scheduleEligibility(){
@@ -1145,15 +1396,18 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._selectorLabel.text=city?.name??localName;
         this._citySelector.reactive=sources.length>1;
         this._citySelector.can_focus=sources.length>1;
-        this._picker.visible=!!this._pickingCity&&sources.length>1;
+        const country = source?.country ?? source?.location?.get_country_name?.() ?? '';
+        if (this._cityCountry.text !== country) this._cityCountry.text = country;
+        this._cityCountry.visible = !!country;
+        this._picker.visible=(!!this._pickingCity&&sources.length>1)||!!this._pickingPollen;
         this._pickerLayer.visible=this._picker.visible;
-        if(this._picker.visible){
+        if (this._pickingCity&&this._picker.visible){
             this._syncPickerStyle();
             if(this._pickerLocalName!==localName||!this._pickerSources||this._pickerSources.length!==sources.length||sources.some((s,i)=>!sameCity(s,this._pickerSources[i]))||!sameCity(city,this._pickerSelected)){
                 this._pickerSources=sources;this._pickerSelected=city;this._pickerLocalName=localName;
                 this._buildPicker(sources,city);
             }
-        }else {this._pickingCity=false;this._syncPickerStyle();}
+        }else if (!this._pickingPollen) {this._pickingCity=false;this._syncPickerStyle();}
         // No GWeather forecast, refresh or city-cache calls. Select only the
         // current location; even when loading, start the Open-Meteo request.
         if(this.active)this._supplement.ensure(key,Date.now(),manual,source?.timezone);
@@ -1161,6 +1415,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._scheduleEligibility();
         this._renderSource = source;
         this._render();
+        if (this._dashboard && this._pickingCity)
+            this._positionPicker(this._citySelector,this._picker.width);
     }
 
     _render() {
@@ -1192,24 +1448,30 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         if(dashboard&&available&&!selected&&!this._skeleton)this._buildSkeleton();
         if(this._skeleton)this._skeleton.visible=dashboard&&available&&!selected;
         this._message.visible=!available||(!dashboard&&!selected);
-        this._cityCredit.visible=!!selected;
         const status=available?this._supplement.status('weather'):'Set a location in GNOME Weather or choose a World Clock city';
         this._message.text=status;
-        if(this._skeleton?.visible&&this._skeletonStatus.text!==status)this._skeletonStatus.text=status;
+        this._emptyCard.visible=dashboard&&!available;
+        if (dashboard)
+            this._placeDashboardIdentity(selected ? this._weatherView : available ? this._skeletonCard : this._emptyCard);
+        this._cityBar.visible=dashboard;
+        const update = dashboard&&available
+            ? weatherUpdateText(selected ? state : null,+now,this._supplement.gate('weather').reason==='pending',status)
+            : '';
+        if (this._cityName.text !== update) this._cityName.text = update;
+        this._cityUpdate.visible=!!this._cityName.text;
+        this._cityCredit.text='Data: Open-Meteo · CAMS ENSEMBLE';
+        this._cityCredit.visible=dashboard ? available : !!selected;
         this._sideColumn.visible=this._sidebar.visible=this._stripHeader.visible=this._detailPair.visible=dashboard&&!!selected;
         // Keep the five-day Overview strip hidden at the regular page height.
         this._strip.visible=dashboard&&!!selected;
-        if (!selected || this._pickingCity)
+        if (!selected && this._pickingPollen)
+            this._closePicker();
+        if (!selected || this._picker.visible)
             this._rainTooltip.hide();
         if(!selected){
             this._overviewTint.hide();
             this._syncLoadingPulse();this._sky.stop();this._shownWeather=null;return;
         }
-        this._cityBar.visible=dashboard;
-        if (dashboard)
-            this._cityName.text=state?.stale?'Cached forecast':this._supplement.pending.size?'Updating…':' ';
-        this._cityCredit.text='Data: Open-Meteo · CAMS ENSEMBLE';
-        this._cityCredit.visible=!!this._cityCredit.text;
         this._cityStatus.visible=false;this._weatherTop.visible=true;
         if (!dashboard) {
             this._alternate.visible=false;
@@ -1221,7 +1483,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             : selected.day;
         this._renderWeatherDay(day,source);
         if (this._sky._icon) {
-            const iconStyle = dashboard && this._sky._localArt ? `icon-size: ${this._large ? 58 : 50}px;` : '';
+            const iconSize = this._sky._localArt ? (this._large ? 64 : 56) : (this._large ? 48 : 44);
+            const iconStyle = dashboard ? `icon-size: ${iconSize}px;` : '';
             if (this._sky._icon.get_style() !== iconStyle) this._sky._icon.set_style(iconStyle);
         }
         if (dashboard) {
@@ -1237,16 +1500,21 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._stripKey=stripKey;this._strip.destroy_all_children();
             const low=dashboard ? Math.min(...days.map(d=>d.day.low).filter(Number.isFinite)) : null;
             const high=dashboard ? Math.max(...days.map(d=>d.day.high).filter(Number.isFinite)) : null;
-            for(const item of days){
-                const title=item.today?'Today':cleanDate(GLib.DateTime.new_local(item.date.getFullYear(),item.date.getMonth()+1,item.date.getDate(),12,0,0).format('%a %e'));
+            for(const [i,item] of days.entries()){
+                const calendar = GLib.DateTime.new_local(item.date.getFullYear(),item.date.getMonth()+1,item.date.getDate(),12,0,0);
+                const title = item.today ? 'Today' : cleanDate(calendar.format(dashboard ? '%a' : '%a %e'));
                 const geometry = dashboard ? rangeGeometry(item.day,low,high) : null;
-                this._strip.add_child(forecastRow(item,title,item===selected,colorful,geometry,()=>this._pick(item.date),null,compactSize));
+                const row = dashboard ? {...item,calendarDate:cleanDate(calendar.format('%b %e'))} : item;
+                this._strip.add_child(forecastRow(row,title,item===selected,colorful,geometry,()=>this._pick(item.date),null,compactSize,dashboard&&i>0,dashboard&&days[i-1]===selected));
             }
         } else {
-            this._strip.get_children().forEach((row,i) => {
+            this._strip.get_children().forEach((entry,i) => {
+                const row = entry.forecastButton ?? entry;
                 const checked = days[i] === selected;
-                if (row.checked !== checked)
-                    setForecastSelected(row,checked,compactSize);
+                const previousSelected = dashboard && days[i-1] === selected;
+                const dividerOpacity = checked || previousSelected ? 0 : 255;
+                if (row.checked !== checked || (row.forecastDivider && row.forecastDivider.opacity !== dividerOpacity))
+                    setForecastSelected(row,checked,compactSize,previousSelected);
             });
         }
     }

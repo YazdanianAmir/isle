@@ -9,7 +9,7 @@ const sin = a => Math.sin(a * RAD), cos = a => Math.cos(a * RAD);
 const atan2 = (y,x) => Math.atan2(y,x) / RAD;
 const asin = x => Math.asin(Math.max(-1,Math.min(1,x))) / RAD;
 const wrap = x => ((x % 360) + 360) % 360;
-const SUN_HORIZON = -.833; // Sea-level sunrise/sunset threshold in degrees.
+export const SUN_HORIZON = -.833; // Sea-level sunrise/sunset threshold in degrees.
 const HORIZON_STEP = 10 * 60000;
 function orbitalPosition(time, moon) {
     const d = time/86400000 + 2440587.5 - 2451543.5;
@@ -118,7 +118,10 @@ function trajectoryPosition(trajectory, now, moon) {
 
 export function solarPosition(solar, now) {
     const position = trajectoryPosition(solar, now, false);
-    return position && {...position, isDay: position.elevation >= 0};
+    if (!position) return null;
+    const before = horizontalAltitude(now - 60000, ...solar.coords, false);
+    const after = horizontalAltitude(now + 60000, ...solar.coords, false);
+    return {...position, isDay:position.elevation >= 0, rising:after >= before};
 }
 
 export function lunarPosition(lunar, now) {

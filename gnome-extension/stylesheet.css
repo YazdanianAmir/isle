@@ -1798,6 +1798,15 @@
 #isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-hour-time { font-size: 8.4975pt; color: rgba(255, 255, 255, 0.75); }
 #isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-hour-icon { icon-size: 18px; }
 #isleIsland .isle-calendar-roomy .isle-weather-atmosphere .isle-cal-weather-hour-temp { font-size: 10.0425pt; }
+#isleIsland .isle-calendar-roomy .isle-weather-dashboard .isle-cal-weather-big {
+  font-size: 35.7pt;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+}
+#isleIsland .isle-calendar-roomy .isle-weather-forecast-weekday {
+  font-size: 11pt;
+  font-weight: 600;
+}
 /* END ISLE WEATHER APPEARANCE */
 
 /* BEGIN ISLE WEATHER GRAPH */

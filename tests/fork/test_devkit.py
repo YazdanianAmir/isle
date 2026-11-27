@@ -57,6 +57,7 @@ class DevkitTests(unittest.TestCase):
         self.assertEqual(child['GTK_A11Y'], 'none')
         self.assertEqual(child['ADW_DISABLE_PORTAL'], '1')
         self.assertEqual(child['GTK_USE_PORTAL'], '0')
+        self.assertEqual(child['TMPDIR'], '/tmp')
         self.assertEqual(child['DCONF_PROFILE'], '/project/devkit-dconf-profile')
 
     def test_command(self):
@@ -64,9 +65,21 @@ class DevkitTests(unittest.TestCase):
         cmd=d.sandbox_command('/usr/bin/bwrap',runtime,sock,private,Path('/fork/scripts/devkit.py'),Path('/log'))
         self.assertIn('--unshare-pid',cmd); self.assertIn('--die-with-parent',cmd)
         self.assertIn('--new-session',cmd)
-        i=cmd.index(str(private)); self.assertEqual(cmd[i-1:i+2],['--bind',str(private),str(runtime)])
+        i=cmd.index('--tmpfs')
+        self.assertEqual(cmd[i-2:i+8],
+                         ['--perms','01777','--tmpfs','/tmp',
+                          '--bind',str(private),str(private),
+                          '--bind',str(private),str(runtime)])
         i=cmd.index(str(sock)); self.assertEqual(cmd[i-1:i+2],['--ro-bind',str(sock),str(runtime/d.HOST_DISPLAY)])
         self.assertIn('dbus-run-session',cmd); self.assertNotIn('--unsafe-mode',cmd)
+
+    def test_temporary_entry_point_and_log_are_reexposed(self):
+        runtime = Path('/run/user/1000')
+        script = Path('/tmp/checkout/scripts/devkit.py')
+        log = Path('/tmp/state/devkit.log')
+        cmd = d.sandbox_command('bwrap',runtime,runtime/'wayland-0',Path('/tmp/private'),script,log)
+        i = cmd.index('--')
+        self.assertEqual(cmd[i-6:i],['--ro-bind',str(script),str(script),'--bind',str(log),str(log)])
 
     def test_portal_activation_filtered(self):
         with tempfile.TemporaryDirectory() as t:

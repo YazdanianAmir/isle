@@ -71,7 +71,7 @@ def child_env(env, profile):
     result = {key: value for key, value in env.items() if key not in REMOVE and not key.startswith(('PIPEWIRE_', 'WIREPLUMBER_')) and key not in ('PULSE_RUNTIME_PATH', 'PULSE_COOKIE', 'PULSE_CLIENTCONFIG')}
     result.update(DCONF_PROFILE=str(profile), WAYLAND_DISPLAY=HOST_DISPLAY,
                   XDG_SESSION_TYPE='wayland', GDK_BACKEND='wayland',
-                  ISLE_DEVKIT_PRIVATE='1', HISTFILE='/dev/null',
+                  ISLE_DEVKIT_PRIVATE='1', HISTFILE='/dev/null', TMPDIR='/tmp',
                   GIO_USE_VFS='local', GVFS_DISABLE_FUSE='1',
                   GTK_A11Y='none', ADW_DISABLE_PORTAL='1', GTK_USE_PORTAL='0')
     result.update(PIPEWIRE_RUNTIME_DIR=env['XDG_RUNTIME_DIR'], PIPEWIRE_REMOTE=PIPEWIRE_SOCKET)
@@ -228,13 +228,21 @@ def prepare_session(project, private, host_env, output, weather_scenario=None):
 
 
 def sandbox_command(bwrap, runtime, socket, private, script, log):
-    # Mount namespace hides even the absolute /run/user/UID/{bus,systemd/private}
-    # paths used by libraries. Only the host display socket is brought back.
-    return [bwrap, '--unshare-pid', '--die-with-parent', '--new-session',
-            '--bind', '/', '/', '--dev-bind', '/dev', '/dev', '--proc', '/proc',
-            '--bind', str(private), str(runtime),
-            '--ro-bind', str(socket), str(runtime / HOST_DISPLAY),
-            '--', 'dbus-run-session', '--config-file='+str(private / 'session.conf'), '--', sys.executable, str(script), '--inside', str(log)]
+    # Xwayland uses absolute paths in /tmp. A private mount keeps its
+    # display locks and sockets out of the host and other Devkit sessions.
+    temporary = Path('/tmp')
+    cmd = [bwrap, '--unshare-pid', '--die-with-parent', '--new-session',
+           '--bind', '/', '/', '--dev-bind', '/dev', '/dev', '--proc', '/proc',
+           '--perms', '01777', '--tmpfs', str(temporary),
+           '--bind', str(private), str(private),
+           '--bind', str(private), str(runtime),
+           '--ro-bind', str(socket), str(runtime / HOST_DISPLAY)]
+    # Keep the inner entry point and retained log accessible from a temp checkout.
+    for path, option in ((script, '--ro-bind'), (log, '--bind')):
+        if path.is_relative_to(temporary):
+            cmd.extend((option, str(path), str(path)))
+    return cmd + ['--', 'dbus-run-session', '--config-file='+str(private / 'session.conf'),
+                  '--', sys.executable, str(script), '--inside', str(log)]
 
 
 def stop(proc):

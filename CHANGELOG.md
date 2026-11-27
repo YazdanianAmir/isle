@@ -10,7 +10,25 @@ All notable changes to Isle are listed here. The format follows
 
 - Show the selected city’s local time after a centered dot on Today when its UTC offset differs from the system’s. Place it beside the city selector in Weather Overview and beside the date in Dashboard. Use Isle’s clock format and the existing Weather refresh.
 
+### Changed
+
+- Reorganize the expanded Weather Dashboard with the city picker and weather fetch age inside the primary card, two metric grids, a combined full-width Sun and Moon presentation, and a three-column forecast sidebar. Match the Dashboard loading skeleton to the new layout.
+- Give the Sun and Moon trajectories more drawing height and match the solar status to the live trajectory color. Balance the primary conditions, align the icon-led metric grids, and use consistent forecast columns with larger art and longer range tracks. Mirror the refinements in loading placeholders.
+- Show the provider's daily precipitation total and use compact severity pills for UV and EU AQI. Put Pollen in the Daily conditions heading for covered cities, with selected-date readings and recent cached activity in an overlay.
+
 ### Fixed
+
+- Give Devkit a private temporary filesystem so Xwayland startup can proceed when host X11 display locks are occupied.
+- Let the Dashboard plot canvases yield height before the scroll viewport overflows, fit seven 42 px forecast illustrations with compact row insets, and render both metric-grid rules as shared overlays.
+- Gather the primary card spacing above the graph tabs and align its conditions around a shorter divider. Split the metric-grid column rules into two inset segments.
+- Reserve space for the primary temperature and summary beside the animated artwork.
+- Allocate inset Forecast dividers in the gaps between unselected buttons.
+- Center the Dashboard’s secondary readings with native Clutter alignment inside the full-width column to keep text on whole pixels. Round measured row heights before stacking the readings.
+- Anchor the Dashboard city picker to the current selector position and dismiss it when scrolling or a card transition moves the selector.
+- Keep overflowing Pollen details reachable through the scrollable picker at elevated text scale.
+- Align Pollen concentrations and severity pills in columns and label cached history as the seven days before Today.
+- Populate Devkit daily precipitation totals using the samples ending at 01:00 through the next midnight. Preserve zero for dry days and show unavailable when a sample is missing.
+- Blend the active solar trajectory through the civil, nautical and astronomical twilight colors. Apply the same palette to the live marker, glow and Day, Dawn, Dusk or Night status.
 
 - Fill the expanded Weather Dashboard with taller hourly, Sun and Moon plots and evenly spaced forecast entries. Keep the columns aligned at the bottom.
 - Use the current Weather clock for Today’s Moon phase, disk and illumination, refreshed in place. Use city-local noon for forecast dates and show illumination to one decimal place.
