@@ -95,7 +95,8 @@ function forecastHour(row, city, unit) {
 function rollingHours(rows, city, now, unit) {
     const end = now + 10 * 3600000;
     return (rows ?? []).filter(row => row.time >= now && row.time < end &&
-        Number.isFinite(row.temperature_2m)).map(row => forecastHour(row,city,unit));
+        Number.isFinite(row.temperature_2m))
+        .map(row => ({...forecastHour(row,city,unit), celsius:row.temperature_2m}));
 }
 
 export function forecastDays(state,city,now=new Date(),unit=temperatureUnit(),overview=false) {
@@ -367,7 +368,7 @@ function metricAnnotations(series, field, unit, city) {
 }
 export const WeatherPage = GObject.registerClass(class WeatherPage extends Page {
     _init(daemon, settings, {height}) {
-        super._init(daemon, {style_class: 'isle-page isle-calendar-roomy', layout_manager: new Clutter.BoxLayout({orientation: Clutter.Orientation.VERTICAL}), height});
+        super._init(daemon, {style_class: 'isle-page isle-calendar-roomy', layout_manager: new Clutter.BinLayout(), height});
         this.name = 'weather';
         this._regularHeight = height;
         this._large = false;
@@ -386,8 +387,29 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._pulse=new LoadingPulse(this);
         this.connect('notify::mapped',()=>this._syncLoadingPulse());
         const animationSettings=St.Settings.get();
-        const animationSignal=animationSettings.connect('notify::enable-animations',()=>this._syncLoadingPulse());
+        const animationSignal=animationSettings.connect('notify::enable-animations',()=>{
+            if (this.active)
+                this._render();
+        });
         this._supplement=new SupplementCache(()=>{if(this.active)this._sync();});
+        this._overviewTint = new St.DrawingArea({x_expand:true,y_expand:true,visible:false});
+        this._overviewTint.connect('repaint', area => {
+            const [,height] = area.get_surface_size();
+            if (!height || !this._overviewTintColor)
+                return;
+            const [r,g,b,alpha] = this._overviewTintColor;
+            const cr = area.get_context();
+            try {
+                const gradient = new Cairo.LinearGradient(0,0,0,height);
+                for (const [offset, strength] of [[0,0],[0.08,0.16],[0.3,1],[0.65,0.82],[1,0]])
+                    gradient.addColorStopRGBA(offset,r,g,b,alpha * strength);
+                cr.setSource(gradient);
+                cr.paint();
+            } finally {
+                cr.$dispose();
+            }
+        });
+        this.add_child(this._overviewTint);
         const root = this._root = new St.BoxLayout({...VERTICAL, x_expand:true, y_expand:true});
         this.add_child(root);
         const header = this._header = new St.BoxLayout({style:'spacing: 6px;', y_align:Clutter.ActorAlign.CENTER});
@@ -400,7 +422,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._selectorLabel.clutter_text.ellipsize=Pango.EllipsizeMode.END;
         this._citySelector.set_style('border-radius: 9px; padding: 4px 9px;');
         header.add_child(this._citySelector);
-        this._dateLabel = label('', 'isle-cal-day-name',{x_expand:true,x_align:Clutter.ActorAlign.END});
+        this._dateLabel = label('', 'isle-cal-day-name',{x_expand:true,x_align:Clutter.ActorAlign.START,
+            y_align:Clutter.ActorAlign.CENTER});
         this._dateLabel.clutter_text.ellipsize=Pango.EllipsizeMode.END;
         header.add_child(this._dateLabel);
         this._dashboardToggle = new St.Button({style_class:'isle-cal-today',can_focus:true});
@@ -418,6 +441,9 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._message = label('', 'isle-cal-city-weather-status',{x_align:Clutter.ActorAlign.CENTER,y_align:Clutter.ActorAlign.CENTER,visible:false});
         this._content.add_child(this._message);
         const card = this._buildWeather();
+        // Clutter maps parents before their children. The icon must be mapped
+        // before starting its implicit transitions.
+        this._sky._icon.connect('notify::mapped', () => this._syncSkyAnimation());
         // Scroll the entire forecast body, not the card alone. The card and graph
         // keep their natural heights, so annotations cannot fall into a separate
         // clipped viewport while the daily strip remains fixed below them.
@@ -516,6 +542,12 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._detailLeft.add_child(this._supplementTile);
         this._overviewHero = new St.BoxLayout({x_expand:true,y_expand:true,style_class:'isle-weather-overview-hero'});
         this._overviewConditions = new St.BoxLayout({style:'spacing: 6px;'});
+        // Move only the painted summary. Its original allocation keeps the
+        // temperature row, metrics and graph at their existing sizes.
+        this._weatherNow.connect('notify::allocation', () => {
+            if (!this._dashboard)
+                this._weatherSummary.translation_x = -this._weatherNow.get_allocation_box().x1;
+        });
         card.add_child(this._overviewHero);
         this._placePresentation();
         this._applyCardSize();
@@ -525,6 +557,8 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             if(this.active){this._shownWeather=null;this._sync();}
         })).filter(Boolean);
         this.connect('destroy',()=>{
+            this._shownWeather=null;
+            this._sky.stop();
             this._pulse?.stop(false);this._pulse=null;
             animationSettings.disconnect(animationSignal);
             if(bmsSignal)this._settings.disconnect(bmsSignal);
@@ -538,8 +572,14 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     _placePresentation() {
         const dashboard = this._dashboard;
         const card = this._weatherView;
-        if (dashboard)
-            this.set_style(null);
+        this._shownWeather = this._stripKey = null;
+        if (this._sky.playing)
+            this._sky.stop();
+        this.set_style(dashboard ? null : 'padding: 0;');
+        if (dashboard) {
+            this._overviewTint.hide();
+            this._weatherSummary.translation_x = 0;
+        }
         const conditions = dashboard ? this._overviewConditions : this._weatherTop;
         conditions.remove_child(this._sky);
         conditions.remove_child(this._weatherNow);
@@ -571,18 +611,20 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._strip.layout_manager.orientation = dashboard ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL;
         this._strip.layout_manager.homogeneous = !dashboard;
         this._strip.set_style(dashboard ? 'spacing: 2px;' :
-            'spacing: 4px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.12);');
+            'spacing: 4px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.12);');
         this._weatherTop.layout_manager.orientation = dashboard ? Clutter.Orientation.HORIZONTAL : Clutter.Orientation.VERTICAL;
         this._weatherTop.set_style(dashboard ? 'spacing: 8px; padding: 0 2px;' : 'spacing: 8px;');
         this._weatherTop.x_expand = dashboard;
         this._weatherTop.y_align = dashboard ? Clutter.ActorAlign.FILL : Clutter.ActorAlign.CENTER;
         this._weatherGraph.y_align = Clutter.ActorAlign.FILL;
+        this._weatherGraph.overview = !dashboard;
         this._weatherGraph.y_expand = !dashboard;
         this._weatherGraph._plot.y_expand = !dashboard;
         this._main.y_align = dashboard ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL;
         card.y_align = dashboard ? Clutter.ActorAlign.START : Clutter.ActorAlign.FILL;
         card.y_expand = !dashboard;
-        this._root.set_style(dashboard ? 'spacing: 6px;' : 'spacing: 8px;');
+        // Keep the content inset while letting the Overview tint span the full page.
+        this._root.set_style(dashboard ? 'spacing: 6px;' : 'spacing: 8px; padding: 6px 20px 0;');
         this._citySelector.set_style('border-radius: 9px; padding: 4px 9px;');
         this._overviewHero.visible = !dashboard;
         this._metricSelector.visible = dashboard;
@@ -593,7 +635,6 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             this._dashboardToggle.label = null;
             this._dashboardToggle.set_child(this._expandContent);
         }
-        this._shownWeather = this._stripKey = null;
     }
 
     _setDashboard(dashboard) {
@@ -643,9 +684,12 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             ' padding: 6px 10px; spacing: 2px;' : null;
         if (this._weatherView.get_style() !== style) this._weatherView.set_style(style);
         if (!this._dashboard) {
-            const surface = atmosphere ? Local.weatherGradient(sky,intensity,true) : null;
-            if (this.get_style() !== surface)
-                this.set_style(surface);
+            const color = Local.weatherSurfaceTint(sky,intensity);
+            this._overviewTint.visible = color[3] > 0;
+            if (this._overviewTint.visible && !color.every((value,i) => value === this._overviewTintColor?.[i])) {
+                this._overviewTintColor = color;
+                this._overviewTint.queue_repaint();
+            }
         }
         Local.setWeatherIllustration(this._sky, day.icon, atmosphere, this._settings.get_boolean('local-weather-animation'));
         // Redraw only when normalized data or display settings change.
@@ -671,11 +715,16 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
                 this._weatherHours.add_child(cell);
             }
         }
-        // Started once: a reload of the same weather must not restart it.
-        if (!this.active || !this._settings.get_boolean('local-weather-animation'))
-            this._sky.stop();
-        else if (!this._sky.playing)
+        this._syncSkyAnimation();
+    }
+
+    _syncSkyAnimation() {
+        const play = this.active && this._shownWeather && this._sky._icon.mapped &&
+            this._settings.get_boolean('local-weather-animation') && St.Settings.get().enable_animations;
+        if (play && !this._sky.playing)
             this._sky.play();
+        else if (!play && this._sky.playing)
+            this._sky.stop();
     }
 
     get preferredWidth() { return this._dashboard ? px(this._large ? 860 : 720) : null; }
@@ -769,7 +818,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     _applyCardSize() {
         if (!this._weatherGraph) return;
         if (!this._dashboard) {
-            const sky = this._large ? 62 : 54;
+            const sky = this._large ? 66 : 58;
             this._sky.set_style(`width: ${sky}px; height: ${sky}px;`);
             // St's height also sets a minimum unless overridden. Let the
             // expandable plot yield space to the full, measured forecast strip.
@@ -960,7 +1009,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._sideColumn.visible=this._sidebar.visible=this._stripHeader.visible=this._extra.visible=dashboard&&!!selected;
         this._strip.visible=!!selected;
         if(!selected){
-            if(!dashboard&&this.get_style())this.set_style(null);
+            this._overviewTint.hide();
             this._syncLoadingPulse();this._sky.stop();this._shownWeather=null;return;
         }
         this._cityBar.visible=dashboard;
@@ -977,7 +1026,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         const day = dashboard ? selected.day : {...selected.day, hours:rollingHours(state?.rows,source,+now,unit)};
         this._renderWeatherDay(day,source);
         if (this._sky._icon) {
-            const iconStyle = !dashboard ? `icon-size: ${this._large ? 60 : 52}px;` :
+            const iconStyle = !dashboard ? `icon-size: ${this._large ? 64 : 56}px;` :
                 this._sky._localArt ? `icon-size: ${this._large ? 58 : 50}px;` : '';
             if (this._sky._icon.get_style() !== iconStyle) this._sky._icon.set_style(iconStyle);
         }
@@ -999,7 +1048,7 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
             const title=item.today?'Today':cleanDate(GLib.DateTime.new_local(item.date.getFullYear(),item.date.getMonth()+1,item.date.getDate(),12,0,0).format('%a %e'));
             this._strip.add_child(dashboard
                 ? forecastRow(item,title,selected,colorful,rangeGeometry(day,low,high),()=>this._pick(item.date))
-                : forecastRow(item,title,false,colorful,null,null,null,this._large ? 26 : 22));
+                : forecastRow(item,title,false,colorful,null,null,null,this._large ? 33 : 28));
         }
     }
 });

@@ -27,6 +27,11 @@ export function fraction(hours, hour) {
     return span ? (hour.time - hours[0].time) / span : 0.5;
 }
 
+function forecastX(hours, hour, width, margin) {
+    const inset = Math.min(margin, width / 4);
+    return inset + fraction(hours, hour) * (width - 2 * inset);
+}
+
 // Choose real samples near equally spaced times; preserve both ends and avoid labels
 // crowded by irregular provider intervals. This only reduces annotations, never the curve.
 export function annotations(hours, limit = 6) {
@@ -48,31 +53,37 @@ export function annotations(hours, limit = 6) {
     return chosen;
 }
 
-export function plotPoints(hours, width, height, margin, inset) {
-    if (!hours.length || width <= 0 || height <= 0)
-        return [];
-    margin = Math.min(margin, width / 4);
-    inset = Math.min(inset, height / 4);
-    const low = Math.min(...hours.map(h => h.value));
-    const high = Math.max(...hours.map(h => h.value));
-    // A flat or near-flat forecast should not look like a dramatic temperature swing.
-    const span = Math.max(2, high - low);
-    const middle = (low + high) / 2;
-    return hours.map(h => ({hour: h,
-        x: margin + fraction(hours, h) * (width - 2 * margin),
-        y: height / 2 - (h.value - middle) / span * (height - 2 * inset)}));
+function graphTemperature(hour, overview) {
+    return overview ? hour.celsius ?? hour.value : hour.value;
 }
 
-// Relative thermal palette: cool blue, soft pearl, warm amber. No assumptions
-// about the user's temperature unit, and no dramatic color changes on flat days.
-export function thermalColors(points) {
+export function plotPoints(hours, width, height, margin, inset, overview = false) {
+    if (!hours.length || width <= 0 || height <= 0)
+        return [];
+    inset = Math.min(inset, height / 4);
+    const values = hours.map(hour => graphTemperature(hour, overview));
+    const low = Math.min(...values), high = Math.max(...values);
+    // A flat or near-flat forecast should not look like a dramatic temperature swing.
+    const span = Math.max(overview ? 8 : 2, high - low);
+    const middle = (low + high) / 2;
+    return hours.map((h, i) => ({hour: h,
+        x: forecastX(hours, h, width, margin),
+        y: height / 2 - (values[i] - middle) / span * (height - 2 * inset)}));
+}
+
+// Cool blue, soft pearl and warm amber. Dashboard colors remain relative to
+// the selected day's range, while Overview colors use Celsius anchors.
+export function thermalColors(points, overview = false) {
     if (!points.length) return [];
-    const values = points.map(p => p.hour.value);
+    const values = points.map(p => graphTemperature(p.hour, overview));
     const low = Math.min(...values), high = Math.max(...values);
     const span = Math.max(2, high - low), middle = (low + high) / 2;
     const cold = [0.48, 0.77, 1.0], neutral = [0.78, 0.91, 0.96], warm = [1.0, 0.80, 0.48];
     return values.map(value => {
-        const t = Math.max(0, Math.min(1, 0.5 + (value - middle) / span));
+        // Overview reaches pearl at 18°C and amber at 32°C, regardless of the day's range.
+        const position = overview ? (value <= 18 ? value / 36 : 0.5 + (value - 18) / 28)
+            : 0.5 + (value - middle) / span;
+        const t = Math.max(0, Math.min(1, position));
         const a = t < 0.5 ? cold : neutral, b = t < 0.5 ? neutral : warm;
         const mix = t < 0.5 ? 2 * t : 2 * t - 1;
         return a.map((v, i) => v + (b[i] - v) * mix);
@@ -81,18 +92,20 @@ export function thermalColors(points) {
 
 // Calculate annotation bounds in the same coordinate system as the curve.
 export function markerPlacements(hours, markers, width, margin, gap) {
-    margin = Math.min(margin, width / 4);
     const positions = markers.map(({hour, natural}) => {
         const size = Math.min(width, natural);
-        const center = margin + fraction(hours, hour) * (width - 2 * margin);
-        return {left: Math.max(0, Math.min(width - size, center - size / 2)), size};
+        const left = forecastX(hours, hour, width, margin) - size / 2;
+        const inBounds = size === natural && left >= 0 && left + size <= width;
+        return {left: Math.max(0, Math.min(width - size, left)), size, inBounds};
     });
     let end = -Infinity;
     const last = positions.at(-1);
-    return positions.map((p, i) => {
-        const fits = p.left >= end + gap && (i === positions.length - 1 || i === 0 || p.left + p.size + gap <= last.left);
-        if (fits) end = p.left + p.size;
-        return {...p, fits};
+    return positions.map(({left, size, inBounds}, i) => {
+        // A visible cell must stay centered on its plotted sample.
+        const fits = inBounds && left >= end + gap &&
+            (i === positions.length - 1 || i === 0 || !last.inBounds || left + size + gap <= last.left);
+        if (fits) end = left + size;
+        return {left, size, fits};
     });
 }
 
@@ -218,7 +231,7 @@ class WeatherGraph extends St.BoxLayout {
         const cr = area.get_context();
         try {
             const [width, height] = area.get_surface_size();
-            const points = plotPoints(this._hours, width, height, px(38), px(10));
+            const points = plotPoints(this._hours, width, height, px(38), px(10), this.overview);
             if (!points.length)
                 return;
             const first = points[0], last = points.at(-1);
@@ -231,7 +244,7 @@ class WeatherGraph extends St.BoxLayout {
                 }
             };
             const bottom = height - px(3);
-            const colors = thermalColors(points);
+            const colors = thermalColors(points, this.overview);
             // Quiet horizontal guides; they indicate relative height, not labeled degrees.
             if (points.length > 1) {
                 for (const y of [height * 0.28, height * 0.53, height * 0.78]) {

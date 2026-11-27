@@ -17,7 +17,7 @@ const city={name:'Amsterdam',timezone:0,location:{has_coords:()=>true,get_coords
 const other={name:'Tehran',timezone:4,location:{has_coords:()=>true,get_coords:()=>[35.69,51.39],equal(other){return other===this;}}};
 const forecast={icon:'weather-clear-symbolic',summary:'Clear',high:5,low:-1,temp:3,details:[],hours:[]};
 const info={valid:true,days:new Map(Array.from({length:10},(_,i)=>[civilKey(new Clock(2026,10,26+i)),forecast])),get_location:()=>({has_coords:()=>true,get_coords:()=>[44.43,26.1],get_timezone:()=>0,get_city_name:()=>'Bucharest',get_name:()=>'Airport station'}),get_pressure:()=> '765.9 mmHg',get_value_pressure:u=>[u===1,1022],get_value_visibility:u=>[u===2,10],get_value_wind:()=>[true,9.4,3],get_dew:()=> '-3.6 °C',get_value_dew:()=>[true,-3.6],get_visibility:()=> '10 km',get_wind:()=> 'Northeast / 9.4 km/h',get_attribution:()=>'<a>Weather provider</a>'};
-class Actor{get_children(){return this.children;}allocate(box){this.box=box;}has_style_class_name(n){return (this.classes??=[]).includes(n);}add_style_class_name(n){if(!this.has_style_class_name(n))this.classes.push(n);this['notify::style-class']?.();}remove_style_class_name(n){this.classes=(this.classes??=[]).filter(x=>x!==n);this['notify::style-class']?.();}get_preferred_width(){return [90,Math.max(160,(this.text?.length??0)*9)];}get_preferred_height(){return [32,34.3];}set_height(h){this.height=h;}constructor(props={}){this.layout_manager={};Object.assign(this,props);this.children=[];this.clutter_text={};}add_child(a){this.children.push(a);}remove_child(a){const i=this.children.indexOf(a);assert.ok(i>=0);this.children.splice(i,1);}insert_child_at_index(a,i){this.children.splice(i,0,a);}insert_child_above(a,b){this.children.splice(this.children.indexOf(b)+1,0,a);}set_child(a){this.child=a;}set_position(x,y){this.x=x;this.y=y;}set_size(w,h){this.width=w;this.height=h;}connect(n,fn){this[n]=fn;}destroy_all_children(){this.children=[];}set_style(s){this.style=s;}get_style(){return this.style;}hide(){this.visible=false;}grab_key_focus(){}contains(a){return a===this||this.child?.contains?.(a)||this.children.some(c=>c.contains?.(a));}}
+class Actor{get_children(){return this.children;}allocate(box){this.box=box;}has_style_class_name(n){return (this.classes??=[]).includes(n);}add_style_class_name(n){if(!this.has_style_class_name(n))this.classes.push(n);this['notify::style-class']?.();}remove_style_class_name(n){this.classes=(this.classes??=[]).filter(x=>x!==n);this['notify::style-class']?.();}get_preferred_width(){return [90,Math.max(160,(this.text?.length??0)*9)];}get_preferred_height(){return [32,34.3];}set_height(h){this.height=h;}queue_repaint(){}constructor(props={}){this.layout_manager={};Object.assign(this,props);this.children=[];this.clutter_text={};}add_child(a){this.children.push(a);}remove_child(a){const i=this.children.indexOf(a);assert.ok(i>=0);this.children.splice(i,1);}insert_child_at_index(a,i){this.children.splice(i,0,a);}insert_child_above(a,b){this.children.splice(this.children.indexOf(b)+1,0,a);}set_child(a){this.child=a;}set_position(x,y){this.x=x;this.y=y;}set_size(w,h){this.width=w;this.height=h;}connect(n,fn){this[n]=fn;}destroy_all_children(){this.children=[];}set_style(s){this.style=s;}get_style(){return this.style;}hide(){this.visible=false;}grab_key_focus(){}contains(a){return a===this||this.child?.contains?.(a)||this.children.some(c=>c.contains?.(a));}}
 class Page extends Actor{_init(_daemon,props){Object.assign(this,props);this._pageHeight=props.height;this.active=false;this.mapped=true;}get pageHeight(){return this._pageHeight;}set pageHeight(height){if(this._pageHeight===height)return;this._pageHeight=height;this.onPageHeight(height);}emit(signal){this[signal]?.();}later(n,ms,fn){(this.timers??=new Map()).set(n,{at:now+ms,fn});}cancel(n){this.timers?.delete(n);}fire(n){const item=this.timers.get(n);assert.ok(item&&item.at<=now);this.timers.delete(n);item.fn();}}
 const Weather={ready:i=>!!i?.valid,dayWeather:(i,d)=>i.days.get(civilKey(d))??null};
 const clockTime=(t,zone=0)=>{let d=new Clock(t+zone*3600000);return {to_timezone:z=>clockTime(t,z),to_local:()=>clockTime(t),get_year:()=>d.getUTCFullYear(),get_month:()=>d.getUTCMonth()+1,get_day_of_month:()=>d.getUTCDate(),format:fmt=>fmt.includes('%e')?`Wednesday,  ${d.getUTCDate()} December`:d.toUTCString()};};
@@ -25,12 +25,16 @@ class MenuItem extends Actor{constructor(text){super({text});this.actor=this;}se
 let iconLoads=0; const Gio={BytesIcon:{new(bytes){iconLoads++;return bytes;}}};
 const Local={weatherArtwork:name=>name==='weather-clear-symbolic'?'<svg xmlns="http://www.w3.org/2000/svg"/>':null};
 const GLib={Bytes:class {constructor(data){this.data=data;}},DateTime:{new_from_unix_utc:t=>clockTime(t*1000),new_local:(y,m,d)=>clockTime(Date.UTC(y,m-1,d))}};
-class Sky extends Actor{constructor(){super({playing:false,_localArt:true,_icon:new Actor()});}stop(){this.playing=false;}play(){this.playing=true;}}
+class Sky extends Actor {
+    constructor(){super({playing:false,_localArt:true,_icon:new Actor({mapped:true})});this.starts=0;}
+    stop(){this.playing=false;}
+    play(){assert.equal(this._icon.mapped,true);assert.equal(this.playing,false);this.playing=true;this.starts++;}
+}
 class WeatherGraph extends Actor{constructor(){super();this._plot=new Actor();}setHours(hours){this.hours=hours;}}
 let locationConnections=0,locationDisconnections=0;
 const locationClient={info,connect(name,cb){assert.equal(name,'changed');this.changed=cb;locationConnections++;return 1;},disconnect(id){assert.equal(id,1);this.changed=null;locationDisconnections++;},update(){throw Error('No GNOME weather fetch allowed');}};
 Weather.shellClient=()=>locationClient;Weather.Sky=Sky;Weather.skyOf=()=> 'sun';
-Local.weatherGradient=()=> 'background-color: #123456;';Local.setWeatherIllustration=(sky,icon)=>{sky.icon=icon;};
+Local.weatherGradient=()=> 'background-color: #123456;';Local.weatherSurfaceTint=(_sky,intensity)=>[0.3,0.4,0.5,intensity>0?0.2:0];Local.setWeatherIllustration=(sky,icon)=>{sky.icon=icon;};
 let tintLevel=0,glass=true;const Theme={solid:()=>[tintLevel,tintLevel,tintLevel],edge:()=>null,blur:()=>glass?{}:null};
 const pending=[];let networkCalls=0;
 class Session{send_and_read_async(message,p,token,callback){networkCalls++;pending.push({message,token,callback,session:this});}send_and_read_finish(result){return result;}abort(){this.aborted=true;}}
@@ -112,12 +116,32 @@ const upcoming=rollingHours(state.rows,local,nearMidnight,3);
 assert.equal(upcoming.length,10);
 assert.equal(upcoming[0].time,base+86400000);
 assert.equal(upcoming.at(-1).time,base+33*3600000);
+// Keep provider extrema and samples independent, even when the rolling graph
+// crosses midnight in a city whose date differs from UTC.
+const singapore = {...other, name:'Singapore', timezone:8};
+const singaporeResponse = structuredClone(fixture);
+singaporeResponse.utc_offset_seconds = 8 * 3600;
+singaporeResponse.hourly.time = singaporeResponse.hourly.time.map(t => t - 8 * 3600);
+singaporeResponse.daily.time = singaporeResponse.daily.time.map(t => t - 8 * 3600);
+singaporeResponse.hourly.temperature_2m[23] = 30.6;
+singaporeResponse.hourly.temperature_2m[24] = 32.1;
+singaporeResponse.daily.temperature_2m_max[0] = 30.4;
+const singaporeState = parseWeather(singaporeResponse);
+const singaporeLate = base + 15 * 3600000;
+const singaporeDays = forecastDays(singaporeState,singapore,new Clock(singaporeLate),3);
+const singaporeRolling = rollingHours(singaporeState.rows,singapore,singaporeLate,3);
+assert.equal(singaporeDays[0].day.high,30);
+assert.equal(singaporeDays[0].day.hours.at(-1).temp,31);
+assert.equal(singaporeDays[0].day.hours.at(-1).time,singaporeLate);
+assert.equal(singaporeDays[1].day.hours[0].time,singaporeLate + 3600000);
+assert.deepEqual(Array.from(singaporeRolling.slice(0,2), hour => hour.temp),[31,32]);
 const u=new URL(supplementURL('44.43,26.10','weather'));assert.equal(u.searchParams.get('forecast_days'),'7');for(const f of ['temperature_2m','weather_code','pressure_msl','dew_point_2m','visibility'])assert.ok(u.searchParams.get('hourly').split(',').includes(f));assert.match(u.searchParams.get('daily'),/sunrise,sunset/);assert.match(u.searchParams.get('current'),/temperature_2m/);
 assert.match(supplementURL('44.43,26.10','air'),/grass_pollen/);assert.doesNotMatch(supplementURL('35.69,51.39','air'),/pollen/);
 console.log('PASS: normalized forecast, daily extrema, current fallback, WMO icons, units, city-local time, 7 days, missing/invalid values and batched queries.');
 function respond(req,json,status=200){const bytes=new TextEncoder().encode(JSON.stringify(json));req.message.get_status=()=>status;req.callback(req.session,{get_size:()=>bytes.length,get_data:()=>bytes});}
 const page=new WeatherPage();
-page._init(null,{get_boolean:()=>true,get_int:()=>100},{height:PAGE_HEIGHT});
+let animateSky=true;
+page._init(null,{get_boolean:key=>key==='local-weather-animation'?animateSky:true,get_int:()=>100},{height:PAGE_HEIGHT});
 page.active=true;
 page.onActivate();
 assert.equal(page.pageHeight,PAGE_HEIGHT);
@@ -298,8 +322,12 @@ assert.equal(page.preferredWidth,null);
 assert.equal(page._strip.children.length,5);
 assert.ok(page._strip.children.every(row=>!row.clicked));
 assert.equal(page._strip.layout_manager.homogeneous,true);
+assert.equal(page._overviewTint.visible,true);
+assert.equal(page._weatherGraph.overview,true);
 assert.deepEqual(page._weatherTop.children,[page._overviewConditions,page._weatherDetails]);
-assert.ok(page._strip.children.every(row=>row.children[1].icon_size===26));
+assert.deepEqual(page._overviewConditions.children,[page._sky,page._weatherNow]);
+assert.deepEqual(page._weatherNow.children,[page._weatherBig,page._weatherSummary]);
+assert.ok(page._strip.children.every(row=>row.children[1].icon_size===33));
 assert.equal(page._weatherGraph.hours.length,10);
 assert.equal(page._weatherGraph.hours[0].time,now);
 assert.ok(!page._extra.visible && !page._sideColumn.visible && !page._metricSelector.visible);
@@ -314,8 +342,46 @@ assert.equal(page._date,dashboardDate);
 assert.equal(page._metric,'Humidity');
 assert.equal(page._strip.children.length,7);
 assert.equal(page._strip.layout_manager.homogeneous,false);
+assert.equal(page._overviewTint.visible,false);
+assert.equal(page._weatherGraph.overview,false);
+assert.deepEqual(page._header.children,[page._citySelector,page._dateLabel,page._dashboardToggle]);
+assert.equal(page._dateLabel.x_align,context.Clutter.ActorAlign.START);
 assert.deepEqual(page._weatherTop.children,[page._sky,page._weatherNow,page._weatherDetails]);
+assert.deepEqual(page._weatherNow.children,[page._weatherBig,page._weatherSummary]);
 assert.equal(page._weatherGraph.hours.length,24);
+assert.equal(networkCalls,2);
+const reusedSky = page._sky;
+for (const dashboard of [false,true,false,true]) {
+    const starts = reusedSky.starts;
+    // Delay the icon's map notification until after the new layout renders.
+    reusedSky._icon.mapped = false;
+    page._dashboardToggle.clicked();
+    assert.equal(page._dashboard,dashboard);
+    assert.equal(page._sky,reusedSky);
+    assert.equal(reusedSky.playing,false);
+    assert.equal(reusedSky.starts,starts);
+    reusedSky._icon.mapped = true;
+    reusedSky._icon['notify::mapped']();
+    reusedSky._icon['notify::mapped']();
+    assert.equal(reusedSky.playing,true);
+    assert.equal(reusedSky.starts,starts+1);
+}
+reusedSky._icon.mapped = false;
+reusedSky._icon['notify::mapped']();
+assert.equal(reusedSky.playing,false);
+reusedSky._icon.mapped = true;
+reusedSky._icon['notify::mapped']();
+assert.equal(reusedSky.playing,true);
+animations = false;
+settings.cb();
+assert.equal(reusedSky.playing,false);
+animateSky = false;
+animations = true;
+settings.cb();
+assert.equal(reusedSky.playing,false);
+animateSky = true;
+settings.cb();
+assert.equal(reusedSky.playing,true);
 assert.equal(networkCalls,2);
 page._citySelector.clicked();assert.equal(page._picker.visible,true);page._pickerList.children[2].clicked();assert.equal(page._selectedCity,other);assert.equal(page._selectorLabel.text,'Tehran');assert.equal(page._message.visible,false);assert.equal(page._skeleton.visible,true);assert.equal(page._scroll.visible,false);assert.equal(networkCalls,2); // global endpoint gap
 assert.equal(page._message.text,'Waiting for request limit…');assert.equal(page._skeletonStatus.text,'Waiting for request limit…');assert.equal(page._skeletonSidebar.children.length,8);assert.equal(page.timers.get('weather-eligibility').at,now+3000);now+=2999;page._sync();assert.equal(networkCalls,2);now+=1;page.fire('weather-eligibility');assert.equal(networkCalls,4);assert.equal(page._message.text,'Loading forecast…');assert.equal(page._skeletonStatus.text,'Loading forecast…');assert.equal(page._skeleton.visible,true);const switched=pending.slice(-2);const closedSession=page._supplement.session;page.active=false;page.onDeactivate();assert.equal(page._pulse.timeline,null);assert.equal(page._supplement.session,null);assert.equal(closedSession.aborted,true);assert.ok(switched.every(r=>r.token.cancelled));assert.equal(page._sky.playing,false);assert.equal(locationDisconnections,1);respond(switched[0],fixture);assert.equal(page._supplement.key,null);assert.equal(page._supplement.state('weather'),null);

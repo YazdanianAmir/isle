@@ -8,6 +8,11 @@ All notable changes to Isle are listed here. The format follows
 
 ### Development
 
+- Keep visible Weather graph labels centered on their forecast timestamps.
+- Resume Weather animation after switching between Overview and Dashboard and stop it when hidden.
+- Align the Weather Overview summary and daily high/low with the left edge of current conditions.
+- Feather the Weather Overview tint into the island, enlarge its weather artwork, and keep
+  small hourly temperature changes visually subtle. Move the Dashboard date beside the city.
 - Give regular tabs more shared vertical space and integrate the Weather Overview tint into the page.
   Use the extra room for a taller hourly graph and fully visible five-day forecast.
 - Let the Weather Overview plot give up height so every row of the five-day forecast fits.

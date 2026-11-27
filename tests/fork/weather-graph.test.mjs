@@ -15,6 +15,29 @@ assert.deepEqual(thermalColors([]),[]);
 const near=thermalColors(plotPoints([h(0,10),h(1,10.01)],500,68,38,10));
 assert.ok(near[1].every((x,i)=>Math.abs(x-near[0][i])<.01));
 assert.ok(colors.flat().every(n=>n>=0&&n<=1));
+
+// Display units do not affect Overview geometry or the weather palette.
+const mild = [3, 3, 5].map((celsius, i) => ({...h(i * 3600, celsius), celsius}));
+const fahrenheit = mild.map(sample => ({...sample,
+    temp:Math.round(sample.celsius * 1.8 + 32), value:sample.celsius * 1.8 + 32}));
+const mildPlot = plotPoints(mild,500,68,38,10,true);
+const fahrenheitPlot = plotPoints(fahrenheit,500,68,38,10,true);
+assert.deepEqual(fahrenheitPlot.map(({x,y})=>[x,y]),mildPlot.map(({x,y})=>[x,y]));
+assert.equal(mildPlot[0].y-mildPlot.at(-1).y,12);
+const mildColors = thermalColors(mildPlot,true);
+assert.deepEqual(thermalColors(fahrenheitPlot,true),mildColors);
+assert.ok(mildColors.every(([red,,blue])=>blue>red));
+// From 3°C to 5°C the palette travels one ninth of the blue-to-pearl segment.
+const expectedColorChange = [0.3, 0.14, -0.04].map(channel => channel / 9);
+const colorChange = mildColors.at(-1).map((channel,i) => channel - mildColors[0][i]);
+assert.ok(colorChange.every((channel,i) => Math.abs(channel-expectedColorChange[i]) < 1e-9));
+
+const freezing = plotPoints([h(0,-12),h(3600,-12)],500,68,38,10,true);
+assert.ok(freezing.every(point=>point.y===34));
+assert.deepEqual(thermalColors(freezing,true),[[.48,.77,1],[.48,.77,1]]);
+const wide = plotPoints([h(0,-10),h(43200,34)],500,68,38,10,true);
+assert.deepEqual(wide.map(point=>point.y),[58,10]);
+assert.deepEqual(thermalColors(wide,true),[[.48,.77,1],[1,.8,.48]]);
 function paint(hours,width=500,height=68) {
   const gradients=[],calls=[];
   const cr=new Proxy({}, {get:(_,name)=>(...args)=>{calls.push([name,...args]);if(name==='setSource')gradients.push(args[0]);}});
@@ -86,4 +109,24 @@ for(const scale of [1,1.25,2]){
   assert.ok(cells.every(c=>c.opacity===255));
 }
 assert.ok(src.includes("style: 'padding: 1px 1px 2px;'"));
+// Sparse labels still follow elapsed time in both graph modes.
+const uneven = [9, 11, 13, 15, 18].map(time => h(time * 3600000, 25 + time / 3));
+safe.setScale(1);
+for (const overview of [false, true]) {
+  const plotted = safe.plotPoints(uneven,500,68,38,10,overview);
+  const cells = uneven.map(hour => ({
+    _forecastHour:hour, get_preferred_width:()=>[38,38], get_preferred_height:()=>[49,49],
+    allocate(b){this.box=b;},
+  }));
+  layout.vfunc_allocate({get_children:()=>cells},box(500,51,0,0));
+  assert.ok(plotted.at(-1).x - plotted.at(-2).x > 1.49 * (plotted[1].x - plotted[0].x));
+  for (const [i, cell] of cells.entries()) {
+    assert.equal(cell.opacity,255);
+    assert.ok(Math.abs((cell.box.x1 + cell.box.x2) / 2 - plotted[i].x) <= 0.5);
+  }
+  cells[0].get_preferred_width = () => [90,90];
+  layout.vfunc_allocate({get_children:()=>cells},box(500,51,0,0));
+  assert.equal(cells[0].opacity,0);
+  assert.ok(cells.slice(1).every(cell=>cell.opacity===255));
+}
 console.log('Forecast labels: full natural size plus margin, integral allocation boxes, six marker alignments, UI scales, narrow/re-expanded layouts passed.');

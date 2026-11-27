@@ -6,20 +6,23 @@ import St from 'gi://St';
 const palettes = {"cloud": [[105.0, 127.0, 155.0, 0.27], [48.0, 58.0, 75.0, 0.14]], "sun": [[166.0, 128.0, 66.0, 0.32], [85.0, 70.0, 45.0, 0.12]], "night": [[83.0, 92.0, 164.0, 0.34], [39.0, 43.0, 87.0, 0.16]], "fog": [[116.0, 154.0, 181.0, 0.34], [57.0, 82.0, 104.0, 0.13]], "rain": [[62.0, 119.0, 164.0, 0.36], [30.0, 53.0, 86.0, 0.16]], "snow": [[145.0, 180.0, 201.0, 0.33], [62.0, 87.0, 111.0, 0.16]], "storm": [[112.0, 91.0, 155.0, 0.36], [49.0, 43.0, 81.0, 0.16]]};
 // Phase 7a: native paint only. Preserve the original palette as the source
 // of each condition's hue; introduce a brighter upper light and deeper base.
-export function weatherGradient(sky, intensity, surface=false) {
+export function weatherGradient(sky, intensity) {
     const [upper, lower] = palettes[sky] ?? palettes.cloud;
     const amount = Math.min(2, Math.max(0, intensity / 100));
     const clampAlpha = a => Math.min(1, Math.max(0, a)).toFixed(4);
     const rgba = (rgb, alpha) => `rgba(${rgb.map(v => Math.round(v)).join(', ')}, ${clampAlpha(alpha)})`;
     const light = upper.slice(0, 3).map(v => v + (255 - v) * 0.16);
     const base = lower.slice(0, 3).map(v => v * 0.78);
-    // Tint the page itself, fading into the island at its bottom edge.
-    if (surface)
-        return `background-gradient-direction: vertical; background-gradient-start: ${rgba(light, upper[3] * 0.65 * amount)}; background-gradient-end: ${rgba(base, 0)};`;
     const rim = upper.slice(0, 3).map(v => v + (255 - v) * 0.68);
     const border = amount === 0 ? rgba([255, 255, 255], 0.11) : rgba(rim, 0.11 + 0.11 * amount);
     const sheen = amount === 0 ? 'none' : `inset 0px 2px 12px 0px ${rgba(rim, 0.12 * amount)}`;
     return `background-gradient-direction: vertical; background-gradient-start: ${rgba(light, upper[3] * 1.45 * amount)}; background-gradient-end: ${rgba(base, lower[3] * 1.25 * amount)}; border-color: ${border}; box-shadow: ${sheen};`;
+}
+
+export function weatherSurfaceTint(sky, intensity) {
+    const [[r, g, b, alpha]] = palettes[sky] ?? palettes.cloud;
+    const amount = Math.min(2, Math.max(0, intensity / 100));
+    return [r / 255, g / 255, b / 255, alpha * 0.65 * amount];
 }
 
 // Phase 7b2: cohesive weather artwork, with separate motion and still variants.
