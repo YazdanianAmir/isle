@@ -1,0 +1,20 @@
+[
+  {
+    "display_name": "Firefox",
+    "desktop_id": "org.mozilla.firefox.desktop",
+    "aliases": ["web browser"],
+    "running": true
+  },
+  {
+    "display_name": "GNOME Text Editor",
+    "desktop_id": "org.gnome.TextEditor.desktop",
+    "aliases": ["editor", "text editor"],
+    "running": true
+  },
+  {
+    "display_name": "Example Code",
+    "desktop_id": "example-code.desktop",
+    "aliases": ["editor", "code"],
+    "running": false
+  }
+]

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Text recognition experiment with a pure validation boundary and no desktop executor.
+
+pub mod catalog;
+pub mod dataset;
+pub mod intent;
+pub mod number;
+pub mod recognition;
+pub mod test_engine;
+mod validation;

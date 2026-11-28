@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "examples": [
+    {
+      "text": "open  WEB   browser",
+      "category": "alias",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "Firefox", "desktop_id": "org.mozilla.firefox.desktop"}}}
+    },
+    {
+      "text": "open ORG.GNOME.TEXTEDITOR.DESKTOP",
+      "category": "desktop_id",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "GNOME Text Editor", "desktop_id": "org.gnome.TextEditor.desktop"}}}
+    },
+    {
+      "text": "open editor",
+      "category": "ambiguous_application",
+      "expected": {
+        "outcome": "ambiguous",
+        "ambiguity": {"kind": "applications", "candidates": [
+          {"display_name": "Example Code", "desktop_id": "example-code.desktop"},
+          {"display_name": "GNOME Text Editor", "desktop_id": "org.gnome.TextEditor.desktop"}
+        ]}
+      }
+    },
+    {
+      "text": "close editor",
+      "category": "running_context",
+      "expected": {"outcome": "recognized", "intention": {"intent": "close_app", "application": {"display_name": "GNOME Text Editor", "desktop_id": "org.gnome.TextEditor.desktop"}}}
+    },
+    {
+      "text": "open Unlisted App",
+      "category": "unknown_application",
+      "expected": {"outcome": "rejected", "reason": "unknown_application"}
+    },
+    {
+      "text": "open",
+      "category": "missing_application",
+      "expected": {"outcome": "missing_parameters", "parameter": "application"}
+    },
+    {
+      "text": "close example-code.desktop",
+      "category": "not_running",
+      "expected": {"outcome": "rejected", "reason": "application_not_running"}
+    },
+    {
+      "text": "volume set",
+      "category": "missing_level",
+      "expected": {"outcome": "missing_parameters", "parameter": "level"}
+    },
+    {
+      "text": "volume set 150%",
+      "category": "out_of_range",
+      "expected": {"outcome": "rejected", "reason": "level_out_of_range"}
+    },
+    {
+      "text": "brightness set minus twenty",
+      "category": "out_of_range",
+      "expected": {"outcome": "rejected", "reason": "level_out_of_range"}
+    },
+    {
+      "text": "brightness set bright",
+      "category": "invalid_level",
+      "expected": {"outcome": "rejected", "reason": "invalid_level"}
+    },
+    {
+      "text": "brightness set seventy-five percent",
+      "category": "spoken_level",
+      "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "set", "level": 75}}}
+    },
+    {
+      "text": "brightness set 0",
+      "category": "requested_level",
+      "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "set", "level": 0}}}
+    },
+    {
+      "text": "volume up",
+      "category": "opposing_intent",
+      "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "increase"}}}
+    },
+    {
+      "text": "volume down",
+      "category": "opposing_intent",
+      "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "decrease"}}}
+    },
+    {
+      "text": "dark_mode",
+      "category": "missing_state",
+      "expected": {"outcome": "missing_parameters", "parameter": "state"}
+    },
+    {
+      "text": "dark_mode on",
+      "category": "opposing_intent",
+      "expected": {"outcome": "recognized", "intention": {"intent": "dark_mode", "state": "enable"}}
+    },
+    {
+      "text": "dark_mode off",
+      "category": "opposing_intent",
+      "expected": {"outcome": "recognized", "intention": {"intent": "dark_mode", "state": "disable"}}
+    },
+    {
+      "text": "dnd on",
+      "category": "opposing_intent",
+      "expected": {"outcome": "recognized", "intention": {"intent": "dnd", "state": "enable"}}
+    },
+    {
+      "text": "dnd off",
+      "category": "opposing_intent",
+      "expected": {"outcome": "recognized", "intention": {"intent": "dnd", "state": "disable"}}
+    },
+    {
+      "text": "screenshot",
+      "category": "plain_intent",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_screenshot_interface"}}
+    },
+    {
+      "text": "lock",
+      "category": "plain_intent",
+      "expected": {"outcome": "recognized", "intention": {"intent": "lock_screen"}}
+    },
+    {
+      "text": "Don’t open Firefox.",
+      "category": "negated",
+      "expected": {"outcome": "rejected", "reason": "negated"}
+    },
+    {
+      "text": "How do I open Firefox?",
+      "category": "question",
+      "expected": {"outcome": "rejected", "reason": "informational_question"}
+    },
+    {
+      "text": "Could you open Firefox?",
+      "category": "polite_request",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "Open Firefox and close Example Code",
+      "category": "compound",
+      "expected": {"outcome": "rejected", "reason": "compound_request"}
+    },
+    {
+      "text": "Turn on Bluetooth and turn it off",
+      "category": "conflicting",
+      "expected": {"outcome": "rejected", "reason": "compound_request"}
+    },
+    {
+      "text": "Open Firefox or Example Code",
+      "category": "alternatives",
+      "expected": {"outcome": "ambiguous", "ambiguity": {"kind": "alternatives"}}
+    },
+    {
+      "text": "Someone told me to open Firefox.",
+      "category": "reported",
+      "expected": {"outcome": "rejected", "reason": "quoted_or_reported"}
+    },
+    {
+      "text": "Tell me a joke",
+      "category": "out_of_scope",
+      "expected": {"outcome": "unsupported"}
+    }
+  ]
+}
