@@ -1,6 +1,6 @@
 # Isle local NLU experiment
 
-This standalone Rust CLI implements a deterministic English grammar for the eight desktop action families in the [architecture investigation](docs/architecture.md). It has two engines. Choose `grammar` for natural-language requests or `test` for the original fixture syntax and infrastructure regressions. The CLI reports recognition outcomes and has no desktop executor, provider, microphone, or model loader.
+This standalone Rust CLI recognizes dry-run intentions for the eight desktop action families in the [architecture investigation](docs/architecture.md). Choose `grammar` for deterministic natural-language recognition, `model2vec` for local semantic classification, `hybrid` for grammar with conservative semantic fallback, or `test` for the original fixture syntax. The CLI returns JSON and has no desktop executor, provider, or microphone integration.
 
 ## Build and verify
 
@@ -15,7 +15,7 @@ cargo +1.88.0 test --locked --offline
 cargo +1.88.0 build --locked --offline --release
 ```
 
-The two direct dependencies are Serde for typed JSON records and `serde_json` for reading and writing them. The CLI uses the Rust standard library for arguments, I/O, and grammar matching. The binary reads the supplied request, an optional catalog file and, for `evaluate`, the named dataset. It writes JSON to stdout and does not keep a session or store requests. The output may include the original request, so redirecting stdout can retain it.
+For a build without the `semantic` feature, the two direct dependencies are Serde for typed JSON records and `serde_json` for reading and writing them. The CLI uses the Rust standard library for arguments, I/O, and grammar matching. The binary reads the supplied request, an optional catalog file, and any explicitly named dataset or local model files. It writes JSON to stdout and does not keep a session or store requests. The output may include the original request, so redirecting stdout can retain it.
 
 On Linux with unprivileged network namespaces enabled, run the built binary in a fresh namespace to repeat the offline smoke test.
 
@@ -99,8 +99,44 @@ All seven incorrectly rejected actions use the uncovered phrase families, such a
 
 Timing used Rust 1.88.0 in the release profile on Fedora Silverblue 45 x86-64, Intel Core i7-12800H, with 20 logical CPUs and 31.0 GiB RAM. The recognizer ran on one thread and collected 1,520 in-process timing samples over 20 passes after scoring. Timings include shared validation and exclude dataset loading, serialization and process startup.
 
-## Limits and Model2Vec comparison
+## Local Model2Vec setup
 
-The grammar covers explicit English directives within these phrase families. Indirect observations such as “It's too loud in here,” pronoun-dependent requests, unfamiliar wording, and requests with unsupported adjustment amounts can remain unresolved. Exact catalog lookup determines which application spans are plausible. The guards may still reject a literal app name containing a clause-like sequence, and their diagnostics may differ when a request triggers several checks.
+Enable the optional `semantic` feature on Rust 1.88.0. A C++ compiler is needed to build the tokenizer's suffix-array dependency. On an immutable Fedora host, the build can also run in a Toolbox with Rust and a compiler available. The CLI uses native inference and requires no Python runtime. Python 3 and GNU Time are used by the benchmark scripts only.
 
-For the next milestone, compare a local semantic engine on the same covered and uncovered requests. Ground each proposed intent in the utterance, preserve original entity spans, and keep polarity and multi-action checks independent of the similarity score. Calibrate score and margin thresholds on separate validation data. Compare incorrect acceptance alongside correctly recognized coverage, with particular attention to opposing settings and negated or informational requests.
+```sh
+# After the one-time Cargo fetch described above
+cargo +1.88.0 build --release --locked --offline --features semantic
+
+# Explicit one-time model download from Hugging Face
+sh scripts/install-potion.sh
+```
+
+The installer verifies three SHA-256 checksums before publishing the directory under the gitignored `models/` path. Run it on a clean setup. An existing installation can be used directly. The CLI checks all three files again at load time and reports missing or corrupt artifacts as errors. See the [pinned revision and checksums](docs/model2vec.md#model-and-runtime).
+
+```sh
+target/release/isle-local-nlu --engine model2vec --model-dir models/potion \
+  recognize "Please boost speaker volume"
+target/release/isle-local-nlu --engine model2vec --model-dir models/potion interactive
+target/release/isle-local-nlu --engine hybrid --model-dir models/potion \
+  --catalog datasets/grammar-applications.json recognize "Can you put my audio at fifty-five percent?"
+```
+
+Semantic reports include a diagnostic route, top label and runner-up, cosine score and margin, and any extracted spans. The values express embedding similarity. Calibration uses an action-coverage and incorrect-acceptance trade-off. The validated outcome is a separate field. The hybrid retains grammar matches, rejections, ambiguities and missing-slot outcomes and considers semantic classification only on `unsupported`.
+
+## Verify and reproduce the semantic comparison
+
+```sh
+cargo +1.88.0 clippy --locked --offline --all-targets --features semantic -- -D warnings
+cargo +1.88.0 test --locked --offline --features semantic
+unshare -Urn sh -c 'cat /proc/net/dev && cargo +1.88.0 test --locked --offline --features semantic --test cli -- --ignored'
+
+target/release/isle-local-nlu --engine model2vec --model-dir models/potion \
+  --catalog datasets/grammar-applications.json evaluate datasets/semantic-heldout.json
+python3 scripts/compare.py /tmp/isle-semantic-comparison.json
+```
+
+Run these commands from `experiments/local-nlu`. The installed-model test reads the three local files under `models/potion` and the network namespace provides only loopback. The normal tests also cover absent and corrupt model files. The comparison script uses the frozen configuration and all three datasets with the release binary built above. It records initialization, warm and fresh-process latency, CPU time and process RSS. To rerun the validation grid explicitly, use `python3 scripts/calibrate.py`, which writes the calibration report and selected config into the experiment. Rebuild afterward if you want the default CLI config to reflect any changes.
+
+To supply independent examples, copy the version 1 structure of `datasets/semantic-heldout.json` into a new file. Provide one request, category and expected typed outcome per example. Pass the file to `evaluate` and provide a catalog with the corresponding stable app IDs. Keep examples intended to measure recognition separate from training and calibration.
+
+The grammar covers explicit English directive families. The semantic engine extends some of those families but still abstains on many indirect requests, unfamiliar verb constructions, and unresolved parameters. It also accepted two physically ambiguous requests in the challenge set. See the [Model2Vec evaluation](docs/model2vec.md) for the comparison and known failure modes.

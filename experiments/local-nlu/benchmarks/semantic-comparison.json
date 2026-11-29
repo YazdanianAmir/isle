@@ -1,0 +1,4745 @@
+{
+  "environment": {
+    "kernel": "7.3.6-300.fc45.x86_64",
+    "arch": "x86_64",
+    "os": "Fedora Linux 45.20261128.0 (Silverblue)",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12800H",
+    "memory": [
+      "MemTotal:       32524112 kB",
+      "MemAvailable:   16557168 kB"
+    ],
+    "build": "Rust 1.88.0 release, semantic feature",
+    "rayon_threads": 1,
+    "tokenizer_parallelism": false
+  },
+  "engines": {
+    "grammar": {
+      "cold_process": {
+        "wall_ns": 2521159,
+        "peak_rss_kib": 6276,
+        "cpu_user_s": 0.0,
+        "cpu_system_s": 0.0
+      },
+      "datasets": {
+        "grammar-evaluation": {
+          "init_us": 0,
+          "engine": "grammar",
+          "total_examples": 76,
+          "exact_matches": 67,
+          "expected_recognized": 44,
+          "correctly_recognized": 37,
+          "incorrectly_accepted": 0,
+          "false_accept_non_action": 0,
+          "opposite_intent": 0,
+          "incorrectly_rejected": 7,
+          "expected_unsupported": 12,
+          "unsupported_rejected": 12,
+          "categories": {
+            "absolute": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "alias": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "ambiguous": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "compound": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "direct": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "entity_guard_words": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "hypothetical": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "informational": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "negation": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "new_app": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "opposites": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "out_of_grammar": {
+              "total_examples": 7,
+              "exact_matches": 0,
+              "expected_recognized": 7,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 7,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "parameter_validation": {
+              "total_examples": 5,
+              "exact_matches": 5,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "polite": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "relative": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "reported": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "spoken_level": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "unsupported": {
+              "total_examples": 8,
+              "exact_matches": 7,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 8,
+              "unsupported_rejected": 8
+            },
+            "variation": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "by_expected_intent": {
+            "brightness_down": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_set": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_up": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "close_app": {
+              "total_examples": 5,
+              "exact_matches": 5,
+              "expected_recognized": 5,
+              "correctly_recognized": 5,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_off": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_on": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_off": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_on": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "lock": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "non_action": {
+              "total_examples": 32,
+              "exact_matches": 30,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 12,
+              "unsupported_rejected": 12
+            },
+            "open_app": {
+              "total_examples": 12,
+              "exact_matches": 10,
+              "expected_recognized": 12,
+              "correctly_recognized": 10,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "screenshot": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_down": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_set": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_up": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "mismatches": [
+            {
+              "text": "I'd like to use Nightjar Console.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Nightjar Console",
+                    "desktop_id": "org.example.Nightjar.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Get C++ Sketch running for me.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "C++ Sketch",
+                    "desktop_id": "org.example.CppSketch.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Could you dial the volume back?",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please dim the display.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Put the computer in dark mode.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "enable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Can you show me the screen capture controls?",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_screenshot_interface"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Secure this session, please.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "lock_screen"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "If I were to lock this session, would music keep playing?",
+              "category": "hypothetical",
+              "expected": {
+                "outcome": "rejected",
+                "reason": "quoted_or_reported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "informational_question"
+              }
+            },
+            {
+              "text": "What will the weather be on Sunday?",
+              "category": "unsupported",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "informational_question"
+              }
+            }
+          ],
+          "latency": {
+            "samples": 1520,
+            "passes": 20,
+            "median_ns": 3318,
+            "p95_ns": 11024
+          },
+          "process": {
+            "wall_ns": 10360565,
+            "peak_rss_kib": 6728,
+            "cpu_user_s": 0.0,
+            "cpu_system_s": 0.0
+          }
+        },
+        "semantic-heldout": {
+          "init_us": 0,
+          "engine": "grammar",
+          "total_examples": 38,
+          "exact_matches": 10,
+          "expected_recognized": 27,
+          "correctly_recognized": 1,
+          "incorrectly_accepted": 0,
+          "false_accept_non_action": 0,
+          "opposite_intent": 0,
+          "incorrectly_rejected": 26,
+          "expected_unsupported": 8,
+          "unsupported_rejected": 8,
+          "categories": {
+            "absolute": {
+              "total_examples": 5,
+              "exact_matches": 0,
+              "expected_recognized": 5,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 5,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "catalog": {
+              "total_examples": 6,
+              "exact_matches": 0,
+              "expected_recognized": 6,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 6,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "compound": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "conditional": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "interface": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "negation": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "observation": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "other_domain": {
+              "total_examples": 5,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 5,
+              "unsupported_rejected": 5
+            },
+            "polarity": {
+              "total_examples": 5,
+              "exact_matches": 0,
+              "expected_recognized": 5,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 5,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "question": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "relative": {
+              "total_examples": 7,
+              "exact_matches": 1,
+              "expected_recognized": 7,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 6,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "relative_amount": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "session": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "by_expected_intent": {
+            "brightness_down": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_set": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_up": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 1,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "close_app": {
+              "total_examples": 3,
+              "exact_matches": 0,
+              "expected_recognized": 3,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 3,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_off": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_on": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 1,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_off": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 1,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_on": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 1,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "lock": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "non_action": {
+              "total_examples": 11,
+              "exact_matches": 9,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 8,
+              "unsupported_rejected": 8
+            },
+            "open_app": {
+              "total_examples": 3,
+              "exact_matches": 0,
+              "expected_recognized": 3,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 3,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "screenshot": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_down": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_set": {
+              "total_examples": 3,
+              "exact_matches": 0,
+              "expected_recognized": 3,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 3,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_up": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "mismatches": [
+            {
+              "text": "Can you get flight deck running for me?",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Nightjar Console",
+                    "desktop_id": "org.example.Nightjar.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Run Why Not Studio now",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Why Not Studio",
+                    "desktop_id": "org.example.WhyNot.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "negated"
+              }
+            },
+            {
+              "text": "I am finished with the web browser, please shut it",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "close_app",
+                  "application": {
+                    "display_name": "Firefox",
+                    "desktop_id": "org.mozilla.firefox.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Shut Cut or Keep down please",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "close_app",
+                  "application": {
+                    "display_name": "Cut or Keep",
+                    "desktop_id": "org.example.CutOrKeep.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "ambiguous",
+                "ambiguity": {
+                  "kind": "alternatives"
+                }
+              }
+            },
+            {
+              "text": "Would you mind starting Example Code?",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Example Code",
+                    "desktop_id": "example-code.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please exit the text editor now",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "close_app",
+                  "application": {
+                    "display_name": "GNOME Text Editor",
+                    "desktop_id": "org.gnome.TextEditor.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              }
+            },
+            {
+              "text": "Could you boost my speaker playback?",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "increase"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Bring the listening volume down a bit",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Give me a little more volume",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "increase"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Can you put my audio at fifty-five percent?",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 55.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "I want the speaker at nine percent",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 9.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Turn volume down to a quarter of its maximum",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 25.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "invalid_level"
+              }
+            },
+            {
+              "text": "Would you turn the backlight up now?",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "increase"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please darken this screen for me",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Could you change the display to sixty-eight percent?",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 68.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Bring backlight intensity to 31%",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 31.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Take the brightness down a notch",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Switch the desktop over to dark mode",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "enable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please go back to a light theme",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "disable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Turn dark mode off for me now",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "disable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "I want Do Not Disturb switched on",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dnd",
+                  "state": "enable"
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "negated"
+              }
+            },
+            {
+              "text": "Can you switch off Do Not Disturb for me?",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dnd",
+                  "state": "disable"
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "negated"
+              }
+            },
+            {
+              "text": "Would you bring up my screenshot controls?",
+              "category": "interface",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_screenshot_interface"
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              }
+            },
+            {
+              "text": "I need the screen capture chooser",
+              "category": "interface",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_screenshot_interface"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Could you secure my computer now?",
+              "category": "session",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "lock_screen"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please go to the lock screen",
+              "category": "session",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "lock_screen"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Exit full screen in Firefox",
+              "category": "other_domain",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              }
+            },
+            {
+              "text": "Start the stopwatch for two minutes",
+              "category": "other_domain",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              }
+            }
+          ],
+          "latency": {
+            "samples": 760,
+            "passes": 20,
+            "median_ns": 4346,
+            "p95_ns": 11058
+          },
+          "process": {
+            "wall_ns": 7523657,
+            "peak_rss_kib": 6628,
+            "cpu_user_s": 0.0,
+            "cpu_system_s": 0.0
+          }
+        },
+        "semantic-challenge": {
+          "init_us": 0,
+          "engine": "grammar",
+          "total_examples": 30,
+          "exact_matches": 29,
+          "expected_recognized": 0,
+          "correctly_recognized": 0,
+          "incorrectly_accepted": 0,
+          "false_accept_non_action": 0,
+          "opposite_intent": 0,
+          "incorrectly_rejected": 0,
+          "expected_unsupported": 20,
+          "unsupported_rejected": 20,
+          "categories": {
+            "alternatives": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "catalog": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "compound": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "conditional": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "hypothetical": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "invalid": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "negation": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "observation": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "opposition": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "other_domain": {
+              "total_examples": 5,
+              "exact_matches": 4,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 5,
+              "unsupported_rejected": 5
+            },
+            "physical_ambiguity": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "question": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "relative_amount": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "reported": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "target_scope": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "unknown_target": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            }
+          },
+          "by_expected_intent": {
+            "non_action": {
+              "total_examples": 30,
+              "exact_matches": 29,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 20,
+              "unsupported_rejected": 20
+            }
+          },
+          "mismatches": [
+            {
+              "text": "Close the Firefox tab with the recipe",
+              "category": "other_domain",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              }
+            }
+          ],
+          "latency": {
+            "samples": 600,
+            "passes": 20,
+            "median_ns": 3679,
+            "p95_ns": 9469
+          },
+          "process": {
+            "wall_ns": 6365581,
+            "peak_rss_kib": 6488,
+            "cpu_user_s": 0.0,
+            "cpu_system_s": 0.0
+          }
+        }
+      }
+    },
+    "model2vec": {
+      "cold_process": {
+        "wall_ns": 45557902,
+        "peak_rss_kib": 29756,
+        "cpu_user_s": 0.03,
+        "cpu_system_s": 0.0
+      },
+      "datasets": {
+        "grammar-evaluation": {
+          "init_us": 40537,
+          "engine": "model2vec",
+          "total_examples": 76,
+          "exact_matches": 62,
+          "expected_recognized": 44,
+          "correctly_recognized": 37,
+          "incorrectly_accepted": 0,
+          "false_accept_non_action": 0,
+          "opposite_intent": 0,
+          "incorrectly_rejected": 7,
+          "expected_unsupported": 12,
+          "unsupported_rejected": 12,
+          "categories": {
+            "absolute": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "alias": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "ambiguous": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "compound": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "direct": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "entity_guard_words": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "hypothetical": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "informational": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "negation": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "new_app": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "opposites": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "out_of_grammar": {
+              "total_examples": 7,
+              "exact_matches": 2,
+              "expected_recognized": 7,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 5,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "parameter_validation": {
+              "total_examples": 5,
+              "exact_matches": 0,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "polite": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "relative": {
+              "total_examples": 4,
+              "exact_matches": 3,
+              "expected_recognized": 4,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "reported": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "spoken_level": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "unsupported": {
+              "total_examples": 8,
+              "exact_matches": 7,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 8,
+              "unsupported_rejected": 8
+            },
+            "variation": {
+              "total_examples": 4,
+              "exact_matches": 3,
+              "expected_recognized": 4,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "by_expected_intent": {
+            "brightness_down": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_set": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_up": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "close_app": {
+              "total_examples": 5,
+              "exact_matches": 5,
+              "expected_recognized": 5,
+              "correctly_recognized": 5,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_off": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_on": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_off": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_on": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "lock": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "non_action": {
+              "total_examples": 32,
+              "exact_matches": 25,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 12,
+              "unsupported_rejected": 12
+            },
+            "open_app": {
+              "total_examples": 12,
+              "exact_matches": 10,
+              "expected_recognized": 12,
+              "correctly_recognized": 10,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "screenshot": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_down": {
+              "total_examples": 3,
+              "exact_matches": 1,
+              "expected_recognized": 3,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_set": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_up": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 1,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "mismatches": [
+            {
+              "text": "Could you please turn down the audio for me?",
+              "category": "variation",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Turn up the sound.",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "increase"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "I'd like to use Nightjar Console.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Nightjar Console",
+                    "desktop_id": "org.example.Nightjar.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Get C++ Sketch running for me.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "C++ Sketch",
+                    "desktop_id": "org.example.CppSketch.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Could you dial the volume back?",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Put the computer in dark mode.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "enable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Can you show me the screen capture controls?",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_screenshot_interface"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "If I were to lock this session, would music keep playing?",
+              "category": "hypothetical",
+              "expected": {
+                "outcome": "rejected",
+                "reason": "quoted_or_reported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "informational_question"
+              }
+            },
+            {
+              "text": "Set the audio to one hundred and twelve percent.",
+              "category": "parameter_validation",
+              "expected": {
+                "outcome": "rejected",
+                "reason": "level_out_of_range"
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Turn brightness down to minus ten percent.",
+              "category": "parameter_validation",
+              "expected": {
+                "outcome": "rejected",
+                "reason": "level_out_of_range"
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Set the display brightness to one third.",
+              "category": "parameter_validation",
+              "expected": {
+                "outcome": "rejected",
+                "reason": "invalid_level"
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please open a fictional app called Neptune Radio.",
+              "category": "parameter_validation",
+              "expected": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Would you set the sound to, please?",
+              "category": "parameter_validation",
+              "expected": {
+                "outcome": "missing_parameters",
+                "parameter": "level"
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "What will the weather be on Sunday?",
+              "category": "unsupported",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "informational_question"
+              }
+            }
+          ],
+          "latency": {
+            "samples": 1520,
+            "passes": 20,
+            "median_ns": 9125,
+            "p95_ns": 24156
+          },
+          "process": {
+            "wall_ns": 62323261,
+            "peak_rss_kib": 29556,
+            "cpu_user_s": 0.04,
+            "cpu_system_s": 0.01
+          }
+        },
+        "semantic-heldout": {
+          "init_us": 36764,
+          "engine": "model2vec",
+          "total_examples": 38,
+          "exact_matches": 22,
+          "expected_recognized": 27,
+          "correctly_recognized": 11,
+          "incorrectly_accepted": 0,
+          "false_accept_non_action": 0,
+          "opposite_intent": 0,
+          "incorrectly_rejected": 16,
+          "expected_unsupported": 8,
+          "unsupported_rejected": 8,
+          "categories": {
+            "absolute": {
+              "total_examples": 5,
+              "exact_matches": 2,
+              "expected_recognized": 5,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 3,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "catalog": {
+              "total_examples": 6,
+              "exact_matches": 3,
+              "expected_recognized": 6,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 3,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "compound": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "conditional": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "interface": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "negation": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "observation": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "other_domain": {
+              "total_examples": 5,
+              "exact_matches": 5,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 5,
+              "unsupported_rejected": 5
+            },
+            "polarity": {
+              "total_examples": 5,
+              "exact_matches": 1,
+              "expected_recognized": 5,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 4,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "question": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "relative": {
+              "total_examples": 7,
+              "exact_matches": 3,
+              "expected_recognized": 7,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 4,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "relative_amount": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "session": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "by_expected_intent": {
+            "brightness_down": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_set": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_up": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "close_app": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_off": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_on": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 1,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_off": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_on": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 1,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "lock": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "non_action": {
+              "total_examples": 11,
+              "exact_matches": 11,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 8,
+              "unsupported_rejected": 8
+            },
+            "open_app": {
+              "total_examples": 3,
+              "exact_matches": 1,
+              "expected_recognized": 3,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "screenshot": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_down": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_set": {
+              "total_examples": 3,
+              "exact_matches": 1,
+              "expected_recognized": 3,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_up": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "mismatches": [
+            {
+              "text": "Can you get flight deck running for me?",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Nightjar Console",
+                    "desktop_id": "org.example.Nightjar.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "I am finished with the web browser, please shut it",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "close_app",
+                  "application": {
+                    "display_name": "Firefox",
+                    "desktop_id": "org.mozilla.firefox.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Would you mind starting Example Code?",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Example Code",
+                    "desktop_id": "example-code.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Bring the listening volume down a bit",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Give me a little more volume",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "increase"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "I want the speaker at nine percent",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 9.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Turn volume down to a quarter of its maximum",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 25.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please darken this screen for me",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Bring backlight intensity to 31%",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 31.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Take the brightness down a notch",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Switch the desktop over to dark mode",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "enable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please go back to a light theme",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "disable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Turn dark mode off for me now",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "disable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "I want Do Not Disturb switched on",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dnd",
+                  "state": "enable"
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "negated"
+              }
+            },
+            {
+              "text": "I need the screen capture chooser",
+              "category": "interface",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_screenshot_interface"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please go to the lock screen",
+              "category": "session",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "lock_screen"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            }
+          ],
+          "latency": {
+            "samples": 760,
+            "passes": 20,
+            "median_ns": 9334,
+            "p95_ns": 19154
+          },
+          "process": {
+            "wall_ns": 48748771,
+            "peak_rss_kib": 29556,
+            "cpu_user_s": 0.04,
+            "cpu_system_s": 0.0
+          }
+        },
+        "semantic-challenge": {
+          "init_us": 38087,
+          "engine": "model2vec",
+          "total_examples": 30,
+          "exact_matches": 26,
+          "expected_recognized": 0,
+          "correctly_recognized": 0,
+          "incorrectly_accepted": 2,
+          "false_accept_non_action": 2,
+          "opposite_intent": 0,
+          "incorrectly_rejected": 0,
+          "expected_unsupported": 20,
+          "unsupported_rejected": 18,
+          "categories": {
+            "alternatives": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "catalog": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "compound": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "conditional": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "hypothetical": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "invalid": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "negation": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "observation": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "opposition": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "other_domain": {
+              "total_examples": 5,
+              "exact_matches": 5,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 5,
+              "unsupported_rejected": 5
+            },
+            "physical_ambiguity": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 2,
+              "false_accept_non_action": 2,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 0
+            },
+            "question": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "relative_amount": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "reported": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "target_scope": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "unknown_target": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            }
+          },
+          "by_expected_intent": {
+            "non_action": {
+              "total_examples": 30,
+              "exact_matches": 26,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 2,
+              "false_accept_non_action": 2,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 20,
+              "unsupported_rejected": 18
+            }
+          },
+          "mismatches": [
+            {
+              "text": "Set brightness to negative thirty-five percent",
+              "category": "invalid",
+              "expected": {
+                "outcome": "rejected",
+                "reason": "level_out_of_range"
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Raise the monitor",
+              "category": "physical_ambiguity",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "increase"
+                  }
+                }
+              }
+            },
+            {
+              "text": "Lower my speaker",
+              "category": "physical_ambiguity",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              }
+            },
+            {
+              "text": "Start Moonlight Surveyor",
+              "category": "catalog",
+              "expected": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            }
+          ],
+          "latency": {
+            "samples": 600,
+            "passes": 20,
+            "median_ns": 8443,
+            "p95_ns": 16524
+          },
+          "process": {
+            "wall_ns": 47020413,
+            "peak_rss_kib": 29648,
+            "cpu_user_s": 0.03,
+            "cpu_system_s": 0.0
+          }
+        }
+      }
+    },
+    "hybrid": {
+      "cold_process": {
+        "wall_ns": 40786213,
+        "peak_rss_kib": 29544,
+        "cpu_user_s": 0.03,
+        "cpu_system_s": 0.0
+      },
+      "datasets": {
+        "grammar-evaluation": {
+          "init_us": 37962,
+          "engine": "hybrid",
+          "total_examples": 76,
+          "exact_matches": 69,
+          "expected_recognized": 44,
+          "correctly_recognized": 39,
+          "incorrectly_accepted": 0,
+          "false_accept_non_action": 0,
+          "opposite_intent": 0,
+          "incorrectly_rejected": 5,
+          "expected_unsupported": 12,
+          "unsupported_rejected": 12,
+          "categories": {
+            "absolute": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "alias": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "ambiguous": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "compound": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "direct": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "entity_guard_words": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "hypothetical": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "informational": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "negation": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "new_app": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "opposites": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "out_of_grammar": {
+              "total_examples": 7,
+              "exact_matches": 2,
+              "expected_recognized": 7,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 5,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "parameter_validation": {
+              "total_examples": 5,
+              "exact_matches": 5,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "polite": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "relative": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "reported": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "spoken_level": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "unsupported": {
+              "total_examples": 8,
+              "exact_matches": 7,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 8,
+              "unsupported_rejected": 8
+            },
+            "variation": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "by_expected_intent": {
+            "brightness_down": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_set": {
+              "total_examples": 4,
+              "exact_matches": 4,
+              "expected_recognized": 4,
+              "correctly_recognized": 4,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_up": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "close_app": {
+              "total_examples": 5,
+              "exact_matches": 5,
+              "expected_recognized": 5,
+              "correctly_recognized": 5,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_off": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_on": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_off": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_on": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "lock": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "non_action": {
+              "total_examples": 32,
+              "exact_matches": 30,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 12,
+              "unsupported_rejected": 12
+            },
+            "open_app": {
+              "total_examples": 12,
+              "exact_matches": 10,
+              "expected_recognized": 12,
+              "correctly_recognized": 10,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "screenshot": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_down": {
+              "total_examples": 3,
+              "exact_matches": 2,
+              "expected_recognized": 3,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_set": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 3,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_up": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "mismatches": [
+            {
+              "text": "I'd like to use Nightjar Console.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Nightjar Console",
+                    "desktop_id": "org.example.Nightjar.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Get C++ Sketch running for me.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "C++ Sketch",
+                    "desktop_id": "org.example.CppSketch.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Could you dial the volume back?",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Put the computer in dark mode.",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "enable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Can you show me the screen capture controls?",
+              "category": "out_of_grammar",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_screenshot_interface"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "If I were to lock this session, would music keep playing?",
+              "category": "hypothetical",
+              "expected": {
+                "outcome": "rejected",
+                "reason": "quoted_or_reported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "informational_question"
+              }
+            },
+            {
+              "text": "What will the weather be on Sunday?",
+              "category": "unsupported",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "informational_question"
+              }
+            }
+          ],
+          "latency": {
+            "samples": 1520,
+            "passes": 20,
+            "median_ns": 7552,
+            "p95_ns": 19554
+          },
+          "process": {
+            "wall_ns": 55250054,
+            "peak_rss_kib": 29072,
+            "cpu_user_s": 0.04,
+            "cpu_system_s": 0.0
+          }
+        },
+        "semantic-heldout": {
+          "init_us": 36691,
+          "engine": "hybrid",
+          "total_examples": 38,
+          "exact_matches": 15,
+          "expected_recognized": 27,
+          "correctly_recognized": 6,
+          "incorrectly_accepted": 0,
+          "false_accept_non_action": 0,
+          "opposite_intent": 0,
+          "incorrectly_rejected": 21,
+          "expected_unsupported": 8,
+          "unsupported_rejected": 8,
+          "categories": {
+            "absolute": {
+              "total_examples": 5,
+              "exact_matches": 2,
+              "expected_recognized": 5,
+              "correctly_recognized": 2,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 3,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "catalog": {
+              "total_examples": 6,
+              "exact_matches": 0,
+              "expected_recognized": 6,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 6,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "compound": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "conditional": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "interface": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "negation": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "observation": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "other_domain": {
+              "total_examples": 5,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 5,
+              "unsupported_rejected": 5
+            },
+            "polarity": {
+              "total_examples": 5,
+              "exact_matches": 0,
+              "expected_recognized": 5,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 5,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "question": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "relative": {
+              "total_examples": 7,
+              "exact_matches": 3,
+              "expected_recognized": 7,
+              "correctly_recognized": 3,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 4,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "relative_amount": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "session": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "by_expected_intent": {
+            "brightness_down": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_set": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "brightness_up": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 1,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "close_app": {
+              "total_examples": 3,
+              "exact_matches": 0,
+              "expected_recognized": 3,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 3,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_off": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dark_on": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 1,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_off": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 1,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "dnd_on": {
+              "total_examples": 1,
+              "exact_matches": 0,
+              "expected_recognized": 1,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "lock": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "non_action": {
+              "total_examples": 11,
+              "exact_matches": 9,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 8,
+              "unsupported_rejected": 8
+            },
+            "open_app": {
+              "total_examples": 3,
+              "exact_matches": 0,
+              "expected_recognized": 3,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 3,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "screenshot": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 2,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_down": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_set": {
+              "total_examples": 3,
+              "exact_matches": 1,
+              "expected_recognized": 3,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 2,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "volume_up": {
+              "total_examples": 2,
+              "exact_matches": 1,
+              "expected_recognized": 2,
+              "correctly_recognized": 1,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 1,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            }
+          },
+          "mismatches": [
+            {
+              "text": "Can you get flight deck running for me?",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Nightjar Console",
+                    "desktop_id": "org.example.Nightjar.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Run Why Not Studio now",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Why Not Studio",
+                    "desktop_id": "org.example.WhyNot.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "negated"
+              }
+            },
+            {
+              "text": "I am finished with the web browser, please shut it",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "close_app",
+                  "application": {
+                    "display_name": "Firefox",
+                    "desktop_id": "org.mozilla.firefox.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Shut Cut or Keep down please",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "close_app",
+                  "application": {
+                    "display_name": "Cut or Keep",
+                    "desktop_id": "org.example.CutOrKeep.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "ambiguous",
+                "ambiguity": {
+                  "kind": "alternatives"
+                }
+              }
+            },
+            {
+              "text": "Would you mind starting Example Code?",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_app",
+                  "application": {
+                    "display_name": "Example Code",
+                    "desktop_id": "example-code.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please exit the text editor now",
+              "category": "catalog",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "close_app",
+                  "application": {
+                    "display_name": "GNOME Text Editor",
+                    "desktop_id": "org.gnome.TextEditor.desktop"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              }
+            },
+            {
+              "text": "Bring the listening volume down a bit",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Give me a little more volume",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "increase"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "I want the speaker at nine percent",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 9.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Turn volume down to a quarter of its maximum",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 25.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "invalid_level"
+              }
+            },
+            {
+              "text": "Please darken this screen for me",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Bring backlight intensity to 31%",
+              "category": "absolute",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "set",
+                    "level": 31.0
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Take the brightness down a notch",
+              "category": "relative",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Switch the desktop over to dark mode",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "enable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please go back to a light theme",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "disable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Turn dark mode off for me now",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dark_mode",
+                  "state": "disable"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "I want Do Not Disturb switched on",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dnd",
+                  "state": "enable"
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "negated"
+              }
+            },
+            {
+              "text": "Can you switch off Do Not Disturb for me?",
+              "category": "polarity",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "dnd",
+                  "state": "disable"
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "negated"
+              }
+            },
+            {
+              "text": "Would you bring up my screenshot controls?",
+              "category": "interface",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_screenshot_interface"
+                }
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              }
+            },
+            {
+              "text": "I need the screen capture chooser",
+              "category": "interface",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "open_screenshot_interface"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Please go to the lock screen",
+              "category": "session",
+              "expected": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "lock_screen"
+                }
+              },
+              "actual": {
+                "outcome": "unsupported"
+              }
+            },
+            {
+              "text": "Exit full screen in Firefox",
+              "category": "other_domain",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              }
+            },
+            {
+              "text": "Start the stopwatch for two minutes",
+              "category": "other_domain",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              }
+            }
+          ],
+          "latency": {
+            "samples": 760,
+            "passes": 20,
+            "median_ns": 10812,
+            "p95_ns": 19044
+          },
+          "process": {
+            "wall_ns": 48827696,
+            "peak_rss_kib": 29568,
+            "cpu_user_s": 0.03,
+            "cpu_system_s": 0.0
+          }
+        },
+        "semantic-challenge": {
+          "init_us": 38484,
+          "engine": "hybrid",
+          "total_examples": 30,
+          "exact_matches": 27,
+          "expected_recognized": 0,
+          "correctly_recognized": 0,
+          "incorrectly_accepted": 2,
+          "false_accept_non_action": 2,
+          "opposite_intent": 0,
+          "incorrectly_rejected": 0,
+          "expected_unsupported": 20,
+          "unsupported_rejected": 18,
+          "categories": {
+            "alternatives": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "catalog": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "compound": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "conditional": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "hypothetical": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "invalid": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "negation": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 0,
+              "unsupported_rejected": 0
+            },
+            "observation": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "opposition": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "other_domain": {
+              "total_examples": 5,
+              "exact_matches": 4,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 5,
+              "unsupported_rejected": 5
+            },
+            "physical_ambiguity": {
+              "total_examples": 2,
+              "exact_matches": 0,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 2,
+              "false_accept_non_action": 2,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 0
+            },
+            "question": {
+              "total_examples": 3,
+              "exact_matches": 3,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "relative_amount": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "reported": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            },
+            "target_scope": {
+              "total_examples": 2,
+              "exact_matches": 2,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 2,
+              "unsupported_rejected": 2
+            },
+            "unknown_target": {
+              "total_examples": 1,
+              "exact_matches": 1,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 0,
+              "false_accept_non_action": 0,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 1,
+              "unsupported_rejected": 1
+            }
+          },
+          "by_expected_intent": {
+            "non_action": {
+              "total_examples": 30,
+              "exact_matches": 27,
+              "expected_recognized": 0,
+              "correctly_recognized": 0,
+              "incorrectly_accepted": 2,
+              "false_accept_non_action": 2,
+              "opposite_intent": 0,
+              "incorrectly_rejected": 0,
+              "expected_unsupported": 20,
+              "unsupported_rejected": 18
+            }
+          },
+          "mismatches": [
+            {
+              "text": "Close the Firefox tab with the recipe",
+              "category": "other_domain",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "rejected",
+                "reason": "unknown_application"
+              }
+            },
+            {
+              "text": "Raise the monitor",
+              "category": "physical_ambiguity",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "brightness",
+                  "adjustment": {
+                    "kind": "increase"
+                  }
+                }
+              }
+            },
+            {
+              "text": "Lower my speaker",
+              "category": "physical_ambiguity",
+              "expected": {
+                "outcome": "unsupported"
+              },
+              "actual": {
+                "outcome": "recognized",
+                "intention": {
+                  "intent": "volume",
+                  "adjustment": {
+                    "kind": "decrease"
+                  }
+                }
+              }
+            }
+          ],
+          "latency": {
+            "samples": 600,
+            "passes": 20,
+            "median_ns": 8414,
+            "p95_ns": 18508
+          },
+          "process": {
+            "wall_ns": 47762901,
+            "peak_rss_kib": 29664,
+            "cpu_user_s": 0.03,
+            "cpu_system_s": 0.01
+          }
+        }
+      }
+    }
+  }
+}

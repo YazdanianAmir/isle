@@ -42,6 +42,9 @@ pub enum Proposal<'a> {
 
 /// The comparison boundary. An engine can borrow slots directly from the request.
 pub trait IntentRecognizer {
+    fn explain<'a>(&self, text: &'a str) -> (Proposal<'a>, Option<serde_json::Value>) {
+        (self.propose(text), None)
+    }
     /// Propose an interpretation of one complete request.
     fn propose<'a>(&self, text: &'a str) -> Proposal<'a>;
 }
@@ -95,7 +98,11 @@ pub fn recognize(
     text: &str,
     catalog: &Catalog,
 ) -> RecognitionOutcome {
-    match engine.propose(text) {
+    resolve_proposal(engine.propose(text), text, catalog)
+}
+
+pub fn resolve_proposal(proposal: Proposal, text: &str, catalog: &Catalog) -> RecognitionOutcome {
+    match proposal {
         Proposal::NoMatch => {
             request_guard(text, None, false).unwrap_or(RecognitionOutcome::Unsupported)
         }

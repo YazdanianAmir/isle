@@ -12,3 +12,9 @@ resolver = "3"
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+model2vec-rs = { version = "=0.5.1", default-features = false, features = ["local-only", "fancy-regex"], optional = true }
+
+sha2 = { version = "0.10", optional = true }
+
+[features]
+semantic = ["dep:model2vec-rs","dep:sha2"]

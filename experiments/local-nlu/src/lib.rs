@@ -9,5 +9,7 @@ pub mod grammar;
 pub mod intent;
 pub mod number;
 pub mod recognition;
+#[cfg(feature = "semantic")]
+pub mod semantic;
 pub mod test_engine;
 mod validation;

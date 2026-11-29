@@ -138,3 +138,109 @@ fn evaluator_uses_selected_engine_and_reports_counts() {
     );
     assert_eq!(report["latency"]["samples"], 600);
 }
+
+#[cfg(not(feature = "semantic"))]
+#[test]
+fn semantic_engine_requires_its_cargo_feature() {
+    let result = cli()
+        .args(["--engine", "model2vec", "recognize", "Lock my screen"])
+        .output()
+        .unwrap();
+    assert!(!result.status.success());
+    assert!(result.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("--features semantic"));
+}
+
+#[cfg(feature = "semantic")]
+#[test]
+fn local_model_failures_do_not_fall_back_to_grammar() {
+    use std::{
+        env, fs,
+        time::{SystemTime, UNIX_EPOCH},
+    };
+
+    let path = env::temp_dir().join(format!(
+        "isle-semantic-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos(),
+    ));
+    let invoke = || {
+        cli()
+            .args(["--engine", "hybrid", "--model-dir"])
+            .arg(&path)
+            .args(["recognize", "Lock my screen"])
+            .output()
+            .unwrap()
+    };
+
+    let missing = invoke();
+    fs::create_dir(&path).unwrap();
+    let incomplete = invoke();
+    fs::write(path.join("tokenizer.json"), b"corrupt tokenizer").unwrap();
+    let corrupt = invoke();
+    fs::remove_file(path.join("tokenizer.json")).unwrap();
+    fs::remove_dir(&path).unwrap();
+
+    for (result, expected_error) in [
+        (missing, "missing local model directory"),
+        (incomplete, "tokenizer.json"),
+        (corrupt, "invalid checksum for tokenizer.json"),
+    ] {
+        assert!(!result.status.success());
+        assert!(result.stdout.is_empty());
+        assert!(String::from_utf8_lossy(&result.stderr).contains(expected_error));
+    }
+}
+
+#[cfg(feature = "semantic")]
+#[test]
+#[ignore = "requires the pinned local Potion 2M artifacts"]
+fn installed_model_extends_grammar_and_hybrid_preserves_rejections() {
+    let model = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("models/potion");
+    let recognize = |engine, request| {
+        let output = cli()
+            .args(["--engine", engine, "--model-dir"])
+            .arg(&model)
+            .args(["recognize", request])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+    for engine in ["model2vec", "hybrid"] {
+        let result = recognize(engine, "Please boost speaker volume");
+        assert_eq!(result["intention"]["intent"], "volume");
+        assert_eq!(result["intention"]["adjustment"]["kind"], "increase");
+        assert_eq!(result["diagnostics"]["route"], "semantic");
+        for text in [
+            "Can you tell me how to turn speaker volume down?",
+            "Please turn audio down by half",
+            "Open Firefox and close Chrome",
+            "Set volume to 150%",
+            "Don't lock my screen.",
+            "What is the weather tomorrow?",
+        ] {
+            assert_ne!(
+                recognize(engine, text)["outcome"],
+                "recognized",
+                "{engine}: {text}"
+            );
+        }
+    }
+    for (text, outcome) in [
+        ("Don't lock my screen.", "rejected"),
+        ("Open Firefox or Chrome", "ambiguous"),
+        ("Set volume to", "missing_parameters"),
+    ] {
+        let result = recognize("hybrid", text);
+        assert_eq!(result["diagnostics"]["route"], "grammar");
+        assert_eq!(result["outcome"], outcome);
+    }
+}

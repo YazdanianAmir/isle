@@ -1,0 +1,104 @@
+{
+  "example_apps": [
+    "calendar",
+    "paint",
+    "maps",
+    "calculator"
+  ],
+  "utterances": {
+    "open_app": [
+      "Run Calendar",
+      "Load Paint for me",
+      "Launch the Maps application",
+      "Start using Calculator"
+    ],
+    "close_app": [
+      "Quit Calendar",
+      "Exit Paint for me",
+      "Shut down the Maps application",
+      "Close Calculator now"
+    ],
+    "volume_up": [
+      "Amplify the audio",
+      "Raise speaker volume",
+      "Make playback louder",
+      "Boost the sound"
+    ],
+    "volume_down": [
+      "Soften the audio",
+      "Lower speaker volume",
+      "Make playback quieter",
+      "Reduce the sound"
+    ],
+    "volume_set": [
+      "Put volume at 72 percent",
+      "Set audio to twelve",
+      "Change the sound level to 81%",
+      "Adjust speaker volume to six percent"
+    ],
+    "brightness_up": [
+      "Brighten the monitor",
+      "Raise display brightness",
+      "Make the screen brighter",
+      "Increase backlight intensity"
+    ],
+    "brightness_down": [
+      "Darken the monitor",
+      "Lower display brightness",
+      "Make the screen dimmer",
+      "Reduce backlight intensity"
+    ],
+    "brightness_set": [
+      "Put brightness at 72 percent",
+      "Set backlight to twelve",
+      "Change display brightness to 81%",
+      "Adjust screen brightness to six percent"
+    ],
+    "dark_on": [
+      "Enable dark appearance",
+      "Activate dark theme",
+      "Turn on dark colors",
+      "Use dark mode"
+    ],
+    "dark_off": [
+      "Disable dark appearance",
+      "Deactivate dark theme",
+      "Turn off dark colors",
+      "Use light mode"
+    ],
+    "dnd_on": [
+      "Enable do not disturb mode",
+      "Activate DND",
+      "Turn on do not disturb",
+      "Switch DND on"
+    ],
+    "dnd_off": [
+      "Disable do not disturb mode",
+      "Deactivate DND",
+      "Turn off do not disturb",
+      "Switch DND off"
+    ],
+    "screenshot": [
+      "Show screenshot controls",
+      "Open the screenshot interface",
+      "Bring up screen capture tools",
+      "Take a screenshot"
+    ],
+    "lock": [
+      "Engage the workstation lock",
+      "Protect my login by locking the screen",
+      "Prevent access to the computer",
+      "Lock me out of the desktop"
+    ],
+    "unsupported": [
+      "Where is my meeting?",
+      "What causes speaker noise?",
+      "My screen is broken",
+      "Tell a funny story",
+      "Read the help for this program",
+      "I am trying to focus",
+      "Someone wants the audio adjusted",
+      "Will changing this help?"
+    ]
+  }
+}

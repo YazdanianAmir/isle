@@ -1,0 +1,6 @@
+{
+  "pool": "centroid",
+  "mask": true,
+  "min_score": 0.5,
+  "min_margin": 0
+}

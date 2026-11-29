@@ -41,6 +41,17 @@ impl Application {
 }
 
 impl Catalog {
+    #[cfg(feature = "semantic")]
+    pub(crate) fn names(&self) -> impl Iterator<Item = String> {
+        self.apps
+            .iter()
+            .flat_map(|app| {
+                app.aliases
+                    .iter()
+                    .chain([&app.display_name, &app.desktop_id])
+            })
+            .map(|s| normalize(s))
+    }
     /// Read a JSON array and validate its names and desktop identifiers.
     pub fn from_reader(reader: impl Read) -> Result<Self, String> {
         let apps = serde_json::from_reader(reader).map_err(|err| err.to_string())?;
