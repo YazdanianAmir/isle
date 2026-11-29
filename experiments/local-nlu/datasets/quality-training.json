@@ -1,0 +1,100 @@
+{
+  "open_app": [
+    "Pull up Calendar",
+    "Bring Paint to the foreground",
+    "Get Maps started",
+    "Open Calculator for me"
+  ],
+  "close_app": [
+    "Finish by closing Calendar",
+    "Stop running Paint",
+    "Please exit Maps",
+    "Dismiss Calculator"
+  ],
+  "volume_up": [
+    "Give the audio more punch",
+    "Turn up playback volume",
+    "Make the output louder",
+    "Increase the sound a notch"
+  ],
+  "volume_down": [
+    "Dial back the audio",
+    "Make playback less loud",
+    "Turn the sound down a notch",
+    "Decrease output volume"
+  ],
+  "volume_set": [
+    "Set sound output to eighteen percent",
+    "Put playback volume at 41%",
+    "Switch the volume to ninety",
+    "Turn down the audio to 14%"
+  ],
+  "brightness_up": [
+    "Make the panel brighter",
+    "Bring up display brightness",
+    "Boost the backlight",
+    "Turn up the screen brightness"
+  ],
+  "brightness_down": [
+    "Make the backlight less bright",
+    "Drop the panel brightness",
+    "Dim the screen a notch",
+    "Turn down the display brightness"
+  ],
+  "brightness_set": [
+    "Set the display brightness at 24%",
+    "Bring the backlight to forty-three percent",
+    "Change screen brightness to 84%",
+    "Set my monitor brightness to eleven"
+  ],
+  "dark_on": [
+    "Switch to the dark theme",
+    "Use the dark palette",
+    "Make the theme dark",
+    "Apply the dark appearance"
+  ],
+  "dark_off": [
+    "Return to the light theme",
+    "Use the light palette",
+    "Make the theme light",
+    "Remove the dark appearance"
+  ],
+  "dnd_on": [
+    "Silence notifications with DND",
+    "Please enable the DND setting",
+    "Toggle do not disturb on",
+    "Keep notifications quiet with DND"
+  ],
+  "dnd_off": [
+    "Allow alerts by disabling DND",
+    "Please disable the DND setting",
+    "Toggle do not disturb off",
+    "Resume notifications by turning off DND"
+  ],
+  "screenshot": [
+    "Show the screen capture panel",
+    "Display the screenshot menu",
+    "I need the screenshot interface",
+    "Let me capture my screen"
+  ],
+  "lock": [
+    "Lock my login session",
+    "Put the PC on its lock screen",
+    "Please lock my desktop",
+    "I need this device locked"
+  ],
+  "unsupported": [
+    "Lift the screen stand",
+    "Tilt the speakers towards me",
+    "Move the monitor further away",
+    "Raise the chair higher",
+    "Is the monitor bright enough?",
+    "Don't shut down my calendar",
+    "If I ask later, make the audio louder",
+    "Someone said to switch off DND",
+    "Tell me how to lock the laptop",
+    "Put the speakers on the shelf",
+    "Turn off the monitor power",
+    "Open the fridge"
+  ]
+}

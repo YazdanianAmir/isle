@@ -6,9 +6,9 @@ use crate::{
     intent::SwitchState::{Disable, Enable},
     number::parse_percent,
     recognition::{
-        Candidate, IntentRecognizer, Proposal,
+        Ambiguity, Candidate, IntentRecognizer, Proposal,
         ProposedAdjustment::{Decrease, Increase, Set},
-        RecognitionOutcome, resolve_proposal,
+        RecognitionOutcome, Rejection, resolve_proposal,
     },
 };
 use model2vec_rs::model::StaticModel;
@@ -38,13 +38,30 @@ struct Training {
     example_apps: HashSet<String>,
     utterances: BTreeMap<String, Vec<String>>,
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Baseline,
+    Hybrid,
+    Evidence,
+    RevisedHybrid,
+    Linear,
+}
+
+#[derive(Deserialize)]
+struct Linear {
+    weights: BTreeMap<String, Vec<f32>>,
+    min_score: f32,
+    min_margin: f32,
+}
+
 pub struct Semantic<'a> {
     model: StaticModel,
     prototypes: BTreeMap<String, Vec<Vec<f32>>>,
     names: HashSet<String>,
     config: Config,
     catalog: &'a Catalog,
-    hybrid: bool,
+    mode: Mode,
+    linear: Option<Linear>,
 }
 
 fn dot(a: &[f32], b: &[f32]) -> f32 {
@@ -318,8 +335,11 @@ impl<'a> Semantic<'a> {
         dir: &Path,
         catalog: &'a Catalog,
         config: Config,
-        hybrid: bool,
+        mode: Mode,
     ) -> Result<Self, String> {
+        if mode == Mode::Linear && !config.mask {
+            return Err("linear weights require masked embeddings".into());
+        }
         if !dir.is_dir() {
             return Err(format!("missing local model directory {}", dir.display()));
         }
@@ -387,76 +407,218 @@ impl<'a> Semantic<'a> {
             }
             prototypes.insert(label, vectors);
         }
+        let linear = if mode == Mode::Linear {
+            let head: Linear =
+                serde_json::from_str(include_str!("../datasets/quality-linear.json"))
+                    .map_err(|error| error.to_string())?;
+            if !head.weights.keys().eq(prototypes.keys())
+                || head
+                    .weights
+                    .values()
+                    .any(|row| row.len() != model.dim() + 1)
+                || !head.min_score.is_finite()
+                || !(0.0..).contains(&head.min_margin)
+            {
+                return Err("invalid linear classifier".into());
+            }
+            Some(head)
+        } else {
+            None
+        };
         Ok(Self {
             model,
             config,
             prototypes,
             names: catalog.names().collect(),
             catalog,
-            hybrid,
+            mode,
+            linear,
         })
     }
-    fn classify<'b>(&self, text: &'b str) -> (Proposal<'b>, serde_json::Value) {
+    /// Export the same masked embedding used for inference, for offline training.
+    pub fn embedding(&self, text: &str) -> Option<Vec<f32>> {
+        if text.len() > 512 {
+            return None;
+        }
+        let e = extract(text, &self.names)?;
+        Some(
+            self.model
+                .encode_single(if self.config.mask { &e.framed } else { text }),
+        )
+    }
+
+    fn classify<'b>(&self, text: &'b str, explain: bool) -> (Proposal<'b>, serde_json::Value) {
         use serde_json::json;
-        if self.hybrid {
-            let p = GrammarRecognizer.propose(text);
-            if resolve_proposal(p.clone(), text, self.catalog) != RecognitionOutcome::Unsupported {
-                return (p, json!({"route":"grammar"}));
+        let grammar = if matches!(self.mode, Mode::Hybrid | Mode::RevisedHybrid) {
+            let proposal = GrammarRecognizer.propose(text);
+            let outcome = resolve_proposal(proposal.clone(), text, self.catalog);
+            let retry = self.mode == Mode::RevisedHybrid && lexical_retry(&outcome);
+            if outcome != RecognitionOutcome::Unsupported && !retry {
+                return (
+                    proposal,
+                    json!({"route":"grammar","stage":"grammar","grammar_outcome":outcome}),
+                );
+            }
+            retry.then_some((proposal, outcome))
+        } else {
+            None
+        };
+
+        let (proposal, mut trace) = self.classify_semantic(text, explain);
+        if let Some((original, outcome)) = grammar {
+            trace["grammar_outcome"] = json!(outcome);
+            // Reinterpret a lexical guard only if a complete, independently
+            // grounded app or setting candidate passes the same shared guards.
+            if matches!(
+                proposal,
+                Proposal::Candidate(
+                    Candidate::OpenApp(_) | Candidate::CloseApp(_) | Candidate::Dnd(_)
+                )
+            ) && matches!(
+                resolve_proposal(proposal.clone(), text, self.catalog),
+                RecognitionOutcome::Recognized { .. }
+            ) {
+                trace["route"] = json!("semantic_recovered");
+            } else {
+                trace["semantic_stage"] = trace["stage"].clone();
+                trace["route"] = json!("grammar");
+                trace["stage"] = json!("grammar");
+                return (original, trace);
             }
         }
+        (proposal, trace)
+    }
+
+    fn classify_semantic<'b>(
+        &self,
+        text: &'b str,
+        explain: bool,
+    ) -> (Proposal<'b>, serde_json::Value) {
+        use serde_json::json;
         let Some(e) = (text.len() <= 512)
             .then(|| extract(text, &self.names))
             .flatten()
         else {
             return (
                 Proposal::NoMatch,
-                json!({"reason":"unsupported or multiple spans"}),
+                json!({"route":"semantic","stage":"extraction","reason":"empty, oversized, or multiple spans"}),
             );
         };
         let vector = self
             .model
             .encode_single(if self.config.mask { &e.framed } else { text });
-        let mut scores: Vec<_> = self
-            .prototypes
-            .iter()
-            .map(|(label, vs)| {
-                (
-                    label.as_str(),
-                    vs.iter().map(|v| dot(&vector, v)).fold(-1., f32::max),
-                )
-            })
-            .collect();
+        let (mut scores, min_score, min_margin) = if let Some(head) = &self.linear {
+            (
+                head.weights
+                    .iter()
+                    .map(|(label, row)| (label.as_str(), dot(&vector, row) + row[vector.len()]))
+                    .collect::<Vec<_>>(),
+                head.min_score,
+                head.min_margin,
+            )
+        } else {
+            (
+                self.prototypes
+                    .iter()
+                    .map(|(label, vs)| {
+                        (
+                            label.as_str(),
+                            vs.iter().map(|v| dot(&vector, v)).fold(-1., f32::max),
+                        )
+                    })
+                    .collect(),
+                self.config.min_score,
+                self.config.min_margin,
+            )
+        };
         scores.sort_by(|a, b| b.1.total_cmp(&a.1));
         let (label, score) = scores[0];
         let margin = score - scores[1].1;
         let candidate = grounded(label, &e);
-        let reason = if candidate.is_none() {
-            "insufficient directive or slot evidence"
-        } else if score < self.config.min_score {
-            "score"
-        } else if margin <= 0.0 || margin < self.config.min_margin {
-            "margin"
-        } else {
-            "passed to shared validation"
-        };
-        let proposal =
-            if score >= self.config.min_score && margin > 0.0 && margin >= self.config.min_margin {
-                candidate.map_or(Proposal::NoMatch, Proposal::Candidate)
+        let improves_evidence = !matches!(self.mode, Mode::Baseline | Mode::Hybrid);
+        let needs_property =
+            improves_evidence && candidate.is_some() && !has_digital_property(label, &e.framed);
+        let stage = if label == "unsupported" {
+            "unsupported_class"
+        } else if candidate.is_none() {
+            if matches!(label, "open_app" | "close_app") && e.app.is_none() {
+                "application_span"
+            } else if label.ends_with("_set") && e.level.is_none() {
+                "level_span"
             } else {
-                Proposal::NoMatch
-            };
+                "directive"
+            }
+        } else if score < min_score {
+            "score"
+        } else if margin <= 0.0 || margin < min_margin {
+            "margin"
+        } else if needs_property {
+            "property"
+        } else {
+            "validation"
+        };
+        let proposal = if stage == "validation" {
+            candidate.map_or(Proposal::NoMatch, Proposal::Candidate)
+        } else {
+            Proposal::NoMatch
+        };
+        let resolved = candidate
+            .filter(|_| explain)
+            .map(|c| resolve_proposal(Proposal::Candidate(c), text, self.catalog));
         (
             proposal,
-            json!({"route":"semantic","label":label,"score":score,"runner_up":scores[1],"margin":margin,"min_score":self.config.min_score,"min_margin":self.config.min_margin,"app_span":e.app,"level_span":e.level,"reason":reason}),
+            json!({"route":"semantic","label":label,"score":score,"runner_up":scores[1],
+            "score_kind":if self.linear.is_some() {"logit"}else{"cosine"},
+            "margin":margin,"min_score":min_score,"min_margin":min_margin,"app_span":e.app,
+            "level_span":e.level,"frame":e.framed,"grounded":candidate.is_some(),"stage":stage,
+            "digital_property":explain.then(|| has_digital_property(label, &e.framed)),
+            "candidate_outcome":resolved}),
         )
     }
 }
+
+fn lexical_retry(outcome: &RecognitionOutcome) -> bool {
+    matches!(
+        outcome,
+        RecognitionOutcome::Rejected {
+            reason: Rejection::Negated | Rejection::UnknownApplication
+        } | RecognitionOutcome::Ambiguous {
+            ambiguity: Ambiguity::Alternatives
+        }
+    )
+}
+
+/// Generic spatial verbs require a property. A comparative or a verb like
+/// "dim" can itself identify the property when the domain already matches.
+fn has_digital_property(label: &str, frame: &str) -> bool {
+    let cues: &[&str] = if label.starts_with("volume_") {
+        &[
+            "volume", "sound", "audio", "playback", "louder", "quieter", "softer", "amplify",
+            "soften",
+        ]
+    } else if label.starts_with("brightness_") {
+        &[
+            "brightness",
+            "backlight",
+            "brighter",
+            "dimmer",
+            "darker",
+            "brighten",
+            "dim",
+            "darken",
+        ]
+    } else {
+        return true;
+    };
+    frame.split_whitespace().any(|word| cues.contains(&word))
+}
+
 impl IntentRecognizer for Semantic<'_> {
     fn propose<'a>(&self, text: &'a str) -> Proposal<'a> {
-        self.classify(text).0
+        self.classify(text, false).0
     }
     fn explain<'a>(&self, text: &'a str) -> (Proposal<'a>, Option<serde_json::Value>) {
-        let (p, d) = self.classify(text);
+        let (p, d) = self.classify(text, true);
         (p, Some(d))
     }
 }
@@ -511,6 +673,26 @@ mod tests {
         ] {
             let e = extract(text, &names).unwrap();
             assert_eq!(grounded(label, &e), expected, "{text}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod quality_tests {
+    use super::*;
+
+    #[test]
+    fn generic_direction_needs_evidence_of_a_digital_property() {
+        for (label, text, expected) in [
+            ("brightness_up", "raise the monitor", false),
+            ("brightness_up", "raise the monitor brightness", true),
+            ("brightness_down", "dim the monitor", true),
+            ("brightness_up", "make the display brighter", true),
+            ("volume_down", "lower my speaker", false),
+            ("volume_down", "lower my speaker volume", true),
+            ("volume_down", "make the audio quieter", true),
+        ] {
+            assert_eq!(has_digital_property(label, text), expected, "{text}");
         }
     }
 }

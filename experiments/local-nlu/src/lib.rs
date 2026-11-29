@@ -4,6 +4,7 @@
 
 pub mod catalog;
 pub mod dataset;
+pub mod decision;
 pub mod evaluation;
 pub mod grammar;
 pub mod intent;

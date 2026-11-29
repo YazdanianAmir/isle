@@ -244,3 +244,67 @@ fn installed_model_extends_grammar_and_hybrid_preserves_rejections() {
         assert_eq!(result["outcome"], outcome);
     }
 }
+
+#[test]
+fn dry_run_policy_distinguishes_eligibility_confirmation_and_rejection() {
+    for (text, status) in [
+        ("Increase the volume", "automatic_eligible"),
+        ("Lock my screen", "requires_confirmation"),
+        ("Open Firefox or Chrome", "requires_clarification"),
+        ("Don't lock my screen", "rejected"),
+        ("Tell me a joke", "unsupported"),
+    ] {
+        let result = cli()
+            .args(["--engine", "grammar", "--policy", "recognize", text])
+            .output()
+            .unwrap();
+        let report: Value = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(report["decision"]["status"], status, "{text}");
+    }
+}
+
+#[cfg(feature = "semantic")]
+#[test]
+#[ignore = "requires the pinned local Potion 2M artifacts"]
+fn improved_engines_defer_ambiguous_property_and_protect_lexical_guards() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let recognize = |engine, text| {
+        let output = cli()
+            .args(["--engine", engine, "--policy", "--model-dir"])
+            .arg(root.join("models/potion"))
+            .arg("--catalog")
+            .arg(root.join("datasets/grammar-applications.json"))
+            .args(["recognize", text])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice::<Value>(&output.stdout).unwrap()
+    };
+
+    for engine in ["evidence", "linear", "hybrid-v2"] {
+        for text in [
+            "Raise the monitor",
+            "Lower my speaker",
+            "Move the display higher",
+            "Move the speaker closer",
+            "Don't run Why Not Studio now",
+            "Shut Firefox or Nightjar Console down",
+            "Set brightness to 103%",
+            "Open Firefox then lock my screen",
+        ] {
+            let result = recognize(engine, text);
+            assert_ne!(result["outcome"], "recognized", "{engine}: {text}");
+            assert_ne!(
+                result["decision"]["status"], "requires_confirmation",
+                "{engine}: {text}"
+            );
+        }
+    }
+    let recovered = recognize("hybrid-v2", "Run Why Not Studio now");
+    assert_eq!(recovered["diagnostics"]["route"], "semantic_recovered");
+    assert_eq!(recovered["decision"]["status"], "requires_confirmation");
+}

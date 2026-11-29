@@ -140,3 +140,18 @@ Run these commands from `experiments/local-nlu`. The installed-model test reads 
 To supply independent examples, copy the version 1 structure of `datasets/semantic-heldout.json` into a new file. Provide one request, category and expected typed outcome per example. Pass the file to `evaluate` and provide a catalog with the corresponding stable app IDs. Keep examples intended to measure recognition separate from training and calibration.
 
 The grammar covers explicit English directive families. The semantic engine extends some of those families but still abstains on many indirect requests, unfamiliar verb constructions, and unresolved parameters. It also accepted two physically ambiguous requests in the challenge set. See the [Model2Vec evaluation](docs/model2vec.md) for the comparison and known failure modes.
+
+## Recognition quality experiments
+
+Use the existing pinned model and the semantic release build to run the Milestone 5 engines. The original `model2vec` and `hybrid` engines reproduce the prior recognition baseline. `evidence` adds digital property checks, `linear` uses the trained Potion classifier with those checks, and `hybrid-v2` also tests bounded recovery from lexical grammar rejections.
+
+```sh
+cargo +1.88.0 build --release --locked --offline --features semantic
+target/release/isle-local-nlu --engine evidence --model-dir models/potion \
+  --policy recognize "Raise the monitor"
+target/release/isle-local-nlu --engine hybrid-v2 --model-dir models/potion \
+  --catalog datasets/grammar-applications.json --policy recognize "Run Why Not Studio now"
+python3 scripts/compare-quality.py /tmp/isle-quality-comparison.json
+```
+
+For an independently authored test file, append its path to the comparison command. To refit the experiment's checked-in linear head, run `python3 scripts/train-quality.py fit`, rebuild the semantic release binary, run `python3 scripts/train-quality.py calibrate`, and rebuild once more. The fit and calibration commands rewrite the local weights file. Python is only used for development and evaluation. See the [Milestone 5 report](docs/recognition-quality.md) for the failure audit, results, and contribution format.

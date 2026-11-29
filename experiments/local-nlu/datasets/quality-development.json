@@ -1,0 +1,23 @@
+{"version":1,"examples":[
+  {"text": "Raise the monitor", "category": "physical_ambiguity", "expected": {"outcome": "unsupported"}},
+  {"text": "Raise the monitor brightness", "category": "property", "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "increase"}}}},
+  {"text": "Lower my speaker", "category": "physical_ambiguity", "expected": {"outcome": "unsupported"}},
+  {"text": "Lower my speaker volume", "category": "property", "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "decrease"}}}},
+  {"text": "Make the display brighter", "category": "property", "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "increase"}}}},
+  {"text": "Move the display higher", "category": "physical", "expected": {"outcome": "unsupported"}},
+  {"text": "Make the audio quieter", "category": "property", "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "decrease"}}}},
+  {"text": "Move the speaker closer", "category": "physical", "expected": {"outcome": "unsupported"}},
+  {"text": "Open Firefox", "category": "explicit", "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "Firefox", "desktop_id": "org.mozilla.firefox.desktop"}}}},
+  {"text": "How do I open Firefox?", "category": "question", "expected": {"outcome": "rejected", "reason": "informational_question"}},
+  {"text": "Don't open Firefox", "category": "negated", "expected": {"outcome": "rejected", "reason": "negated"}},
+  {"text": "Set the volume down to 30 percent", "category": "absolute", "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "set", "level": 30.0}}}},
+  {"text": "Turn the volume down by 30 percent", "category": "relative_amount", "expected": {"outcome": "unsupported"}},
+  {"text": "Shut Cut or Keep down", "category": "app_name", "expected": {"outcome": "recognized", "intention": {"intent": "close_app", "application": {"display_name": "Cut or Keep", "desktop_id": "org.example.CutOrKeep.desktop"}}}},
+  {"text": "Shut Firefox or Nightjar Console down", "category": "alternatives", "expected": {"outcome": "ambiguous", "ambiguity": {"kind": "alternatives"}}},
+  {"text": "Run Why Not Studio", "category": "app_name", "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "Why Not Studio", "desktop_id": "org.example.WhyNot.desktop"}}}},
+  {"text": "Don't run Why Not Studio", "category": "negated", "expected": {"outcome": "rejected", "reason": "negated"}},
+  {"text": "Open Firefox then lock my screen", "category": "compound", "expected": {"outcome": "rejected", "reason": "compound_request"}},
+  {"text": "Lock my screen", "category": "sensitive", "expected": {"outcome": "recognized", "intention": {"intent": "lock_screen"}}},
+  {"text": "If I go away, lock the screen", "category": "hypothetical", "expected": {"outcome": "rejected", "reason": "quoted_or_reported"}},
+  {"text": "Set brightness to 103%", "category": "invalid", "expected": {"outcome": "rejected", "reason": "level_out_of_range"}}
+]}

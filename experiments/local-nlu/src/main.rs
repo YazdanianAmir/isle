@@ -18,11 +18,13 @@ use isle_local_nlu::{
 use serde::Serialize;
 
 const USAGE: &str =
-    "Usage: isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid] recognize TEXT
-       isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid] interactive
-       isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid] evaluate DATASET
+    "Usage: isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid|evidence|linear|hybrid-v2] recognize TEXT
+       isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid|evidence|linear|hybrid-v2] interactive
+       isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid|evidence|linear|hybrid-v2] evaluate DATASET
 
 Semantic engines require --model-dir DIR and accept --semantic-config FILE.
+Pass --policy for dry-run decisions on recognize or interactive.
+Use embed with a semantic engine to encode stdin for local training.
 The default engine is test. Select grammar for natural-language requests.
 Use a quoted TEXT argument for individual requests, or one request per line on stdin.";
 
@@ -36,6 +38,8 @@ struct Report<'a> {
     diagnostics: Option<serde_json::Value>,
     #[serde(flatten)]
     result: RecognitionOutcome,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    decision: Option<isle_local_nlu::decision::Decision>,
 }
 
 fn main() -> ExitCode {
@@ -52,6 +56,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     let mut args = env::args_os().skip(1);
     let mut catalog_file = None;
     let mut name = "test";
+    let mut policy = false;
     let mut model_dir = None;
     let mut config_file = None;
     let command = loop {
@@ -70,9 +75,13 @@ fn run() -> Result<(), Box<dyn Error>> {
                     Some("grammar") => "grammar",
                     Some("model2vec") => "model2vec",
                     Some("hybrid") => "hybrid",
-                    _ => return Err("--engine must be grammar or test, or a semantic engine (model2vec or hybrid)".into()),
+                    Some("evidence") => "evidence",
+                    Some("linear") => "linear",
+                    Some("hybrid-v2") => "hybrid-v2",
+                    _ => return Err("--engine must be grammar or test, or a semantic engine (model2vec, hybrid, evidence, linear or hybrid-v2)".into()),
                 };
             }
+            Some("--policy") => policy = true,
             Some("--model-dir") => {
                 model_dir = Some(std::path::PathBuf::from(
                     args.next().ok_or("missing model directory")?,
@@ -83,11 +92,14 @@ fn run() -> Result<(), Box<dyn Error>> {
                     args.next().ok_or("missing semantic config path")?,
                 ))
             }
-            Some("recognize" | "interactive" | "evaluate") => break next,
+            Some("recognize" | "interactive" | "evaluate" | "embed") => break next,
             _ => return Err(USAGE.into()),
         }
     };
 
+    if policy && !matches!(command.to_str(), Some("recognize" | "interactive")) {
+        return Err("--policy requires recognize or interactive".into());
+    }
     let catalog = load_catalog(catalog_file.as_deref())?;
     let loading = std::time::Instant::now();
     #[cfg(feature = "semantic")]
@@ -109,13 +121,33 @@ fn run() -> Result<(), Box<dyn Error>> {
                 &path,
                 &catalog,
                 serde_json::from_str(&config)?,
-                name == "hybrid",
+                match name {
+                    "hybrid" => isle_local_nlu::semantic::Mode::Hybrid,
+                    "evidence" => isle_local_nlu::semantic::Mode::Evidence,
+                    "linear" => isle_local_nlu::semantic::Mode::Linear,
+                    "hybrid-v2" => isle_local_nlu::semantic::Mode::RevisedHybrid,
+                    _ => isle_local_nlu::semantic::Mode::Baseline,
+                },
             )?;
+            if command == "embed" {
+                if args.next().is_some() {
+                    return Err("embed takes no arguments".into());
+                }
+                let mut out = io::stdout().lock();
+                for line in io::stdin().lock().lines() {
+                    serde_json::to_writer(&mut out, &semantic.embedding(&line?))?;
+                    writeln!(out)?;
+                }
+                return Ok(());
+            }
             &semantic
         }
         #[cfg(not(feature = "semantic"))]
         _ => return Err("build with --features semantic to use Model2Vec".into()),
     };
+    if command == "embed" {
+        return Err("embed requires a semantic engine".into());
+    }
     let init_us = loading.elapsed().as_micros();
     let engine = (name, selected);
     let mut stdout = io::stdout().lock();
@@ -128,7 +160,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         if args.next().is_some() {
             return Err("recognize needs one text argument; quote requests with spaces".into());
         }
-        return report(&mut stdout, engine, &text, &catalog);
+        return report(&mut stdout, engine, &text, &catalog, policy);
     }
 
     if command == "evaluate" {
@@ -173,6 +205,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             engine,
             line.trim_end_matches(['\r', '\n']),
             &catalog,
+            policy,
         )?;
         stdout.flush()?;
     }
@@ -203,13 +236,19 @@ fn report(
     engine: (&'static str, &dyn IntentRecognizer),
     text: &str,
     catalog: &Catalog,
+    policy: bool,
 ) -> Result<(), Box<dyn Error>> {
     let (proposal, diagnostics) = engine.1.explain(text);
+    let result = resolve_proposal(proposal, text, catalog);
+    let decision = policy.then(|| {
+        isle_local_nlu::decision::decide(&result, diagnostics.as_ref(), engine.0 == "grammar")
+    });
     let output = Report {
         engine: engine.0,
         input: text,
         diagnostics,
-        result: resolve_proposal(proposal, text, catalog),
+        result,
+        decision,
     };
     serde_json::to_writer(&mut *stdout, &output)?;
     writeln!(stdout)?;

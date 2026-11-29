@@ -1,0 +1,182 @@
+[
+  {
+    "min_score": -10.0,
+    "min_margin": 0.0,
+    "correct": 12,
+    "incorrect": 0
+  },
+  {
+    "min_score": -10.0,
+    "min_margin": 0.05,
+    "correct": 12,
+    "incorrect": 0
+  },
+  {
+    "min_score": -10.0,
+    "min_margin": 0.2,
+    "correct": 10,
+    "incorrect": 0
+  },
+  {
+    "min_score": -10.0,
+    "min_margin": 0.5,
+    "correct": 7,
+    "incorrect": 0
+  },
+  {
+    "min_score": -10.0,
+    "min_margin": 1.0,
+    "correct": 3,
+    "incorrect": 0
+  },
+  {
+    "min_score": 0.0,
+    "min_margin": 0.0,
+    "correct": 12,
+    "incorrect": 0
+  },
+  {
+    "min_score": 0.0,
+    "min_margin": 0.05,
+    "correct": 12,
+    "incorrect": 0
+  },
+  {
+    "min_score": 0.0,
+    "min_margin": 0.2,
+    "correct": 10,
+    "incorrect": 0
+  },
+  {
+    "min_score": 0.0,
+    "min_margin": 0.5,
+    "correct": 7,
+    "incorrect": 0
+  },
+  {
+    "min_score": 0.0,
+    "min_margin": 1.0,
+    "correct": 3,
+    "incorrect": 0
+  },
+  {
+    "min_score": 0.5,
+    "min_margin": 0.0,
+    "correct": 12,
+    "incorrect": 0
+  },
+  {
+    "min_score": 0.5,
+    "min_margin": 0.05,
+    "correct": 12,
+    "incorrect": 0
+  },
+  {
+    "min_score": 0.5,
+    "min_margin": 0.2,
+    "correct": 10,
+    "incorrect": 0
+  },
+  {
+    "min_score": 0.5,
+    "min_margin": 0.5,
+    "correct": 7,
+    "incorrect": 0
+  },
+  {
+    "min_score": 0.5,
+    "min_margin": 1.0,
+    "correct": 3,
+    "incorrect": 0
+  },
+  {
+    "min_score": 1.0,
+    "min_margin": 0.0,
+    "correct": 12,
+    "incorrect": 0
+  },
+  {
+    "min_score": 1.0,
+    "min_margin": 0.05,
+    "correct": 12,
+    "incorrect": 0
+  },
+  {
+    "min_score": 1.0,
+    "min_margin": 0.2,
+    "correct": 10,
+    "incorrect": 0
+  },
+  {
+    "min_score": 1.0,
+    "min_margin": 0.5,
+    "correct": 7,
+    "incorrect": 0
+  },
+  {
+    "min_score": 1.0,
+    "min_margin": 1.0,
+    "correct": 3,
+    "incorrect": 0
+  },
+  {
+    "min_score": 1.5,
+    "min_margin": 0.0,
+    "correct": 12,
+    "incorrect": 0
+  },
+  {
+    "min_score": 1.5,
+    "min_margin": 0.05,
+    "correct": 12,
+    "incorrect": 0
+  },
+  {
+    "min_score": 1.5,
+    "min_margin": 0.2,
+    "correct": 10,
+    "incorrect": 0
+  },
+  {
+    "min_score": 1.5,
+    "min_margin": 0.5,
+    "correct": 7,
+    "incorrect": 0
+  },
+  {
+    "min_score": 1.5,
+    "min_margin": 1.0,
+    "correct": 3,
+    "incorrect": 0
+  },
+  {
+    "min_score": 2.0,
+    "min_margin": 0.0,
+    "correct": 10,
+    "incorrect": 0
+  },
+  {
+    "min_score": 2.0,
+    "min_margin": 0.05,
+    "correct": 10,
+    "incorrect": 0
+  },
+  {
+    "min_score": 2.0,
+    "min_margin": 0.2,
+    "correct": 8,
+    "incorrect": 0
+  },
+  {
+    "min_score": 2.0,
+    "min_margin": 0.5,
+    "correct": 6,
+    "incorrect": 0
+  },
+  {
+    "min_score": 2.0,
+    "min_margin": 1.0,
+    "correct": 3,
+    "incorrect": 0
+  }
+]
