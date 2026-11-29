@@ -1,2 +1,6 @@
 /target/
 /models/
+/local/
+/scripts/__pycache__/
+*.pcm
+*.wav

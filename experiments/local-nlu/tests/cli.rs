@@ -308,3 +308,100 @@ fn improved_engines_defer_ambiguous_property_and_protect_lexical_guards() {
     assert_eq!(recovered["diagnostics"]["route"], "semantic_recovered");
     assert_eq!(recovered["decision"]["status"], "requires_confirmation");
 }
+
+fn compare_input_modes(engine: &str) {
+    fn reports(mut command: Command, input: &str) -> Vec<Value> {
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(input.as_bytes())
+            .unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::Deserializer::from_slice(&output.stdout)
+            .into_iter::<Value>()
+            .map(|value| {
+                let mut value = value.unwrap();
+                assert!(
+                    value
+                        .as_object_mut()
+                        .unwrap()
+                        .remove("recognition_ns")
+                        .is_some()
+                );
+                value
+            })
+            .collect()
+    }
+
+    let command = || {
+        let mut command = cli();
+        command.args(["--engine", engine, "--policy"]);
+        if engine != "grammar" {
+            command.args([
+                "--model-dir",
+                concat!(env!("CARGO_MANIFEST_DIR"), "/models/potion"),
+            ]);
+        }
+        command
+    };
+    let texts = [
+        " Open Firefox ",
+        "Please boost speaker volume",
+        "Raise the monitor",
+        "Set volume to",
+        "Don't lock my screen.",
+        "  ",
+    ];
+    let singles: Vec<_> = texts
+        .iter()
+        .flat_map(|text| {
+            let mut command = command();
+            command.args(["recognize", text]);
+            reports(command, "")
+        })
+        .collect();
+    let mut interactive = command();
+    interactive.arg("interactive");
+    let mut batch = command();
+    batch.arg("jsonl");
+    let stdin = texts
+        .map(|text| serde_json::to_string(text).unwrap() + "\n")
+        .concat();
+    assert_eq!(reports(interactive, &texts.join("\n")), singles, "{engine}");
+    assert_eq!(reports(batch, &stdin), singles, "{engine}");
+
+    let text = "Lock\r\nmy screen\n";
+    let mut batch = command();
+    batch.arg("jsonl");
+    let mut single = command();
+    single.args(["recognize", text]);
+    let output = reports(batch, &(serde_json::to_string(text).unwrap() + "\n"));
+    assert_eq!(output[0]["input"], text);
+    assert_eq!(output, reports(single, ""), "{engine}");
+}
+
+#[test]
+fn grammar_batch_matches_interactive_and_single() {
+    compare_input_modes("grammar");
+}
+
+#[cfg(feature = "semantic")]
+#[test]
+#[ignore = "requires the pinned local Potion 2M artifacts"]
+fn semantic_batch_matches_interactive_and_single() {
+    for engine in ["model2vec", "hybrid", "evidence", "linear", "hybrid-v2"] {
+        compare_input_modes(engine);
+    }
+}

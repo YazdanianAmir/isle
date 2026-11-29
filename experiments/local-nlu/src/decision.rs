@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use crate::{intent::Intent, recognition::RecognitionOutcome};
+use crate::{
+    intent::{Adjustment, Intent, SwitchState},
+    recognition::RecognitionOutcome,
+};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -23,12 +26,9 @@ pub fn decide(outcome: &RecognitionOutcome, trace: Option<&Value>, grammar_only:
             if grammar && !sensitive {
                 return Decision::AutomaticEligible;
             }
-            let question = match intention {
-                Intent::CloseApp { application } => format!("Close {}?", application.display_name),
-                Intent::LockScreen => "Lock the screen?".into(),
-                _ => "Apply the proposed desktop action?".into(),
-            };
-            Decision::RequiresConfirmation { question }
+            Decision::RequiresConfirmation {
+                question: confirmation(intention),
+            }
         }
         RecognitionOutcome::Rejected { .. } => Decision::Rejected,
         RecognitionOutcome::Ambiguous { .. } | RecognitionOutcome::MissingParameters { .. } => {
@@ -46,5 +46,154 @@ pub fn decide(outcome: &RecognitionOutcome, trace: Option<&Value>, grammar_only:
             }
         }
         RecognitionOutcome::Unsupported => Decision::Unsupported,
+    }
+}
+
+fn confirmation(intent: &Intent) -> String {
+    match intent {
+        Intent::OpenApp { application } => format!("Open {}?", application.display_name),
+        Intent::CloseApp { application } => format!("Close {}?", application.display_name),
+        Intent::Volume { adjustment } => adjustment_question("the volume", adjustment),
+        Intent::Brightness { adjustment } => adjustment_question("brightness", adjustment),
+        Intent::DarkMode { state } => switch_question("dark mode", *state),
+        Intent::Dnd { state } => switch_question("Do Not Disturb", *state),
+        Intent::OpenScreenshotInterface => "Open the screenshot interface?".into(),
+        Intent::LockScreen => "Lock the screen?".into(),
+    }
+}
+
+fn adjustment_question(property: &str, adjustment: &Adjustment) -> String {
+    match adjustment {
+        Adjustment::Set { level } => format!("Set {property} to {}%?", level.get()),
+        Adjustment::Increase => format!("Increase {property} by one step?"),
+        Adjustment::Decrease => format!("Decrease {property} by one step?"),
+    }
+}
+
+fn switch_question(property: &str, state: SwitchState) -> String {
+    let verb = match state {
+        SwitchState::Enable => "Enable",
+        SwitchState::Disable => "Disable",
+    };
+    format!("{verb} {property}?")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Decision, decide};
+    use crate::recognition::RecognitionOutcome;
+    use serde_json::{Value, json};
+
+    #[test]
+    fn typed_actions_have_specific_questions_and_keep_their_policy() {
+        let app = json!({"display_name": "Firefox Developer Edition", "desktop_id": "firefox-dev.desktop"});
+        let mut cases = vec![
+            (
+                json!({"intent": "open_app", "application": app}),
+                "Open Firefox Developer Edition?".to_owned(),
+                false,
+            ),
+            (
+                json!({"intent": "close_app", "application": app}),
+                "Close Firefox Developer Edition?".to_owned(),
+                true,
+            ),
+            (
+                json!({"intent": "open_screenshot_interface"}),
+                "Open the screenshot interface?".to_owned(),
+                false,
+            ),
+            (
+                json!({"intent": "lock_screen"}),
+                "Lock the screen?".to_owned(),
+                true,
+            ),
+        ];
+        for (intent, property) in [("volume", "the volume"), ("brightness", "brightness")] {
+            for (kind, question) in [
+                ("increase", format!("Increase {property} by one step?")),
+                ("decrease", format!("Decrease {property} by one step?")),
+            ] {
+                cases.push((
+                    json!({"intent": intent, "adjustment": {"kind": kind}}),
+                    question,
+                    false,
+                ));
+            }
+            cases.push((
+                json!({"intent": intent, "adjustment": {"kind": "set", "level": 55.5}}),
+                format!("Set {property} to 55.5%?"),
+                false,
+            ));
+        }
+        for (intent, property) in [("dark_mode", "dark mode"), ("dnd", "Do Not Disturb")] {
+            for (state, verb) in [("enable", "Enable"), ("disable", "Disable")] {
+                cases.push((
+                    json!({"intent": intent, "state": state}),
+                    format!("{verb} {property}?"),
+                    false,
+                ));
+            }
+        }
+        for (intention, question, sensitive) in cases {
+            let outcome =
+                serde_json::from_value(json!({"outcome": "recognized", "intention": intention}))
+                    .unwrap();
+            let confirmation = Decision::RequiresConfirmation { question };
+            let eligible = if sensitive {
+                &confirmation
+            } else {
+                &Decision::AutomaticEligible
+            };
+            assert_eq!(decide(&outcome, None, true), *eligible);
+            assert_eq!(
+                decide(&outcome, Some(&json!({"route": "grammar"})), false),
+                *eligible
+            );
+            assert_eq!(
+                decide(
+                    &outcome,
+                    Some(&json!({"route": "semantic_recovered"})),
+                    false
+                ),
+                confirmation
+            );
+            assert_eq!(decide(&outcome, None, false), confirmation);
+        }
+    }
+
+    #[test]
+    fn non_action_policy_preserves_clarification_and_decline() {
+        for (input, expected) in [
+            (
+                json!({"outcome": "rejected", "reason": "negated"}),
+                Decision::Rejected,
+            ),
+            (json!({"outcome": "unsupported"}), Decision::Unsupported),
+            (
+                json!({"outcome": "ambiguous", "ambiguity": {"kind":"intent"}}),
+                Decision::RequiresClarification {
+                    question: "Which action or target did you mean?",
+                },
+            ),
+            (
+                json!({"outcome": "missing_parameters", "parameter": "level"}),
+                Decision::RequiresClarification {
+                    question: "Which action or target did you mean?",
+                },
+            ),
+        ] {
+            let outcome: RecognitionOutcome = serde_json::from_value(input).unwrap();
+            assert_eq!(decide(&outcome, None, true), expected);
+            assert_eq!(decide(&outcome, None, false), expected);
+        }
+        let trace: Value =
+            json!({"stage": "property", "candidate_outcome": {"outcome": "recognized"}});
+        assert_eq!(
+            decide(&RecognitionOutcome::Unsupported, Some(&trace), false),
+            Decision::RequiresClarification {
+                question: "Which desktop property did you mean to change?"
+            }
+        );
     }
 }

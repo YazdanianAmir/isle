@@ -137,7 +137,7 @@ python3 scripts/compare.py /tmp/isle-semantic-comparison.json
 
 Run these commands from `experiments/local-nlu`. The installed-model test reads the three local files under `models/potion` and the network namespace provides only loopback. The normal tests also cover absent and corrupt model files. The comparison script uses the frozen configuration and all three datasets with the release binary built above. It records initialization, warm and fresh-process latency, CPU time and process RSS. To rerun the validation grid explicitly, use `python3 scripts/calibrate.py`, which writes the calibration report and selected config into the experiment. Rebuild afterward if you want the default CLI config to reflect any changes.
 
-To supply independent examples, copy the version 1 structure of `datasets/semantic-heldout.json` into a new file. Provide one request, category and expected typed outcome per example. Pass the file to `evaluate` and provide a catalog with the corresponding stable app IDs. Keep examples intended to measure recognition separate from training and calibration.
+Use the [independent evaluation collector](#milestone-6--independent-evaluation-and-local-voice) to enter requests and typed labels before viewing results. The Rust evaluator also accepts the version 1 dataset structure directly.
 
 The grammar covers explicit English directive families. The semantic engine extends some of those families but still abstains on many indirect requests, unfamiliar verb constructions, and unresolved parameters. It also accepted two physically ambiguous requests in the challenge set. See the [Model2Vec evaluation](docs/model2vec.md) for the comparison and known failure modes.
 
@@ -154,4 +154,47 @@ target/release/isle-local-nlu --engine hybrid-v2 --model-dir models/potion \
 python3 scripts/compare-quality.py /tmp/isle-quality-comparison.json
 ```
 
-For an independently authored test file, append its path to the comparison command. To refit the experiment's checked-in linear head, run `python3 scripts/train-quality.py fit`, rebuild the semantic release binary, run `python3 scripts/train-quality.py calibrate`, and rebuild once more. The fit and calibration commands rewrite the local weights file. Python is only used for development and evaluation. See the [Milestone 5 report](docs/recognition-quality.md) for the failure audit, results, and contribution format.
+For independent evaluation, use the Milestone 6 comparator below. To refit the experiment's checked-in linear head, run `python3 scripts/train-quality.py fit`, rebuild the semantic release binary, run `python3 scripts/train-quality.py calibrate`, and rebuild once more. The fit and calibration commands rewrite the local weights file. Python is only used for development and evaluation. See the [Milestone 5 report](docs/recognition-quality.md) for the failure audit, results, and contribution format.
+
+## Milestone 6 · independent evaluation and local voice
+
+Use Python 3.11 or newer with the semantic release build. Run the commands below from `experiments/local-nlu`. The collector saves labels locally and hides NLU results until comparison. The same dataset can contain typed and spoken requests. Use the scenario guide to plan about 100 independently worded requests across multiple sessions. [Collection protocol, privacy and report definitions](docs/human-evaluation.md)
+
+```sh
+cargo +1.88.0 build --release --locked --offline --features semantic
+
+# Collect typed requests. Run the same command to resume or review labels.
+python3 scripts/human-eval.py collect
+
+# Generic standalone voice dry run. Enter starts each capture. Transcripts appear
+# on screen, with no dataset save. Omit --engines to try all six engines.
+python3 scripts/human-eval.py voice --engines hybrid-v2
+
+# Collect labeled spoken requests into local/human.json. Label the intent before
+# capture, then save the raw transcript and any manually corrected wording.
+python3 scripts/human-eval.py voice --dataset local/human.json
+
+# After collection, validate and freeze a comparative baseline.
+python3 scripts/human-eval.py validate
+python3 scripts/human-eval.py compare --output local/baseline.json
+python3 scripts/human-eval.py inspect local/baseline.json 1
+```
+
+Standalone `compare --text TEXT` runs the same text through all engines and saves nothing by default. Append `--engines grammar evidence` to compare a subset. Append `--json` with `--text` for full JSON on stdout. Dataset comparison writes a JSON report and prints a compact summary. After baseline evaluation, copy selected report rows into a separate local development file with `python3 scripts/human-eval.py export local/baseline.json 1 4`.
+
+The default catalog is `datasets/grammar-applications.json`. For installed apps, generate a snapshot before starting collection. For manual catalogs, supply a file in the [catalog format](#catalog-and-fixture-data). Use the same catalog on collect, voice, validate and compare. `--catalog` and other global options precede the subcommand.
+
+```sh
+python3 scripts/human-eval.py catalog
+python3 scripts/human-eval.py --catalog local/applications.json collect
+```
+
+Voice uses the existing local `isle-whisper` executable and model, and requires a PipeWire microphone and a `pw-record` build with raw capture and sample-count support. Use `voice --help` for the local executable, existing model, duration and language options. Both inference stages stay on the machine. Confirmations, clarifications and automatic eligibility are dry-run outputs.
+
+[Manual volume results](docs/manual-testing.md) · [Compositional recognition proposal](docs/architecture.md#future-investigation--compositional-adjustments) · [Milestone 6 verification](docs/human-evaluation.md#verification)
+
+Run the collection and subprocess fixture tests with:
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_human_eval.py' -v
+```

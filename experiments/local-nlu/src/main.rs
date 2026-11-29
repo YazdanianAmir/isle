@@ -24,6 +24,8 @@ const USAGE: &str =
 
 Semantic engines require --model-dir DIR and accept --semantic-config FILE.
 Pass --policy for dry-run decisions on recognize or interactive.
+Use jsonl for JSON string input and JSON object output.
+Use validate DATASET to check expected outcomes against the catalog.
 Use embed with a semantic engine to encode stdin for local training.
 The default engine is test. Select grammar for natural-language requests.
 Use a quoted TEXT argument for individual requests, or one request per line on stdin.";
@@ -34,6 +36,7 @@ const DEFAULT_CATALOG: &str = include_str!("../fixtures/applications.json");
 struct Report<'a> {
     engine: &'static str,
     input: &'a str,
+    recognition_ns: u128,
     #[serde(skip_serializing_if = "Option::is_none")]
     diagnostics: Option<serde_json::Value>,
     #[serde(flatten)]
@@ -92,15 +95,32 @@ fn run() -> Result<(), Box<dyn Error>> {
                     args.next().ok_or("missing semantic config path")?,
                 ))
             }
-            Some("recognize" | "interactive" | "evaluate" | "embed") => break next,
+            Some("recognize" | "interactive" | "evaluate" | "embed" | "jsonl" | "validate") => {
+                break next;
+            }
             _ => return Err(USAGE.into()),
         }
     };
 
-    if policy && !matches!(command.to_str(), Some("recognize" | "interactive")) {
-        return Err("--policy requires recognize or interactive".into());
+    if policy
+        && !matches!(
+            command.to_str(),
+            Some("recognize" | "interactive" | "jsonl")
+        )
+    {
+        return Err("--policy requires recognize, interactive or jsonl".into());
     }
     let catalog = load_catalog(catalog_file.as_deref())?;
+    if command == "validate" {
+        let path = args.next().ok_or("validate needs a dataset file")?;
+        if args.next().is_some() {
+            return Err("validate takes one dataset file".into());
+        }
+        let examples = dataset::load(BufReader::new(File::open(path)?))?;
+        dataset::validate_catalog(&examples, &catalog)?;
+        println!("{}", examples.len());
+        return Ok(());
+    }
     let loading = std::time::Instant::now();
     #[cfg(feature = "semantic")]
     let semantic;
@@ -184,10 +204,11 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
 
     if args.next().is_some() {
-        return Err("interactive takes no positional arguments".into());
+        return Err("interactive and jsonl take no positional arguments".into());
     }
     let stdin = io::stdin();
-    let terminal = stdin.is_terminal();
+    let jsonl = command == "jsonl";
+    let terminal = !jsonl && stdin.is_terminal();
     let mut input = stdin.lock();
     let mut line = String::new();
     loop {
@@ -200,13 +221,14 @@ fn run() -> Result<(), Box<dyn Error>> {
         if input.read_line(&mut line)? == 0 {
             break;
         }
-        report(
-            &mut stdout,
-            engine,
-            line.trim_end_matches(['\r', '\n']),
-            &catalog,
-            policy,
-        )?;
+        let decoded;
+        let text = if jsonl {
+            decoded = serde_json::from_str::<String>(&line)?;
+            &decoded
+        } else {
+            line.trim_end_matches(['\r', '\n'])
+        };
+        report(&mut stdout, engine, text, &catalog, policy)?;
         stdout.flush()?;
     }
     Ok(())
@@ -238,14 +260,17 @@ fn report(
     catalog: &Catalog,
     policy: bool,
 ) -> Result<(), Box<dyn Error>> {
+    let started = std::time::Instant::now();
     let (proposal, diagnostics) = engine.1.explain(text);
     let result = resolve_proposal(proposal, text, catalog);
+    let recognition_ns = started.elapsed().as_nanos();
     let decision = policy.then(|| {
         isle_local_nlu::decision::decide(&result, diagnostics.as_ref(), engine.0 == "grammar")
     });
     let output = Report {
         engine: engine.0,
         input: text,
+        recognition_ns,
         diagnostics,
         result,
         decision,

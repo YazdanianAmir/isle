@@ -3,29 +3,15 @@
 """Trace milestone 4 failures and compare milestone 5 recognition and policy."""
 from collections import Counter
 import json
-import os
 from pathlib import Path
 import platform
 import subprocess
 import sys
 import tempfile
 
-ENGINES = ["grammar", "model2vec", "hybrid", "evidence", "linear", "hybrid-v2"]
+from human_common import ENGINES, ENV, label, outcome
 DATASETS = ["grammar-evaluation", "semantic-heldout", "semantic-challenge",
             "quality-development", "quality-calibration", "quality-heldout"]
-ENV = dict(os.environ, LC_ALL="C", RAYON_NUM_THREADS="1", TOKENIZERS_PARALLELISM="false")
-
-
-def label(intention):
-    name = intention["intent"]
-    if "adjustment" in intention:
-        return name + "_" + {"set": "set", "increase": "up", "decrease": "down"}[
-            intention["adjustment"]["kind"]]
-    if "state" in intention:
-        return {"dark_mode": "dark", "dnd": "dnd"}[name] + (
-            "_on" if intention["state"] == "enable" else "_off")
-    return {"lock_screen": "lock", "open_screenshot_interface": "screenshot"}.get(name, name)
-
 
 def cause(report, expected):
     diagnostic = report.get("diagnostics", {})
@@ -79,8 +65,7 @@ def benchmark(datasets):
             row_audits = []
             for sample, report in zip(samples, map(json.loads, reports.splitlines()), strict=True):
                 expected = sample["expected"]
-                actual = {k: v for k, v in report.items() if k not in
-                          {"engine", "input", "diagnostics", "decision"}}
+                actual = outcome(report)
                 decision = report["decision"]["status"]
                 exact = expected == actual
                 action = expected["outcome"] == "recognized"

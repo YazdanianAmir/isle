@@ -119,3 +119,23 @@ Integration looks moderate for the small immediate-action subset once recognitio
 - Follow the product spec and contributor rules. Keep independently testable rules in Rust, avoid idle polling, use GPL-3.0-or-later source headers, and document changed product/network behavior in the eventual integration change. GNOME support spans versions 46–51, with compatibility helpers in `compat.js`. CI checks formatting, Clippy and tests, locked MSRV builds, dependency policy via `cargo deny`, JavaScript and GJS tests, schemas, ShellCheck, and packaged headless GNOME smoke tests on Ubuntu and Fedora. Release CI packages and attests distributable artifacts. A nested experiment will need explicit testing commands because the existing workspace jobs target the production members. [Contribution guide](../../../CONTRIBUTING.md) · [Product spec](../../../docs/product-spec.md) · [Dependency policy](../../../deny.toml) · [CI](../../../.github/workflows/ci.yml) · [Release](../../../.github/workflows/release.yml)
 - Existing tests provide starting points. Core covers audio endpointing and domain logic, daemon tests cover fake-provider agent orchestration, context, helper protocols and command approval, and `tests/extension/actionRules.test.js` checks GNOME-independent handling. The real-provider evaluations are ignored by default and are unsuitable for the offline benchmark. [Core voice tests](../../../crates/isle-core/src/voice.rs) · [Agent tests](../../../crates/isle-daemon/src/assistant/agent.rs) · [Provider eval](../../../crates/isle-daemon/src/assistant/eval.rs) · [Action rules tests](../../../tests/extension/actionRules.test.js)
 - This session used Fedora Silverblue 45 (x86-64), with Toolbox available, GNOME Shell 51.1, GJS 1.90.1 and Node 22.23.1. The action inventory comparison passed. The focused Node action-rules test and strict GSettings schema dry run passed. Rust build and tests were outside this documentation milestone and `cargo`, `rustc` and `rustup` were unavailable on PATH. The next phase can use a user-local Rust toolchain or Toolbox on Silverblue. This source review supplies neither recognition benchmarks nor live offline inference verification.
+
+## Future investigation · compositional adjustments
+
+The volume diagnostics expose a distinction between identifying the intended property and understanding how to change it. Potion's masked frames `raise the volume to level` and `raise the volume by level` rank the same two labels, with top cosine scores of 0.802793 and 0.806041. The directive check rejects both. The first requests an absolute target, while the second expresses a relative amount that today's intent cannot encode. On the prior fresh set Model2Vec selected 21 of 27 expected action labels and grounding blocked 10 of those correct predictions. On the new held-out set the linear head selected 13 of 14 labels and five actions survived end to end. [Manual diagnostic](manual-testing.md#volume-adjustment--2026-11-29) · [Recognition-quality report](recognition-quality.md)
+
+A future experiment could have a semantic model rank the action family, then bind the target property, operation, polarity, absolute or relative mode, amount and units, and any entity reference. For adjustments, test whether the composition of the directive and the numeric phrase determines operation more reliably than ranking complete action labels. Evaluate actionability separately with scope, negation, quoted speech, and ambiguous or conflicting requests. Apply authorization only after producing a validated typed intent. Compare the same inputs across volume and brightness and measure operation and grounding failures separately before choosing an architecture.
+
+One possible recognition representation for volume and brightness is:
+
+```rust
+pub enum Adjustment {
+    Set(Percent),
+    Increase,
+    Decrease,
+    IncreaseBy(Percent),
+    DecreaseBy(Percent),
+}
+```
+
+This sketch assumes the amount unit is settled. A five-percentage-point increase from 50% reaches 55%, while a five-percent proportional increase reaches 52.5%. If both operations are in scope, encode their units explicitly and clarify ambiguous wording. An execution proposal would separately need a revised action contract, a reliable current-value read at execution time, and rules for units, rounding, clamping and changes between read and apply. Volume uses 0–100% of normal output and positive settings can unmute. Brightness currently applies a 1–100% clamp with backend-dependent rounding. The independent baseline will determine whether operation composition, better grounding or a different classifier merits investigation. [Existing action inventory](#shell-dispatched-actions-34)

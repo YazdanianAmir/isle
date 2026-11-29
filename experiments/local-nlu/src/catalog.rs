@@ -85,6 +85,14 @@ impl Catalog {
         Ok(Self { apps })
     }
 
+    pub(crate) fn contains_target(&self, target: &ApplicationTarget, running: bool) -> bool {
+        self.apps.iter().any(|app| {
+            app.desktop_id == target.desktop_id
+                && app.display_name == target.display_name
+                && (!running || app.running)
+        })
+    }
+
     pub(crate) fn resolve(&self, text: &str, running_only: bool) -> Resolution<'_> {
         let key = normalize(text);
         let by_id = self
