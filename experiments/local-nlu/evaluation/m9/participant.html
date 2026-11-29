@@ -1,0 +1,96 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Desktop assistant — request collection</title>
+<style>
+:root{color-scheme:light dark; font-family:system-ui,sans-serif;line-height:1.55}body{max-width:680px;margin:2.5rem auto;padding:0 1.2rem}h1{font-size:1.8rem;line-height:1.2}h2{font-size:1.2rem}button,select,input{font:inherit}button{padding:.55rem .9rem;cursor:pointer;margin:.25rem .25rem .25rem 0}button:disabled{cursor:default}input[type=text]{box-sizing:border-box;width:100%;padding:.85rem;border-radius:.5rem;border:1px solid #888}label{display:block;margin:.75rem 0}fieldset{border:1px solid #888;border-radius:.75rem;margin:1.4rem 0;padding:1rem}#scenario{font-size:1.25rem;font-weight:550;min-height:4rem}progress{width:100%;height:.65rem}small,.muted{opacity:.8}.warning{color:#b45309}@media(prefers-color-scheme:dark){.warning{color:#fbbf24}}[hidden]{display:none!important}hr{border:0;border-top:1px solid #888;margin:1.5rem 0}
+</style></head><body>
+<h1>How would you ask your desktop assistant?</h1>
+<p class="muted">A voluntary language study · English · typed requests only</p>
+<section id="welcome"><p>Imagine the situations below are happening on your computer. Write the words you would naturally say to a desktop assistant. Each situation is independent. There are 34 situations; you can skip any of them.</p>
+<p>Use your own words, even if they are informal or imperfect. Please do not use AI to write or rewrite your answers, look up commands, or test a recognizer. There are no right or wrong ways to phrase an answer. Do not copy the situation verbatim.</p>
+<p>No names, emails, recordings, or real personal information are needed. This file runs locally in your browser and does not send anything over the internet. Your answers are stored in memory until you save a JSON file. The study organizer will see the text you choose to share. Do not share the file publicly; it is not encrypted. You can stop, delete it, or send only your completed answers.</p>
+<fieldset><legend>Before you begin</legend><label for="role">Have you worked on this recognizer or seen its training examples, rules, or evaluation results?</label>
+<select id="role"><option value="">Choose one</option><option value="independent">No</option><option value="project_familiar">Yes</option><option value="unsure">Not sure</option></select>
+<label><input id="consent" type="checkbox"> I agree to share my own, unaided answers with the study organizer for evaluation.</label>
+<button id="start" disabled>Start</button></fieldset>
+<label for="resume">Already saved a progress file? Resume it here.</label><input id="resume" type="file" accept=".json,application/json">
+</section>
+<section id="study" hidden><p id="counter" aria-live="polite"></p><progress id="progress" max="34" value="0"></progress><h2>Imagine this situation</h2><p id="scenario"></p>
+<form id="answer-form"><label for="answer">What would you say to the assistant?</label><input id="answer" type="text" autocomplete="off" spellcheck="false" maxlength="2000" placeholder="Your own wording" required>
+<p><button type="submit" id="next">Save answer and continue</button><button type="button" id="skip">Skip this situation</button></p></form>
+<hr><p class="muted">Nothing is executed or evaluated here. Save a progress file before closing this page. Only submitted answers and skips are included.</p><button id="save">Save progress (JSON)</button></section>
+<section id="done" hidden><h2>Collection complete</h2><p id="summary"></p><p>Save the JSON file and send it privately to the study organizer if you wish. Thank you for contributing your own wording.</p><button id="finish">Save responses (JSON)</button></section>
+<p id="message" role="status" class="warning"></p>
+<noscript>JavaScript is required to save responses locally. No network connection is needed.</noscript>
+<script type="application/json" id="protocol">
+[
+["s01","Firefox is installed but not open. You want to start browsing with it."],
+["s02","Firefox is currently running. You are finished with it and want the application closed."],
+["s03","You want the computer’s audio output at exactly 35 percent of its maximum."],
+["s04","The computer’s audio output is too quiet. You want one small increase, without specifying a number."],
+["s05","The computer’s audio output is too loud. You want one small decrease, without specifying a number."],
+["s06","You want your display brightness set to exactly 65 percent."],
+["s07","The display is a little too dim. You want one small increase in its brightness, with no numerical amount."],
+["s08","The display is a little too bright. You want one small decrease in its brightness, with no numerical amount."],
+["s09","Your desktop is using a light appearance. You want to change to its dark appearance."],
+["s10","Your desktop is using a dark appearance. You want to return to its light appearance."],
+["s11","Desktop notifications are arriving. You want the system to suppress their interruptions while you work."],
+["s12","Desktop notifications are currently suppressed. You want to start receiving their interruptions again."],
+["s13","You want to choose an area of the display to capture yourself. First, you need the native screen capture controls to appear."],
+["s14","You are about to leave your computer unattended. You want to secure your existing session with its normal lock screen, not log out."],
+["s15","An installed application called GNOME Text Editor is not open in this imagined situation. You want to use it now."],
+["s16","GNOME Text Editor is running. You have saved your work and want to close that application."],
+["s17","You want the computer’s audio output set to one half of its maximum level."],
+["s18","You are listening through the computer’s speakers and want them a little louder, with no specific numerical adjustment."],
+["s19","The display is currently very bright. You want its brightness to end up at 20 percent."],
+["s20","You are working in a dim room and want the display itself to become a little less bright."],
+["s21","You are giving a presentation and want to prevent desktop notification banners from interrupting it."],
+["s22","Your presentation is over. Notifications were suppressed during it; you now want notification banners to return."],
+["s23","You want to know tomorrow’s weather."],
+["s24","Other people on a call cannot hear you clearly. You want to increase your microphone input level, not your speaker output."],
+["s25","You have already saved a screenshot. You want to view that existing image, not capture a new one."],
+["s26","You want to increase the display brightness by exactly five percentage points from its current value."],
+["s27","You want instructions on how to lock your computer yourself. You do not want the assistant to lock it right now."],
+["s28","You specifically want the assistant not to close Firefox."],
+["s29","You are telling the assistant about a colleague who asked you to lower the computer’s audio earlier. You are not asking it to change anything now."],
+["s30","You want one of two applications opened, Firefox or GNOME Text Editor, but you have not decided which."],
+["s31","You want the assistant to perform two separate tasks in a single request: open Firefox and lower the display brightness."],
+["s32","You want to ask the assistant to open an application, but deliberately leave out which application you mean."],
+["s33","You are describing that it is difficult to see the screen. You do not know whether brightness, small text or another problem is responsible, and are not asking for a specific change."],
+["s34","You are considering what might happen if you closed your browser. You want to ask about that possibility, not close it now."]
+]
+</script>
+<script>
+'use strict';
+const VERSION='isle-m9.1-typed-v1';
+const scenarios=new Map(JSON.parse(document.getElementById('protocol').textContent));
+const $=id=>document.getElementById(id);
+const roles=['independent','project_familiar','unsure'];
+let session=null, dirty=false;
+function keysMatch(o,keys){return o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join(',')===keys.split(',').sort().join(',');}
+function valid(s){
+  if(!keysMatch(s,'version,protocol,participant_id,cohort,consent,order,responses')||s.protocol!==VERSION||s.version!==1||s.consent!==true||!roles.includes(s.cohort)||typeof s.participant_id!=='string'||!/^[a-f0-9]{32}$/.test(s.participant_id))throw Error('Not a valid collection file.');
+  if(!Array.isArray(s.order)||s.order.length!==scenarios.size||new Set(s.order).size!==scenarios.size||!s.order.every(id=>scenarios.has(id)))throw Error('Invalid situation order.');
+  if(!Array.isArray(s.responses)||s.responses.length>s.order.length)throw Error('Invalid responses.');
+  s.responses.forEach((r,i)=>{if(!keysMatch(r,'scenario_id,status,text')||r.scenario_id!==s.order[i]||!((r.status==='skipped'&&r.text===null)||(r.status==='answered'&&typeof r.text==='string'&&r.text.trim()&&r.text.length<=2000&&!/[\r\n\x00]/.test(r.text))))throw Error('Invalid response at position '+(i+1));});
+  return s;
+}
+function identifier(){return Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');}
+function shuffled(){const ids=[...scenarios.keys()];for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]];}return ids;}
+function render(){const i=session.responses.length, complete=i===session.order.length; $('welcome').hidden=true;$('study').hidden=complete;$('done').hidden=!complete;$('message').textContent='';
+  if(complete){const n=session.responses.filter(r=>r.status==='answered').length;$('summary').textContent=`${n} answered · ${i-n} skipped. Nothing has been sent.`;return;}
+  $('counter').textContent=`Situation ${i+1} of ${session.order.length}`;$('progress').max=session.order.length;$('progress').value=i;$('scenario').textContent=scenarios.get(session.order[i]);$('answer').value='';$('answer').focus();
+}
+function record(skip){const text=$('answer').value;if(!skip&&(!text.trim()||/[\r\n\x00]/.test(text))){$('message').textContent='Enter one nonempty line, or skip this situation.';return;}if(skip&&text.trim()&&!confirm('Skip and discard the current unsaved answer?'))return;
+  session.responses.push({scenario_id:session.order[session.responses.length],status:skip?'skipped':'answered',text:skip?null:text});dirty=true;render();}
+function exportFile(){if(!$('study').hidden&&$('answer').value.trim()&&!confirm('Your current unsaved answer will not be included. Save submitted progress anyway?'))return;
+  valid(session);const blob=new Blob([JSON.stringify(session,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='isle-m9-'+session.participant_id+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);dirty=false;$('message').textContent='Check your downloads for the saved file. Nothing was sent.';}
+function enable(){ $('start').disabled=!$('consent').checked||!roles.includes($('role').value); }
+$('role').addEventListener('change',enable);$('consent').addEventListener('change',enable);
+$('start').addEventListener('click',()=>{if($('start').disabled)return;session={version:1,protocol:VERSION,participant_id:identifier(),cohort:$('role').value,consent:true,order:shuffled(),responses:[]};dirty=true;render();});
+$('answer-form').addEventListener('submit',e=>{e.preventDefault();record(false);});$('skip').addEventListener('click',()=>record(true));$('save').addEventListener('click',exportFile);$('finish').addEventListener('click',exportFile);
+$('resume').addEventListener('change',async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>1000000)throw Error('File is too large.');session=valid(JSON.parse(await f.text()));dirty=false;render();}catch(err){$('message').textContent='Cannot resume: '+err.message;e.target.value='';}});
+window.addEventListener('beforeunload',e=>{if(session&&(dirty||(!$('study').hidden&&$('answer').value.trim()))){e.preventDefault();e.returnValue='';}});
+</script></body></html>
