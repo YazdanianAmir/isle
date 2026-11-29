@@ -1,0 +1,1047 @@
+{
+  "schema": "isle-m9-automated-cases-v1",
+  "provenance": "ai_authored_scripted_interactions",
+  "independent_human": false,
+  "cases": [
+    {
+      "id": "auto-161",
+      "text": "Why is the speaker volume so low?",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-136",
+      "text": "Please lock the screen while I'm away.",
+      "label": "lock"
+    },
+    {
+      "id": "auto-057",
+      "text": "Set screen brightness to zero percent.",
+      "label": "brightness_set",
+      "level": "0"
+    },
+    {
+      "id": "auto-022",
+      "text": "Set the speaker volume to 18 percent, please.",
+      "label": "volume_set",
+      "level": "18"
+    },
+    {
+      "id": "auto-195",
+      "text": "Set the screen brightness to a certain percentage.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-119",
+      "text": "I want my desktop alerts back to their usual behavior.",
+      "label": "dnd_off"
+    },
+    {
+      "id": "auto-124",
+      "text": "Please launch the desktop screen capture interface.",
+      "label": "screenshot"
+    },
+    {
+      "id": "auto-101",
+      "text": "Could you keep desktop notifications from appearing for now?",
+      "label": "dnd_on"
+    },
+    {
+      "id": "auto-192",
+      "text": "Set the output volume to a particular level.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-121",
+      "text": "Could you open the screen capture tool for me?",
+      "label": "screenshot"
+    },
+    {
+      "id": "auto-102",
+      "text": "I'd like to silence the desktop alerts while I concentrate.",
+      "label": "dnd_on"
+    },
+    {
+      "id": "auto-065",
+      "text": "Raise the screen brightness just a notch.",
+      "label": "brightness_up"
+    },
+    {
+      "id": "auto-143",
+      "text": "Increase the volume by exactly 12 percentage points.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-001",
+      "text": "Could you get a browser window going in Firefox?",
+      "label": "open_app",
+      "desktop_id": "org.mozilla.firefox.desktop"
+    },
+    {
+      "id": "auto-031",
+      "text": "Can you give the output sound a small boost?",
+      "label": "volume_up"
+    },
+    {
+      "id": "auto-010",
+      "text": "Let's start the GNOME Text Editor application.",
+      "label": "open_app",
+      "desktop_id": "org.gnome.TextEditor.desktop"
+    },
+    {
+      "id": "auto-070",
+      "text": "A little brighter on the screen, thanks.",
+      "label": "brightness_up"
+    },
+    {
+      "id": "auto-047",
+      "text": "Give me a bit less speaker volume.",
+      "label": "volume_down"
+    },
+    {
+      "id": "auto-198",
+      "text": "Open the application called something.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-052",
+      "text": "Can you turn the backlight down to 18%?",
+      "label": "brightness_set",
+      "level": "18"
+    },
+    {
+      "id": "auto-114",
+      "text": "Turn desktop notification banners back on.",
+      "label": "dnd_off"
+    },
+    {
+      "id": "auto-013",
+      "text": "I'm finished with Firefox; close the application.",
+      "label": "close_app",
+      "desktop_id": "org.mozilla.firefox.desktop"
+    },
+    {
+      "id": "auto-042",
+      "text": "Make the audio a little less loud, please.",
+      "label": "volume_down"
+    },
+    {
+      "id": "auto-058",
+      "text": "Put the backlight at one hundred percent.",
+      "label": "brightness_set",
+      "level": "100"
+    },
+    {
+      "id": "auto-032",
+      "text": "Turn the speakers a little louder, please.",
+      "label": "volume_up"
+    },
+    {
+      "id": "auto-009",
+      "text": "Get the GNOME Text Editor window up, please.",
+      "label": "open_app",
+      "desktop_id": "org.gnome.TextEditor.desktop"
+    },
+    {
+      "id": "auto-062",
+      "text": "Could you turn the backlight up one step?",
+      "label": "brightness_up"
+    },
+    {
+      "id": "auto-020",
+      "text": "Get GNOME Text Editor closed, would you?",
+      "label": "close_app",
+      "desktop_id": "org.gnome.TextEditor.desktop"
+    },
+    {
+      "id": "auto-073",
+      "text": "Make the monitor dimmer by one notch.",
+      "label": "brightness_down"
+    },
+    {
+      "id": "auto-019",
+      "text": "Let's shut down GNOME Text Editor.",
+      "label": "close_app",
+      "desktop_id": "org.gnome.TextEditor.desktop"
+    },
+    {
+      "id": "auto-151",
+      "text": "Play the next song in my playlist.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-186",
+      "text": "Open an application for me, please.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-023",
+      "text": "Can you bring the output volume to 63%?",
+      "label": "volume_set",
+      "level": "63"
+    },
+    {
+      "id": "auto-025",
+      "text": "Put the system sound at half its maximum.",
+      "label": "volume_set",
+      "level": "50"
+    },
+    {
+      "id": "auto-113",
+      "text": "Disable Do Not Disturb on my desktop, please.",
+      "label": "dnd_off"
+    },
+    {
+      "id": "auto-106",
+      "text": "Stop desktop notification popups for the moment.",
+      "label": "dnd_on"
+    },
+    {
+      "id": "auto-135",
+      "text": "Can you put my desktop into its locked state?",
+      "label": "lock"
+    },
+    {
+      "id": "auto-096",
+      "text": "Let's switch the desktop back to light mode.",
+      "label": "dark_off"
+    },
+    {
+      "id": "auto-139",
+      "text": "Make sure the screen is locked now, please.",
+      "label": "lock"
+    },
+    {
+      "id": "auto-103",
+      "text": "Enable Do Not Disturb on the desktop, please.",
+      "label": "dnd_on"
+    },
+    {
+      "id": "auto-132",
+      "text": "I'm stepping away; please lock the desktop.",
+      "label": "lock"
+    },
+    {
+      "id": "auto-130",
+      "text": "Open the desktop screenshot controls, please.",
+      "label": "screenshot"
+    },
+    {
+      "id": "auto-081",
+      "text": "Please use the dark system theme instead.",
+      "label": "dark_on"
+    },
+    {
+      "id": "auto-015",
+      "text": "Time to close Firefox for me.",
+      "label": "close_app",
+      "desktop_id": "org.mozilla.firefox.desktop"
+    },
+    {
+      "id": "auto-079",
+      "text": "Please decrease the screen brightness one step.",
+      "label": "brightness_down"
+    },
+    {
+      "id": "auto-072",
+      "text": "I'd like the screen a little less bright.",
+      "label": "brightness_down"
+    },
+    {
+      "id": "auto-050",
+      "text": "Can you soften the output sound a bit?",
+      "label": "volume_down"
+    },
+    {
+      "id": "auto-003",
+      "text": "Start the Firefox browser, please.",
+      "label": "open_app",
+      "desktop_id": "org.mozilla.firefox.desktop"
+    },
+    {
+      "id": "auto-177",
+      "text": "Turn it up a little, please.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-024",
+      "text": "A quarter of full volume would be good, please.",
+      "label": "volume_set",
+      "level": "25"
+    },
+    {
+      "id": "auto-156",
+      "text": "Don't close GNOME Text Editor.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-140",
+      "text": "Would you lock the current desktop session?",
+      "label": "lock"
+    },
+    {
+      "id": "auto-190",
+      "text": "Quit a running program for me.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-191",
+      "text": "Can you exit an app?",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-086",
+      "text": "Could you use the dark color scheme for the desktop?",
+      "label": "dark_on"
+    },
+    {
+      "id": "auto-172",
+      "text": "Turn the volume up and lower the brightness.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-085",
+      "text": "Put the desktop into dark appearance mode.",
+      "label": "dark_on"
+    },
+    {
+      "id": "auto-071",
+      "text": "Could you take the backlight a step lower?",
+      "label": "brightness_down"
+    },
+    {
+      "id": "auto-037",
+      "text": "Please make the playback sound less quiet.",
+      "label": "volume_up"
+    },
+    {
+      "id": "auto-153",
+      "text": "Close the current Firefox tab, not the browser.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-093",
+      "text": "Please turn the dark system theme off.",
+      "label": "dark_off"
+    },
+    {
+      "id": "auto-144",
+      "text": "Decrease the brightness by 15 percent.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-152",
+      "text": "Turn on the Wi-Fi connection.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-187",
+      "text": "Could you start a program?",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-064",
+      "text": "Make the screen a touch less dim, please.",
+      "label": "brightness_up"
+    },
+    {
+      "id": "auto-038",
+      "text": "Raise the output sound level a bit.",
+      "label": "volume_up"
+    },
+    {
+      "id": "auto-054",
+      "text": "Set the display brightness to a quarter of full brightness.",
+      "label": "brightness_set",
+      "level": "25"
+    },
+    {
+      "id": "auto-039",
+      "text": "Can you turn up the sound just a touch?",
+      "label": "volume_up"
+    },
+    {
+      "id": "auto-051",
+      "text": "Put the display brightness at forty-two percent, please.",
+      "label": "brightness_set",
+      "level": "42"
+    },
+    {
+      "id": "auto-087",
+      "text": "Make the desktop theme dark rather than light.",
+      "label": "dark_on"
+    },
+    {
+      "id": "auto-159",
+      "text": "How do I open the screenshot tool myself?",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-160",
+      "text": "Where is the setting for dark appearance?",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-115",
+      "text": "Could you end notification quiet mode for me?",
+      "label": "dnd_off"
+    },
+    {
+      "id": "auto-167",
+      "text": "The sound is at thirty percent right now.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-179",
+      "text": "Open the screenshot.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-056",
+      "text": "Bring the monitor brightness to 72 percent.",
+      "label": "brightness_set",
+      "level": "72"
+    },
+    {
+      "id": "auto-089",
+      "text": "I want the system's dark appearance now.",
+      "label": "dark_on"
+    },
+    {
+      "id": "auto-107",
+      "text": "Let's switch the desktop to Do Not Disturb mode.",
+      "label": "dnd_on"
+    },
+    {
+      "id": "auto-041",
+      "text": "Could you take the volume a notch lower?",
+      "label": "volume_down"
+    },
+    {
+      "id": "auto-014",
+      "text": "Can you stop Firefox from running?",
+      "label": "close_app",
+      "desktop_id": "org.mozilla.firefox.desktop"
+    },
+    {
+      "id": "auto-131",
+      "text": "Could you lock my computer screen now?",
+      "label": "lock"
+    },
+    {
+      "id": "auto-138",
+      "text": "Time to lock the desktop, thanks.",
+      "label": "lock"
+    },
+    {
+      "id": "auto-059",
+      "text": "Adjust screen brightness to 37.5%.",
+      "label": "brightness_set",
+      "level": "37.5"
+    },
+    {
+      "id": "auto-068",
+      "text": "Please increase the backlight level a bit.",
+      "label": "brightness_up"
+    },
+    {
+      "id": "auto-049",
+      "text": "Reduce the computer's sound level a notch.",
+      "label": "volume_down"
+    },
+    {
+      "id": "auto-171",
+      "text": "Open Firefox or GNOME Text Editor, whichever.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-066",
+      "text": "Can you add a little brightness to the display?",
+      "label": "brightness_up"
+    },
+    {
+      "id": "auto-170",
+      "text": "Just checking whether notifications are currently muted.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-004",
+      "text": "Firefox is what I want to launch right now.",
+      "label": "open_app",
+      "desktop_id": "org.mozilla.firefox.desktop"
+    },
+    {
+      "id": "auto-026",
+      "text": "Make the speaker volume seventy-two percent.",
+      "label": "volume_set",
+      "level": "72"
+    },
+    {
+      "id": "auto-055",
+      "text": "Make the screen brightness half of maximum, please.",
+      "label": "brightness_set",
+      "level": "50"
+    },
+    {
+      "id": "auto-090",
+      "text": "Switch the system's theme over to dark mode.",
+      "label": "dark_on"
+    },
+    {
+      "id": "auto-166",
+      "text": "The screen is currently very bright.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-122",
+      "text": "Bring up the screenshot interface so I can choose a region.",
+      "label": "screenshot"
+    },
+    {
+      "id": "auto-108",
+      "text": "Please pause desktop notifications, not the sound.",
+      "label": "dnd_on"
+    },
+    {
+      "id": "auto-116",
+      "text": "Let the desktop show notification popups as before.",
+      "label": "dnd_off"
+    },
+    {
+      "id": "auto-196",
+      "text": "Can you set the backlight level to a specific value?",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-126",
+      "text": "Can you open the capture overlay?",
+      "label": "screenshot"
+    },
+    {
+      "id": "auto-182",
+      "text": "Turn notifications on and off.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-084",
+      "text": "Set the interface theme to dark, thanks.",
+      "label": "dark_on"
+    },
+    {
+      "id": "auto-074",
+      "text": "Turn the display brightness down a touch.",
+      "label": "brightness_down"
+    },
+    {
+      "id": "auto-034",
+      "text": "Make the computer's audio louder by one step.",
+      "label": "volume_up"
+    },
+    {
+      "id": "auto-188",
+      "text": "I'd like you to launch an app.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-165",
+      "text": "What happens when I disable Do Not Disturb?",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-154",
+      "text": "Make the keyboard backlight brighter.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-194",
+      "text": "Could you set the system sound to my preferred level?",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-163",
+      "text": "I said \"lock the screen\" earlier, not now.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-075",
+      "text": "Can you reduce my screen brightness slightly?",
+      "label": "brightness_down"
+    },
+    {
+      "id": "auto-149",
+      "text": "Switch to another user account.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-094",
+      "text": "Set the desktop appearance to the light variant.",
+      "label": "dark_off"
+    },
+    {
+      "id": "auto-061",
+      "text": "Give the display a small brightness boost.",
+      "label": "brightness_up"
+    },
+    {
+      "id": "auto-048",
+      "text": "The audio is loud; turn the volume down a little.",
+      "label": "volume_down"
+    },
+    {
+      "id": "auto-063",
+      "text": "I'd like the monitor to be slightly brighter.",
+      "label": "brightness_up"
+    },
+    {
+      "id": "auto-045",
+      "text": "Please lower the output audio one step.",
+      "label": "volume_down"
+    },
+    {
+      "id": "auto-134",
+      "text": "Lock the computer for me before I go.",
+      "label": "lock"
+    },
+    {
+      "id": "auto-033",
+      "text": "I'd like to increase the system volume slightly.",
+      "label": "volume_up"
+    },
+    {
+      "id": "auto-145",
+      "text": "Please show me yesterday's saved screenshot.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-035",
+      "text": "Could you push the volume up a notch?",
+      "label": "volume_up"
+    },
+    {
+      "id": "auto-117",
+      "text": "Switch the system out of Do Not Disturb mode.",
+      "label": "dnd_off"
+    },
+    {
+      "id": "auto-012",
+      "text": "I don't need the browser now, so quit Firefox.",
+      "label": "close_app",
+      "desktop_id": "org.mozilla.firefox.desktop"
+    },
+    {
+      "id": "auto-008",
+      "text": "I'd like to open the editor called GNOME Text Editor.",
+      "label": "open_app",
+      "desktop_id": "org.gnome.TextEditor.desktop"
+    },
+    {
+      "id": "auto-142",
+      "text": "Set the microphone input level to 40 percent.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-029",
+      "text": "Could you set the sound level to 37.5 percent?",
+      "label": "volume_set",
+      "level": "37.5"
+    },
+    {
+      "id": "auto-016",
+      "text": "I'm done editing; quit GNOME Text Editor.",
+      "label": "close_app",
+      "desktop_id": "org.gnome.TextEditor.desktop"
+    },
+    {
+      "id": "auto-104",
+      "text": "Turn notification banners off for now.",
+      "label": "dnd_on"
+    },
+    {
+      "id": "auto-046",
+      "text": "Can you bring the sound level down slightly?",
+      "label": "volume_down"
+    },
+    {
+      "id": "auto-148",
+      "text": "Change the screen resolution to 1920 by 1080.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-044",
+      "text": "Turn down my computer's sound a touch.",
+      "label": "volume_down"
+    },
+    {
+      "id": "auto-109",
+      "text": "I want notification banners suppressed right now.",
+      "label": "dnd_on"
+    },
+    {
+      "id": "auto-036",
+      "text": "A little more volume on the speakers, thanks.",
+      "label": "volume_up"
+    },
+    {
+      "id": "auto-118",
+      "text": "Please stop blocking desktop notifications.",
+      "label": "dnd_off"
+    },
+    {
+      "id": "auto-158",
+      "text": "Never lock the screen without asking me.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-185",
+      "text": "Lock the screen and open the screenshot interface.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-006",
+      "text": "I need to get GNOME Text Editor started.",
+      "label": "open_app",
+      "desktop_id": "org.gnome.TextEditor.desktop"
+    },
+    {
+      "id": "auto-053",
+      "text": "I'd like sixty-three percent screen brightness.",
+      "label": "brightness_set",
+      "level": "63"
+    },
+    {
+      "id": "auto-017",
+      "text": "Could you close GNOME Text Editor now?",
+      "label": "close_app",
+      "desktop_id": "org.gnome.TextEditor.desktop"
+    },
+    {
+      "id": "auto-162",
+      "text": "My colleague asked me to close Firefox.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-007",
+      "text": "Can you launch GNOME Text Editor for me?",
+      "label": "open_app",
+      "desktop_id": "org.gnome.TextEditor.desktop"
+    },
+    {
+      "id": "auto-147",
+      "text": "Take a screenshot and save it straight to a file.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-127",
+      "text": "Show the controls for taking a new screenshot.",
+      "label": "screenshot"
+    },
+    {
+      "id": "auto-088",
+      "text": "Let's enable dark mode for the desktop.",
+      "label": "dark_on"
+    },
+    {
+      "id": "auto-199",
+      "text": "Set the volume to whatever number I give you.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-128",
+      "text": "I want the screen capture interface displayed.",
+      "label": "screenshot"
+    },
+    {
+      "id": "auto-082",
+      "text": "Can you change the desktop appearance to the dark variant?",
+      "label": "dark_on"
+    },
+    {
+      "id": "auto-080",
+      "text": "Can you make the screen less glaring by dimming it a touch?",
+      "label": "brightness_down"
+    },
+    {
+      "id": "auto-200",
+      "text": "Set the brightness to the level I'll specify.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-092",
+      "text": "I'd like the regular light appearance instead of dark mode.",
+      "label": "dark_off"
+    },
+    {
+      "id": "auto-133",
+      "text": "I'd like the screen to be locked.",
+      "label": "lock"
+    },
+    {
+      "id": "auto-021",
+      "text": "I'd like my system sound at forty-two percent.",
+      "label": "volume_set",
+      "level": "42"
+    },
+    {
+      "id": "auto-095",
+      "text": "Make the interface theme light again.",
+      "label": "dark_off"
+    },
+    {
+      "id": "auto-110",
+      "text": "Mute the desktop notification interruptions for me.",
+      "label": "dnd_on"
+    },
+    {
+      "id": "auto-173",
+      "text": "Switch to dark mode and lock the screen.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-060",
+      "text": "Make the brightness setting fifty-five percent.",
+      "label": "brightness_set",
+      "level": "55"
+    },
+    {
+      "id": "auto-067",
+      "text": "Turn up the monitor's brightness a little.",
+      "label": "brightness_up"
+    },
+    {
+      "id": "auto-011",
+      "text": "Please close down the Firefox window.",
+      "label": "close_app",
+      "desktop_id": "org.mozilla.firefox.desktop"
+    },
+    {
+      "id": "auto-181",
+      "text": "Set the sound 20 percent.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-189",
+      "text": "Please close an application.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-002",
+      "text": "I'd like to open Firefox and do some reading.",
+      "label": "open_app",
+      "desktop_id": "org.mozilla.firefox.desktop"
+    },
+    {
+      "id": "auto-043",
+      "text": "I'd like the speakers to be quieter.",
+      "label": "volume_down"
+    },
+    {
+      "id": "auto-180",
+      "text": "Open the editor.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-098",
+      "text": "I want to disable dark mode on the desktop.",
+      "label": "dark_off"
+    },
+    {
+      "id": "auto-112",
+      "text": "I'd like the notification popups to come back.",
+      "label": "dnd_off"
+    },
+    {
+      "id": "auto-078",
+      "text": "Give the monitor a little less brightness.",
+      "label": "brightness_down"
+    },
+    {
+      "id": "auto-175",
+      "text": "Make the sound darker.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-137",
+      "text": "I'm leaving my desk, so lock my computer.",
+      "label": "lock"
+    },
+    {
+      "id": "auto-123",
+      "text": "I'd like the screenshot selection controls open.",
+      "label": "screenshot"
+    },
+    {
+      "id": "auto-141",
+      "text": "Mute the microphone, not the speakers.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-184",
+      "text": "Close the browser or keep it open, you decide.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-005",
+      "text": "Bring Firefox up for a minute.",
+      "label": "open_app",
+      "desktop_id": "org.mozilla.firefox.desktop"
+    },
+    {
+      "id": "auto-027",
+      "text": "Set the output volume to zero percent.",
+      "label": "volume_set",
+      "level": "0"
+    },
+    {
+      "id": "auto-157",
+      "text": "Please don't turn on Do Not Disturb.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-091",
+      "text": "Can you return the desktop to its light theme?",
+      "label": "dark_off"
+    },
+    {
+      "id": "auto-028",
+      "text": "Please set the system volume to one hundred percent.",
+      "label": "volume_set",
+      "level": "100"
+    },
+    {
+      "id": "auto-097",
+      "text": "Could you change my system theme from dark to light?",
+      "label": "dark_off"
+    },
+    {
+      "id": "auto-077",
+      "text": "The display is bright; dim it a bit.",
+      "label": "brightness_down"
+    },
+    {
+      "id": "auto-197",
+      "text": "I'd like to set the monitor brightness to some percentage.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-129",
+      "text": "Let's bring up the tool that lets me take a screenshot.",
+      "label": "screenshot"
+    },
+    {
+      "id": "auto-018",
+      "text": "Please exit the GNOME Text Editor application.",
+      "label": "close_app",
+      "desktop_id": "org.gnome.TextEditor.desktop"
+    },
+    {
+      "id": "auto-178",
+      "text": "Change the screen, please.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-146",
+      "text": "Open the screenshots folder in the file manager.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-155",
+      "text": "Schedule the computer to lock at nine tonight.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-168",
+      "text": "I'm happy with the current light theme.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-120",
+      "text": "Resume showing desktop notification banners now.",
+      "label": "dnd_off"
+    },
+    {
+      "id": "auto-105",
+      "text": "Can you make the desktop notifications quiet for my call?",
+      "label": "dnd_on"
+    },
+    {
+      "id": "auto-174",
+      "text": "Close Firefox and then open GNOME Text Editor.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-100",
+      "text": "Put the desktop into light appearance mode.",
+      "label": "dark_off"
+    },
+    {
+      "id": "auto-193",
+      "text": "Please set the speaker volume to a percentage.",
+      "label": "missing_parameters"
+    },
+    {
+      "id": "auto-164",
+      "text": "If I were leaving, I might lock the computer.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-083",
+      "text": "I'd like to switch my desktop theme to dark.",
+      "label": "dark_on"
+    },
+    {
+      "id": "auto-176",
+      "text": "Set the brightness up or down, I'm not sure.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-183",
+      "text": "Make the interface lighter or the display brighter.",
+      "label": "ambiguous"
+    },
+    {
+      "id": "auto-069",
+      "text": "The display looks dim; brighten it slightly.",
+      "label": "brightness_up"
+    },
+    {
+      "id": "auto-125",
+      "text": "Get the screenshot tool ready on screen.",
+      "label": "screenshot"
+    },
+    {
+      "id": "auto-099",
+      "text": "Use the light system color scheme, please.",
+      "label": "dark_off"
+    },
+    {
+      "id": "auto-040",
+      "text": "Give the system volume a slight increase.",
+      "label": "volume_up"
+    },
+    {
+      "id": "auto-150",
+      "text": "Set the volume to 135 percent.",
+      "label": "unsupported"
+    },
+    {
+      "id": "auto-030",
+      "text": "I want fifty-five percent volume on the computer.",
+      "label": "volume_set",
+      "level": "55"
+    },
+    {
+      "id": "auto-076",
+      "text": "Lower the backlight level a little, please.",
+      "label": "brightness_down"
+    },
+    {
+      "id": "auto-169",
+      "text": "Firefox is already open on this machine.",
+      "label": "non_actionable"
+    },
+    {
+      "id": "auto-111",
+      "text": "Can you let desktop notifications through again?",
+      "label": "dnd_off"
+    }
+  ]
+}
