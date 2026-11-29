@@ -1,0 +1,421 @@
+{
+  "version": 1,
+  "provenance": {
+    "kind": "ai_authored_post_freeze_challenge",
+    "recognizer_manifest_sha256": "5191db11d7a6a1e200657ff05761e33e1d7f960dec3a21902f02c013d5ad9302"
+  },
+  "examples": [
+    {
+      "text": "Please bring up the output volume a bit.",
+      "category": "volume",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "volume",
+          "adjustment": {
+            "kind": "increase"
+          }
+        }
+      }
+    },
+    {
+      "text": "I need the playback to be a touch quieter.",
+      "category": "volume",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "volume",
+          "adjustment": {
+            "kind": "decrease"
+          }
+        }
+      }
+    },
+    {
+      "text": "Audio is too quiet; I want it louder.",
+      "category": "volume",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "volume",
+          "adjustment": {
+            "kind": "increase"
+          }
+        }
+      }
+    },
+    {
+      "text": "Could you dial the sound back to twenty-five percent?",
+      "category": "volume",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "volume",
+          "adjustment": {
+            "kind": "set",
+            "level": 25
+          }
+        }
+      }
+    },
+    {
+      "text": "Could you bring the audio down to 2.5 percent?",
+      "category": "volume",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "volume",
+          "adjustment": {
+            "kind": "set",
+            "level": 2.5
+          }
+        }
+      }
+    },
+    {
+      "text": "Lower the backlight slightly.",
+      "category": "brightness",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "decrease"
+          }
+        }
+      }
+    },
+    {
+      "text": "The backlight is too low, can you turn it up?",
+      "category": "brightness",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "increase"
+          }
+        }
+      }
+    },
+    {
+      "text": "Make the display less bright.",
+      "category": "brightness",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "decrease"
+          }
+        }
+      }
+    },
+    {
+      "text": "Adjust my monitor brightness to half.",
+      "category": "brightness",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "set",
+            "level": 50
+          }
+        }
+      }
+    },
+    {
+      "text": "Would you switch back to the light theme for me?",
+      "category": "theme",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dark_mode",
+          "state": "disable"
+        }
+      }
+    },
+    {
+      "text": "Let’s use the dark color scheme.",
+      "category": "theme",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dark_mode",
+          "state": "enable"
+        }
+      }
+    },
+    {
+      "text": "Could you allow notifications through?",
+      "category": "notifications",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dnd",
+          "state": "disable"
+        }
+      }
+    },
+    {
+      "text": "Silence my notifications, please.",
+      "category": "notifications",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dnd",
+          "state": "enable"
+        }
+      }
+    },
+    {
+      "text": "I’d rather not be bothered by notifications.",
+      "category": "notifications",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dnd",
+          "state": "enable"
+        }
+      }
+    },
+    {
+      "text": "I want to launch Nightjar Console.",
+      "category": "application",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "open_app",
+          "application": {
+            "display_name": "Nightjar Console",
+            "desktop_id": "org.example.Nightjar.desktop"
+          }
+        }
+      }
+    },
+    {
+      "text": "Please exit Why Not Studio now.",
+      "category": "application",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "close_app",
+          "application": {
+            "display_name": "Why Not Studio",
+            "desktop_id": "org.example.WhyNot.desktop"
+          }
+        }
+      }
+    },
+    {
+      "text": "I’d like to work in the web browser.",
+      "category": "application",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "open_app",
+          "application": {
+            "display_name": "Firefox",
+            "desktop_id": "org.mozilla.firefox.desktop"
+          }
+        }
+      }
+    },
+    {
+      "text": "Show me the screen capture interface.",
+      "category": "screenshot",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "open_screenshot_interface"
+        }
+      }
+    },
+    {
+      "text": "I’m leaving, lock the session.",
+      "category": "lock",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "lock_screen"
+        }
+      }
+    },
+    {
+      "text": "Secure this session by locking the screen.",
+      "category": "lock",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "lock_screen"
+        }
+      }
+    },
+    {
+      "text": "Please knock five percentage points off the volume.",
+      "category": "relative",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Could you lower the backlight by half percent?",
+      "category": "relative",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Add five percent to my screen brightness.",
+      "category": "relative",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Turn the audio down to 30 decibels.",
+      "category": "units",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "invalid_level"
+      }
+    },
+    {
+      "text": "Adjust monitor brightness to one hundred and one percent.",
+      "category": "units",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "level_out_of_range"
+      }
+    },
+    {
+      "text": "Start a screen recording.",
+      "category": "unsupported",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Switch off only my calendar notifications.",
+      "category": "unsupported",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Set an alarm for three in the afternoon.",
+      "category": "unsupported",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Do not suppress notifications, please.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "negated"
+      }
+    },
+    {
+      "text": "Can you never open Firefox on this profile?",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "negated"
+      }
+    },
+    {
+      "text": "Could you tell me whether I can lock the session?",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "informational_question"
+      }
+    },
+    {
+      "text": "My coworker said to make the display brighter.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "quoted_or_reported"
+      }
+    },
+    {
+      "text": "Switch to dark mode unless I am presenting.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "quoted_or_reported"
+      }
+    },
+    {
+      "text": "Could you open Firefox and mute my speakers?",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "compound_request"
+      }
+    },
+    {
+      "text": "Would you either open Nightjar or exit Firefox?",
+      "category": "scope",
+      "expected": {
+        "outcome": "ambiguous",
+        "ambiguity": {
+          "kind": "alternatives"
+        }
+      }
+    },
+    {
+      "text": "Set the sound up, or maybe down.",
+      "category": "scope",
+      "expected": {
+        "outcome": "ambiguous",
+        "ambiguity": {
+          "kind": "alternatives"
+        }
+      }
+    },
+    {
+      "text": "“Switch to the light theme,” she said.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "quoted_or_reported"
+      }
+    },
+    {
+      "text": "Up is the direction I use to adjust the sound.",
+      "category": "scope",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Put the brightness at some level.",
+      "category": "missing",
+      "expected": {
+        "outcome": "missing_parameters",
+        "parameter": "level"
+      }
+    },
+    {
+      "text": "Could you launch an app?",
+      "category": "missing",
+      "expected": {
+        "outcome": "missing_parameters",
+        "parameter": "application"
+      }
+    },
+    {
+      "text": "Please adjust my Do Not Disturb setting.",
+      "category": "missing",
+      "expected": {
+        "outcome": "missing_parameters",
+        "parameter": "state"
+      }
+    }
+  ]
+}

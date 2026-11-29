@@ -9,9 +9,10 @@ import subprocess
 import sys
 import tempfile
 
-from human_common import ENGINES, ENV, label, outcome
+from human_common import ENGINES, SEMANTIC_ENGINES, ENV, digest, family, label, outcome
 DATASETS = ["grammar-evaluation", "semantic-heldout", "semantic-challenge",
-            "quality-development", "quality-calibration", "quality-heldout"]
+            "quality-development", "quality-calibration", "quality-heldout",
+            "semantic-validation", "compositional-development", "compositional-challenge"]
 
 def cause(report, expected):
     diagnostic = report.get("diagnostics", {})
@@ -23,6 +24,8 @@ def cause(report, expected):
         if report["outcome"] == "ambiguous":
             return "grammar_ambiguity"
         return "grammar_routing" if report["outcome"] != "recognized" else "grammar_parameters"
+    if diagnostic.get("compositional"):
+        return diagnostic.get("reason") or "compositional_parameter"
     if not diagnostic:
         return "grammar_pattern_or_validation"
     if diagnostic.get("stage") == "extraction":
@@ -48,7 +51,7 @@ def benchmark(datasets):
         for engine in ENGINES:
             args = ["target/release/isle-local-nlu", "--engine", engine,
                     "--catalog", "datasets/grammar-applications.json"]
-            if engine != "grammar":
+            if engine in SEMANTIC_ENGINES:
                 args += ["--model-dir", "models/potion"]
             with tempfile.TemporaryDirectory() as tmp:
                 stats = Path(tmp) / "rss"
@@ -57,11 +60,13 @@ def benchmark(datasets):
                     env=ENV, text=True)
                 evaluation = json.loads(run)
                 evaluation["peak_rss_kib"] = int(stats.read_text())
-            reports = subprocess.check_output([*args, "--policy", "interactive"],
-                input="".join(s["text"]+"\n" for s in samples), env=ENV, text=True)
+            reports = subprocess.check_output([*args, "--policy", "jsonl"],
+                input="".join(json.dumps(s["text"])+"\n" for s in samples), env=ENV, text=True)
             decisions = Counter()
             stages = Counter()
             classifier = Counter()
+            composition = Counter()
+            non_actions = Counter()
             row_audits = []
             for sample, report in zip(samples, map(json.loads, reports.splitlines()), strict=True):
                 expected = sample["expected"]
@@ -80,6 +85,15 @@ def benchmark(datasets):
                     appropriate = expected["outcome"] in {"ambiguous", "missing_parameters"} or (
                         sample["category"] == "physical_ambiguity")
                     decisions["clarification_correct" if appropriate else "clarification_extra"] += 1
+                if not action:
+                    kind = expected["outcome"]
+                    non_actions[kind + "_expected"] += 1
+                    non_actions[kind + "_exact"] += exact
+                    non_actions[kind + "_declined"] += actual["outcome"] != "recognized"
+                if action and d.get("compositional"):
+                    composition["supported_examples"] += 1
+                    composition["correct_family"] += d["analysis"]["family"] == family(expected["intention"])
+                    composition["correct_validated_intent"] += exact
                 if action and d.get("label") is not None:
                     classifier["scored_actions"] += 1
                     if d["label"] == label(expected["intention"]):
@@ -98,7 +112,8 @@ def benchmark(datasets):
                       "opposite_intent", "init_us", "latency", "peak_rss_kib"]
             groups[engine] = {k: evaluation[k] for k in fields}
             groups[engine].update(policy=dict(decisions), classifier=dict(classifier),
-                                  causes=dict(stages), cases=row_audits)
+                                  causes=dict(stages), cases=row_audits,
+                                  composition=dict(composition), non_actions=dict(non_actions))
             print(name, engine, evaluation["correctly_recognized"], evaluation["incorrectly_accepted"],
                   dict(classifier))
     return summaries
@@ -108,6 +123,13 @@ if __name__ == "__main__":
     environment = dict(os=platform.freedesktop_os_release()["PRETTY_NAME"],
                        kernel=platform.release(), rayon_threads=1, tokenizer_parallelism=False,
                        rust=subprocess.check_output(["rustc", "+1.88.0", "-V"], text=True).strip())
-    output = dict(environment=environment, datasets=benchmark(sys.argv[2:] or DATASETS))
-    Path(sys.argv[1] if len(sys.argv) > 1 else "benchmarks/quality-comparison.json").write_text(
-        json.dumps(output, separators=(",", ":"))+"\n")
+    names = sys.argv[2:] or DATASETS
+    inputs = [Path(name) if name.endswith(".json") else Path(f"datasets/{name}.json") for name in names]
+    inputs += [Path(path) for path in ("target/release/isle-local-nlu", "datasets/grammar-applications.json",
+                                      "datasets/semantic-config.json", "models/potion/config.json",
+                                      "models/potion/tokenizer.json", "models/potion/model.safetensors")]
+    output = dict(environment=environment, input_sha256={str(path): digest(path) for path in inputs},
+                  datasets=benchmark(names))
+    path = Path(sys.argv[1] if len(sys.argv) > 1 else "local/milestone7-quality.json")
+    with path.open("x") as stream:
+        stream.write(json.dumps(output, separators=(",", ":")) + "\n")

@@ -167,7 +167,7 @@ cargo +1.88.0 build --release --locked --offline --features semantic
 python3 scripts/human-eval.py collect
 
 # Generic standalone voice dry run. Enter starts each capture. Transcripts appear
-# on screen, with no dataset save. Omit --engines to try all six engines.
+# on screen, with no dataset save. Omit --engines to try all seven engines.
 python3 scripts/human-eval.py voice --engines hybrid-v2
 
 # Collect labeled spoken requests into local/human.json. Label the intent before
@@ -198,3 +198,22 @@ Run the collection and subprocess fixture tests with:
 ```sh
 python3 -m unittest discover -s scripts -p 'test_human_eval.py' -v
 ```
+
+## Milestone 7 — compositional recognition
+
+The `compositional` engine runs without the semantic feature or a model. It combines family, operation, speech-act and parameter evidence, and keeps a successful grammar result when the request passes its safety checks. Newly interpreted requests require confirmation. Relative adjustments with a specified amount remain unsupported. The CLI emits dry-run decisions and has no desktop executor.
+
+```sh
+cargo +1.88.0 build --release --locked --offline
+target/release/isle-local-nlu --engine compositional --policy recognize \
+  'Could you bring the volume down to thirty percent?'
+target/release/isle-local-nlu --engine compositional --policy interactive
+target/release/isle-local-nlu --engine compositional \
+  --catalog datasets/grammar-applications.json evaluate datasets/compositional-development.json
+python3 scripts/human-eval.py compare --engines compositional \
+  --text 'I’d prefer the light theme.' --json
+```
+
+The diagnostics include the original UTF-8 byte spans for evidence and parameters, the speech act and negation scope, the grammar outcome, the final route, and the result of typed validation. The Python comparator defaults to all seven engines. It needs the semantic release build and existing pinned model for the five Model2Vec-based engines.
+
+[Design](docs/compositional-design.md) · [Results and reproducible benchmarks](docs/milestone7-results.md)

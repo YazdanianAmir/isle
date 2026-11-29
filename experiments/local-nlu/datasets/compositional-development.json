@@ -1,0 +1,587 @@
+{
+  "version": 1,
+  "provenance": {
+    "kind": "ai_authored_development"
+  },
+  "examples": [
+    {
+      "text": "Turn the volume up.",
+      "category": "direction",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "volume",
+          "adjustment": {
+            "kind": "increase"
+          }
+        }
+      }
+    },
+    {
+      "text": "Turn the volume down.",
+      "category": "direction",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "volume",
+          "adjustment": {
+            "kind": "decrease"
+          }
+        }
+      }
+    },
+    {
+      "text": "The volume is too low, turn it up.",
+      "category": "antecedent",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "volume",
+          "adjustment": {
+            "kind": "increase"
+          }
+        }
+      }
+    },
+    {
+      "text": "The volume is too high, turn it down.",
+      "category": "antecedent",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "volume",
+          "adjustment": {
+            "kind": "decrease"
+          }
+        }
+      }
+    },
+    {
+      "text": "The volume is too high, turn it up.",
+      "category": "antecedent",
+      "expected": {
+        "outcome": "ambiguous",
+        "ambiguity": {
+          "kind": "intent"
+        }
+      }
+    },
+    {
+      "text": "My screen is too bright. Turn it down.",
+      "category": "antecedent",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "decrease"
+          }
+        }
+      }
+    },
+    {
+      "text": "Turn it down.",
+      "category": "antecedent",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Raise the volume to fifty percent.",
+      "category": "relation",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "volume",
+          "adjustment": {
+            "kind": "set",
+            "level": 50
+          }
+        }
+      }
+    },
+    {
+      "text": "Raise the volume by fifty percent.",
+      "category": "relation",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Lower the volume by fifty percent.",
+      "category": "relation",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Raise the volume by fifty percentage points.",
+      "category": "relation",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Raise the volume fifty percent.",
+      "category": "relation",
+      "expected": {
+        "outcome": "unsupported"
+      }
+    },
+    {
+      "text": "Raise the volume to fifty percentage points.",
+      "category": "relation",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "invalid_level"
+      }
+    },
+    {
+      "text": "Raise the volume by 5% to fifty percent.",
+      "category": "relation",
+      "expected": {
+        "outcome": "ambiguous",
+        "ambiguity": {
+          "kind": "intent"
+        }
+      }
+    },
+    {
+      "text": "Set the brightness to zero percent.",
+      "category": "number",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "set",
+            "level": 0
+          }
+        }
+      }
+    },
+    {
+      "text": "Set the brightness to one hundred percent.",
+      "category": "number",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "set",
+            "level": 100
+          }
+        }
+      }
+    },
+    {
+      "text": "Set the brightness to one hundred and fifty percent.",
+      "category": "number",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "level_out_of_range"
+      }
+    },
+    {
+      "text": "Set the brightness to negative one percent.",
+      "category": "number",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "level_out_of_range"
+      }
+    },
+    {
+      "text": "Set the brightness to half percent.",
+      "category": "number",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "set",
+            "level": 0.5
+          }
+        }
+      }
+    },
+    {
+      "text": "Set the brightness to half.",
+      "category": "number",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "set",
+            "level": 50
+          }
+        }
+      }
+    },
+    {
+      "text": "Set brightness to 35.5%.",
+      "category": "number",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "set",
+            "level": 35.5
+          }
+        }
+      }
+    },
+    {
+      "text": "Set brightness to thirty-five percent。",
+      "category": "number",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "set",
+            "level": 35
+          }
+        }
+      }
+    },
+    {
+      "text": "Set brightness to banana percent.",
+      "category": "number",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "invalid_level"
+      }
+    },
+    {
+      "text": "Turn on dark mode.",
+      "category": "state",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dark_mode",
+          "state": "enable"
+        }
+      }
+    },
+    {
+      "text": "Turn off dark mode.",
+      "category": "state",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dark_mode",
+          "state": "disable"
+        }
+      }
+    },
+    {
+      "text": "Don't turn on dark mode.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "negated"
+      }
+    },
+    {
+      "text": "I would prefer a dark theme.",
+      "category": "scope",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dark_mode",
+          "state": "enable"
+        }
+      }
+    },
+    {
+      "text": "How do I turn on dark mode?",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "informational_question"
+      }
+    },
+    {
+      "text": "I don’t want notifications interrupting me right now.",
+      "category": "scope",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dnd",
+          "state": "enable"
+        }
+      }
+    },
+    {
+      "text": "Don’t turn on Do Not Disturb.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "negated"
+      }
+    },
+    {
+      "text": "Would you turn on Do Not Disturb？",
+      "category": "scope",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dnd",
+          "state": "enable"
+        }
+      }
+    },
+    {
+      "text": "Let notifications through again.",
+      "category": "state",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "dnd",
+          "state": "disable"
+        }
+      }
+    },
+    {
+      "text": "Turn on dark mode off.",
+      "category": "state",
+      "expected": {
+        "outcome": "ambiguous",
+        "ambiguity": {
+          "kind": "intent"
+        }
+      }
+    },
+    {
+      "text": "Someone told me to lock my screen.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "quoted_or_reported"
+      }
+    },
+    {
+      "text": "They said “lock my screen”.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "quoted_or_reported"
+      }
+    },
+    {
+      "text": "Lock the screen if I leave.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "quoted_or_reported"
+      }
+    },
+    {
+      "text": "Please open. Firefox.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "compound_request"
+      }
+    },
+    {
+      "text": "Could you? Open Firefox.",
+      "category": "scope",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "compound_request"
+      }
+    },
+    {
+      "text": "Open Firefox.",
+      "category": "application",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "open_app",
+          "application": {
+            "desktop_id": "org.mozilla.firefox.desktop",
+            "display_name": "Firefox"
+          }
+        }
+      }
+    },
+    {
+      "text": "Don't open Firefox.",
+      "category": "application",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "negated"
+      }
+    },
+    {
+      "text": "Open Firefox or the text editor.",
+      "category": "application",
+      "expected": {
+        "outcome": "ambiguous",
+        "ambiguity": {
+          "kind": "alternatives"
+        }
+      }
+    },
+    {
+      "text": "Open Firefox and lock the screen.",
+      "category": "application",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "compound_request"
+      }
+    },
+    {
+      "text": "Open Firefox and restart the computer.",
+      "category": "application",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "compound_request"
+      }
+    },
+    {
+      "text": "Open Firefoxx.",
+      "category": "application",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "unknown_application"
+      }
+    },
+    {
+      "text": "Close Example Code for me.",
+      "category": "application",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "application_not_running"
+      }
+    },
+    {
+      "text": "Open Cut or Keep.",
+      "category": "application",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "open_app",
+          "application": {
+            "desktop_id": "org.example.CutOrKeep.desktop",
+            "display_name": "Cut or Keep"
+          }
+        }
+      }
+    },
+    {
+      "text": "Run Why Not Studio now.",
+      "category": "application",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "open_app",
+          "application": {
+            "desktop_id": "org.example.WhyNot.desktop",
+            "display_name": "Why Not Studio"
+          }
+        }
+      }
+    },
+    {
+      "text": "I’d like to use C++ Sketch。",
+      "category": "application",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "open_app",
+          "application": {
+            "desktop_id": "org.example.CppSketch.desktop",
+            "display_name": "C++ Sketch"
+          }
+        }
+      }
+    },
+    {
+      "text": "Raise the monitor.",
+      "category": "family",
+      "expected": {
+        "outcome": "ambiguous",
+        "ambiguity": {
+          "kind": "intent"
+        }
+      }
+    },
+    {
+      "text": "Raise the brightness of the monitor.",
+      "category": "family",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "brightness",
+          "adjustment": {
+            "kind": "increase"
+          }
+        }
+      }
+    },
+    {
+      "text": "Open the screenshot interface.",
+      "category": "family",
+      "expected": {
+        "outcome": "recognized",
+        "intention": {
+          "intent": "open_screenshot_interface"
+        }
+      }
+    },
+    {
+      "text": "Capture a screenshot and save it.",
+      "category": "family",
+      "expected": {
+        "outcome": "rejected",
+        "reason": "compound_request"
+      }
+    },
+    {
+      "text": "Make volume brighter.",
+      "category": "family",
+      "expected": {
+        "outcome": "ambiguous",
+        "ambiguity": {
+          "kind": "intent"
+        }
+      }
+    },
+    {
+      "text": "Open an application.",
+      "category": "missing",
+      "expected": {
+        "outcome": "missing_parameters",
+        "parameter": "application"
+      }
+    },
+    {
+      "text": "Set the volume to a specific percentage.",
+      "category": "missing",
+      "expected": {
+        "outcome": "missing_parameters",
+        "parameter": "level"
+      }
+    },
+    {
+      "text": "Set the volume to.",
+      "category": "missing",
+      "expected": {
+        "outcome": "missing_parameters",
+        "parameter": "level"
+      }
+    },
+    {
+      "text": "Change my dark mode setting.",
+      "category": "missing",
+      "expected": {
+        "outcome": "missing_parameters",
+        "parameter": "state"
+      }
+    }
+  ]
+}

@@ -10,17 +10,18 @@ use std::{
 
 use isle_local_nlu::{
     catalog::Catalog,
+    compositional::CompositionalRecognizer,
     dataset, evaluation,
     grammar::GrammarRecognizer,
-    recognition::{IntentRecognizer, RecognitionOutcome, resolve_proposal},
+    recognition::{IntentRecognizer, RecognitionOutcome},
     test_engine::TestEngine,
 };
 use serde::Serialize;
 
 const USAGE: &str =
-    "Usage: isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid|evidence|linear|hybrid-v2] recognize TEXT
-       isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid|evidence|linear|hybrid-v2] interactive
-       isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid|evidence|linear|hybrid-v2] evaluate DATASET
+    "Usage: isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid|evidence|linear|hybrid-v2|compositional] recognize TEXT
+       isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid|evidence|linear|hybrid-v2|compositional] interactive
+       isle-local-nlu [--catalog FILE] [--engine grammar|test|model2vec|hybrid|evidence|linear|hybrid-v2|compositional] evaluate DATASET
 
 Semantic engines require --model-dir DIR and accept --semantic-config FILE.
 Pass --policy for dry-run decisions on recognize or interactive.
@@ -81,7 +82,8 @@ fn run() -> Result<(), Box<dyn Error>> {
                     Some("evidence") => "evidence",
                     Some("linear") => "linear",
                     Some("hybrid-v2") => "hybrid-v2",
-                    _ => return Err("--engine must be grammar or test, or a semantic engine (model2vec, hybrid, evidence, linear or hybrid-v2)".into()),
+                    Some("compositional") => "compositional",
+                    _ => return Err("--engine must be grammar, test, compositional, or a semantic engine (model2vec, hybrid, evidence, linear or hybrid-v2)".into()),
                 };
             }
             Some("--policy") => policy = true,
@@ -125,11 +127,12 @@ fn run() -> Result<(), Box<dyn Error>> {
     #[cfg(feature = "semantic")]
     let semantic;
     let selected: &dyn IntentRecognizer = match name {
-        "test" | "grammar" if model_dir.is_some() || config_file.is_some() => {
+        "test" | "grammar" | "compositional" if model_dir.is_some() || config_file.is_some() => {
             return Err("model options require a semantic engine".into());
         }
         "test" => &TestEngine,
         "grammar" => &GrammarRecognizer,
+        "compositional" => &CompositionalRecognizer,
         #[cfg(feature = "semantic")]
         _ => {
             let path = model_dir.ok_or("--model-dir is required")?;
@@ -261,8 +264,7 @@ fn report(
     policy: bool,
 ) -> Result<(), Box<dyn Error>> {
     let started = std::time::Instant::now();
-    let (proposal, diagnostics) = engine.1.explain(text);
-    let result = resolve_proposal(proposal, text, catalog);
+    let (result, diagnostics) = engine.1.explain_resolved(text, catalog);
     let recognition_ns = started.elapsed().as_nanos();
     let decision = policy.then(|| {
         isle_local_nlu::decision::decide(&result, diagnostics.as_ref(), engine.0 == "grammar")

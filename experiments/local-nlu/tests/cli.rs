@@ -73,7 +73,10 @@ fn unknown_engine_is_a_cli_error() {
         .unwrap();
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("--engine must be grammar or test"));
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .contains("--engine must be grammar, test, compositional")
+    );
 }
 
 #[test]
@@ -348,7 +351,7 @@ fn compare_input_modes(engine: &str) {
     let command = || {
         let mut command = cli();
         command.args(["--engine", engine, "--policy"]);
-        if engine != "grammar" {
+        if !matches!(engine, "grammar" | "compositional") {
             command.args([
                 "--model-dir",
                 concat!(env!("CARGO_MANIFEST_DIR"), "/models/potion"),
@@ -404,4 +407,31 @@ fn semantic_batch_matches_interactive_and_single() {
     for engine in ["model2vec", "hybrid", "evidence", "linear", "hybrid-v2"] {
         compare_input_modes(engine);
     }
+}
+
+#[test]
+fn compositional_works_without_model_options_at_each_cli_entry_point() {
+    compare_input_modes("compositional");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let output = cli()
+        .args(["--engine", "compositional", "--catalog"])
+        .arg(path.join("datasets/grammar-applications.json"))
+        .arg("evaluate")
+        .arg(path.join("datasets/compositional-development.json"))
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        result["exact_matches"].as_u64().unwrap() + 1,
+        result["total_examples"]
+    );
+    let mismatches = result["mismatches"].as_array().unwrap();
+    assert_eq!(mismatches.len(), 1);
+    assert_eq!(mismatches[0]["text"], "Run Why Not Studio now.");
+    assert_eq!(mismatches[0]["actual"]["reason"], "negated");
 }

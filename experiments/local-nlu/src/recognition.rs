@@ -45,8 +45,24 @@ pub trait IntentRecognizer {
     fn explain<'a>(&self, text: &'a str) -> (Proposal<'a>, Option<serde_json::Value>) {
         (self.propose(text), None)
     }
+    /// Resolve through the engine's request routing and the typed validation boundary.
+    fn resolve(&self, text: &str, catalog: &Catalog) -> RecognitionOutcome {
+        resolve_proposal(self.propose(text), text, catalog)
+    }
+
+    fn explain_resolved(
+        &self,
+        text: &str,
+        catalog: &Catalog,
+    ) -> (RecognitionOutcome, Option<serde_json::Value>) {
+        let (proposal, trace) = self.explain(text);
+        (resolve_proposal(proposal, text, catalog), trace)
+    }
+
     /// Propose an interpretation of one complete request.
-    fn propose<'a>(&self, text: &'a str) -> Proposal<'a>;
+    fn propose<'a>(&self, _text: &'a str) -> Proposal<'a> {
+        Proposal::NoMatch
+    }
 }
 
 /// A required slot that the request left empty.
@@ -98,7 +114,7 @@ pub fn recognize(
     text: &str,
     catalog: &Catalog,
 ) -> RecognitionOutcome {
-    resolve_proposal(engine.propose(text), text, catalog)
+    engine.resolve(text, catalog)
 }
 
 pub fn resolve_proposal(proposal: Proposal, text: &str, catalog: &Catalog) -> RecognitionOutcome {

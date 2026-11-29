@@ -39,7 +39,7 @@ The focused recorder regression tests use synthetic subprocesses and require nei
 
 ## Reading a baseline report
 
-The report contains raw and corrected transcript results separately, the full current semantic trace, and the dry-run decision for each engine. It also records the dataset and catalog hashes, source revision and working source hashes, runtime binary hash, semantic configuration and model payload hashes. Spoken rows carry the helper, model and language metadata for that capture. Baseline reproducibility assumes the selected binary was rebuilt from the reported checkout with the frozen inputs. Compare all six engines on the same catalog and complete dataset.
+The report contains original and corrected transcript results separately, the engine diagnostics, and the dry-run decision for each engine. The original aggregates are in `summary`. The `corrected_summary` aggregates use an explicit saved correction where available and the original transcript for other rows. It also records the dataset and catalog hashes, source revision and working source hashes, runtime binary hash, semantic configuration and model payload hashes. Spoken rows carry the helper, model and language metadata for that capture. Baseline reproducibility assumes the selected binary was rebuilt from the reported checkout with the frozen inputs. Compare all seven engines on the same catalog and complete dataset.
 
 - Exact matches include the full outcome and any parameters, ambiguity candidates or rejection reason. Correct actions require the same typed intent and slots. Coverage, incorrect proposals, and correct/incorrect automatic eligibility and confirmation are separate measures. Confirmation may be correct yet introduce friction. Clarification is judged against the pre-labeled expectation. An unsupported case counts as declined if no action was proposed, including clarification and rejection. The capability note and separate unavailable-capability count distinguish these cases from missed supported requests.
 - Inspect style and modality groups and use per-row traces and signals to audit the counts. A correct family and wrong operation, opposing direction, correct label blocked by grounding, entity or parameter errors, actual ambiguity, and wrong-parameter actions can overlap. The paired routing signals compare the hybrids with their standalone nearest peers, Model2Vec and Evidence. They approximate what a different routing choice might have done. Grammar-only paths expose outcomes and, for hybrids, a route, but may lack intermediate evidence about matching or extraction.
@@ -48,7 +48,7 @@ The report contains raw and corrected transcript results separately, the full cu
 
 Save the first complete report as the frozen independent baseline. Read failures by family, operation, extraction, grounding, routing, and transcription before deciding what to investigate. Use `export` to copy selected report rows to a particular development dataset when you are ready to use them for development. Reclassify the independent set as development if it influences tuning and collect a new untouched evaluation set. Keep frozen reports, known volume diagnostics, development rows, training, calibration and independent requests separate.
 
-## Verification
+## Milestone 6 verification
 
 Rust 1.88.0 formatting, warnings-denied Clippy, automated tests and locked offline release builds passed for both feature configurations. The existing experiment cache at `/tmp/isle-local-nlu-cargo` was used because Cargo's default cache lacked the semantic dependency index. The default build passed 24 tests. The semantic build passed 27 regular tests and three installed-model tests inside an `unshare -Urn` namespace with only loopback. Those tests compare direct recognition, line-interactive recognition, and JSONL batch recognition across all six engines, including exact preservation of multiline JSONL input. The policy tests cover all 14 typed intentions across grammar and semantic routes, plus each non-action decision category.
 
@@ -77,3 +77,7 @@ A test of the local helper with an existing, explicitly selected raw PCM fixture
 python3 -c 'import json,sys; print(json.dumps({"audio":sys.argv[1]}))' /absolute/path/to/fixture.pcm |
   unshare -Urn "$HOME/.local/bin/isle-whisper" --model small --language en --cpu
 ```
+
+## Assisted voice collection
+
+The 50-case assisted voice collection was AI-authored and human-spoken. The first six-engine report was frozen before Milestone 7. The collection informed the compositional design and serves as development and regression data. Use the same catalog snapshot and original transcript fields when rerunning it. Keep the local data and its detailed reports private. [Milestone 7 results](milestone7-results.md)

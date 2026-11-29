@@ -15,8 +15,8 @@ import subprocess
 import sys
 import tempfile
 
-from human_common import (Comparer, ENGINES, LABELS, LOCAL, ROOT, catalog_ref, evaluate_case,
-                          fingerprint, label, outcome, read_json, save_json, show_case, summarize,
+from human_common import (Comparer, ENGINES, LABELS, LOCAL, ROOT, catalog_ref,
+                          corrected_or_original, evaluate_case, fingerprint, label, outcome, read_json, save_json, show_case, summarize,
                           validate_native)
 from human_voice import Recorder, Whisper, hear, helper_path
 
@@ -361,6 +361,11 @@ def compare(args):
                 groups.setdefault(name, []).append(row)
     run["summary"] = {name: {engine: summarize(group, engine) for engine in args.engines}
                       for name, group in groups.items()}
+    run["corrected_summary"] = {}
+    for name, group in groups.items():
+        corrected = corrected_or_original(group)
+        run["corrected_summary"][name] = {engine: summarize(corrected, engine) for engine in args.engines}
+    run["transcript_corrections"] = sum(row["corrected"] is not None for row in rows)
     run["expected_labels"] = {}
     for name, group in groups.items():
         counts = Counter(dict.fromkeys(LABELS, 0))

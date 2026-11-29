@@ -93,6 +93,34 @@ for line in sys.stdin:
         self.assertEqual(read_json(exported)["provenance"]["kind"], "development_regression")
         self.assertEqual(read_json(self.dataset)["provenance"]["kind"], "independent_human")
 
+    def test_compositional_only_scores_corrections_with_original_fallback(self):
+        cases = [
+            {"text": "Volume at potato percent", "category": "fixture",
+             "metadata": {"modality": "spoken", "difficulty": "challenging",
+                          "supported": True, "clarification_expected": False,
+                          "speech": {"pending": False, "corrected": "Put volume at 40%",
+                                     "recording_ns": 100, "whisper_ns": 100}},
+             "expected": {"outcome": "recognized", "intention": {
+                 "intent": "volume", "adjustment": {"kind": "set", "level": 40}}}},
+            {"text": "Open an application.", "category": "fixture",
+             "expected": {"outcome": "missing_parameters", "parameter": "application"}},
+        ]
+        self.dataset.write_text(json.dumps({"version": 1, "examples": cases}))
+        report = self.directory / "compositional.json"
+        self.cli("compare", "--engines", "compositional", "--dataset", self.dataset, "--output", report)
+        result = read_json(report)
+        self.assertEqual(result["transcript_corrections"], 1)
+        raw = result["summary"]["all"]["compositional"]["counts"]
+        corrected = result["corrected_summary"]["all"]["compositional"]["counts"]
+        self.assertEqual(raw["correct_intents_and_parameters"], 0)
+        self.assertEqual(corrected["correct_intents_and_parameters"], 1)
+        self.assertEqual(corrected["total"], 2)
+        self.assertEqual(corrected["missing_parameters_clarified"], 1)
+        self.assertEqual(result["rows"][0]["actual"]["compositional"]["input"], cases[0]["text"])
+        self.assertIsNone(result["rows"][1]["corrected"])
+        self.assertNotIn("model", result["configuration"])
+        self.assertIn("src/compositional/syntax/scope.rs", result["configuration"]["source_sha256"])
+
     def test_dataset_validation_checks_application_identity(self):
         expected = {"outcome": "recognized", "intention": {
             "intent": "open_app", "application": {"desktop_id": "org.mozilla.firefox.desktop",

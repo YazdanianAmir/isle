@@ -10,6 +10,8 @@ import time
 import sys
 from pathlib import Path
 
+from human_common import ENGINES, SEMANTIC_ENGINES
+
 env = dict(os.environ, RAYON_NUM_THREADS="1", TOKENIZERS_PARALLELISM="false")
 binary = "target/release/isle-local-nlu"
 
@@ -32,9 +34,9 @@ base = dict(kernel=platform.release(), arch=platform.machine(),
                     if s.startswith(("MemTotal:", "MemAvailable:"))],
             build="Rust 1.88.0 release, semantic feature", rayon_threads=1, tokenizer_parallelism=False)
 records = dict(environment=base, engines={})
-for engine in ["grammar", "model2vec", "hybrid"]:
+for engine in ENGINES:
     args = [binary, "--catalog", "datasets/grammar-applications.json", "--engine", engine]
-    if engine != "grammar":
+    if engine in SEMANTIC_ENGINES:
         args += ["--model-dir", "models/potion", "--semantic-config", "datasets/semantic-config.json"]
     _, cold = measure(args + ["recognize", "Please boost speaker volume"])
     run = records["engines"][engine] = dict(cold_process=cold, datasets={})
@@ -44,4 +46,6 @@ for engine in ["grammar", "model2vec", "hybrid"]:
         run["datasets"][name] = result
         print(engine, name, *(result[k] for k in ["exact_matches","correctly_recognized",
               "incorrectly_accepted","incorrectly_rejected","false_accept_non_action","opposite_intent"]))
-Path(sys.argv[1] if len(sys.argv) > 1 else "benchmarks/semantic-comparison.json").write_text(json.dumps(records,indent=2)+"\n")
+with Path(sys.argv[1] if len(sys.argv) > 1 else "local/milestone7-semantic.json").open("x") as stream:
+    json.dump(records, stream, indent=2)
+    stream.write("\n")

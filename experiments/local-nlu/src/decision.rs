@@ -2,7 +2,7 @@
 
 use crate::{
     intent::{Adjustment, Intent, SwitchState},
-    recognition::RecognitionOutcome,
+    recognition::{Ambiguity, Parameter, RecognitionOutcome},
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -31,6 +31,31 @@ pub fn decide(outcome: &RecognitionOutcome, trace: Option<&Value>, grammar_only:
             }
         }
         RecognitionOutcome::Rejected { .. } => Decision::Rejected,
+        outcome @ (RecognitionOutcome::Ambiguous { .. }
+        | RecognitionOutcome::MissingParameters { .. })
+            if trace.is_some_and(|d| d["compositional"] == true) =>
+        {
+            Decision::RequiresClarification {
+                question: match outcome {
+                    RecognitionOutcome::MissingParameters {
+                        parameter: Parameter::Application,
+                    } => "Which application did you mean?",
+                    RecognitionOutcome::MissingParameters {
+                        parameter: Parameter::Level,
+                    } => "What percentage should I set?",
+                    RecognitionOutcome::MissingParameters {
+                        parameter: Parameter::State,
+                    } => "Should I turn the setting on or off?",
+                    RecognitionOutcome::Ambiguous {
+                        ambiguity: Ambiguity::Applications { .. },
+                    } => "Which matching application did you mean?",
+                    RecognitionOutcome::Ambiguous {
+                        ambiguity: Ambiguity::Alternatives,
+                    } => "Which of those alternatives did you mean?",
+                    _ => "Which action or target did you mean?",
+                },
+            }
+        }
         RecognitionOutcome::Ambiguous { .. } | RecognitionOutcome::MissingParameters { .. } => {
             Decision::RequiresClarification {
                 question: "Which action or target did you mean?",

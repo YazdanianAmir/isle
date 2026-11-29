@@ -15,7 +15,8 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / "local"
-ENGINES = ("grammar", "model2vec", "hybrid", "evidence", "linear", "hybrid-v2")
+SEMANTIC_ENGINES = ("model2vec", "hybrid", "evidence", "linear", "hybrid-v2")
+ENGINES = ("grammar", *SEMANTIC_ENGINES, "compositional")
 ENV = dict(os.environ, LC_ALL="C", RAYON_NUM_THREADS="1", TOKENIZERS_PARALLELISM="false")
 POTION_REVISION = "389b9f64be5aa4ae7a6bc6fe95ef20ce485ae5da"
 
@@ -74,7 +75,7 @@ def validate_native(args, path):
 
 
 def fingerprint(args):
-    paths = sorted((ROOT / "src").glob("*.rs"))
+    paths = sorted((ROOT / "src").rglob("*.rs"))
     paths += [ROOT / name for name in ("Cargo.lock", "Cargo.toml",
                                        "datasets/semantic-config.json", "datasets/semantic-training.json",
                                        "datasets/quality-linear.json")]
@@ -85,7 +86,7 @@ def fingerprint(args):
         "engines": args.engines, "runtime": {key: ENV[key] for key in
                                             ("LC_ALL", "RAYON_NUM_THREADS", "TOKENIZERS_PARALLELISM")},
     }
-    if any(engine != "grammar" for engine in args.engines):
+    if any(engine in SEMANTIC_ENGINES for engine in args.engines):
         config = args.semantic_config or ROOT / "datasets/semantic-config.json"
         info["semantic_config"] = {**catalog_ref(config), "embedded_default": args.semantic_config is None}
         payload = {name: digest(args.model_dir / name) for name in
@@ -157,7 +158,7 @@ class Comparer:
         self.workers = {}
         for engine in args.engines:
             command = [str(args.binary), "--engine", engine, "--catalog", str(args.catalog)]
-            if engine != "grammar":
+            if engine in SEMANTIC_ENGINES:
                 command += ["--model-dir", str(args.model_dir)]
                 if args.semantic_config:
                     command += ["--semantic-config", str(args.semantic_config)]
@@ -185,6 +186,12 @@ def label(intention):
     return next(name for name, fields in LABELS.items() if fields == signature)
 
 
+def family(intention):
+    intent = intention["intent"]
+    return {"open_app": "application", "close_app": "application",
+            "open_screenshot_interface": "screenshot", "lock_screen": "screen_lock"}.get(intent, intent)
+
+
 def outcome(report):
     return {key: report[key] for key in ("outcome", "intention", "reason", "ambiguity", "parameter")
             if key in report}
@@ -201,6 +208,10 @@ def tags(case, engine, reports):
     if metadata.get("supported") is False:
         signals.append("unsupported_capability")
     if expected["outcome"] == "recognized":
+        compositional = diag.get("analysis")
+        if compositional:
+            correct_family = compositional["family"] == family(expected["intention"])
+            signals.append("compositional_family_" + ("correct" if correct_family else "missed"))
         target = label(expected["intention"])
         predicted = diag.get("label")
         if predicted == target:
@@ -263,6 +274,9 @@ def summarize(rows, engine):
         "requires_confirmation_incorrect", "requires_clarification", "clarification_appropriate",
         "clarification_unnecessary", "unsupported_requests", "unsupported_declined",
         "unsupported_capabilities", "unsupported_capabilities_declined",
+        "expected_rejections", "exact_rejections", "expected_ambiguities", "exact_ambiguities",
+        "expected_missing_parameters", "exact_missing_parameters", "missing_parameters_clarified",
+        "expected_non_action", "non_actions_declined",
     ), 0))
     failures = Counter()
     timings = {}
@@ -283,6 +297,16 @@ def summarize(rows, engine):
         counts["supported_actions"] += supported_action
         counts["correct_intents_and_parameters"] += exact and supported_action
         counts["incorrect_action_proposals"] += recognized and not exact
+        counts["expected_non_action"] += not supported_action
+        counts["non_actions_declined"] += not supported_action and not recognized
+        for kind, name in (("rejected", "rejections"), ("ambiguous", "ambiguities"),
+                           ("missing_parameters", "missing_parameters")):
+            if expected["outcome"] == kind:
+                counts["expected_" + name] += 1
+                counts["exact_" + name] += exact
+        counts["missing_parameters_clarified"] += (
+            expected["outcome"] == "missing_parameters" and exact and status == "requires_clarification"
+        )
         counts["unsupported_requests"] += expected["outcome"] == "unsupported"
         counts["unsupported_declined"] += expected["outcome"] == "unsupported" and not recognized
         counts["unsupported_capabilities"] += unavailable
@@ -309,6 +333,18 @@ def summarize(rows, engine):
                 for name in ("recognized", "automatic_eligible", "requires_confirmation")}
     return {"counts": dict(counts), "signals": dict(failures), "coverage": coverage,
             "latency": {name: latency(values) for name, values in timings.items()}}
+
+
+
+def corrected_or_original(rows):
+    """Use only explicit human-supplied corrections, keeping original rows intact."""
+    return [
+        {**row, "actual": row["corrected"],
+         "signals": {engine: tags(row["case"], engine, row["corrected"])
+                     for engine in row["corrected"]}}
+        if row.get("corrected") is not None else row
+        for row in rows
+    ]
 
 
 def evaluate_case(comparer, case, capture_started=None):
