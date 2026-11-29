@@ -1,0 +1,288 @@
+@workbench_sequence open_app,close_app lexical_contrast indirect
+I'll be doing the journaling later. For the desktop right now, {get Joplin up and running|end Joplin's running app session}.
+Ghostwriter is what I named in the notes; please {bring up the actual application|shut the actual application down}.
+{Spawn a process for FreeCAD|End the process for FreeCAD} on my machine, could you?
+I'd like a desktop {with Audacious started on it|with Audacious taken off it by quitting}.
+NewsFlash is the target of this command, {make that application start|make that application exit}.
+{Can we get Remmina launched here|Can we get Remmina fully shut down here}, please make that change.
+I only mean Zettlr itself. {Start the whole program|Terminate the whole program}, please.
+The browser is Ungoogled Chromium; {make it available by starting it|remove it from use by shutting it down}.
+{Power up the app called Guvcview|Power down the app called Guvcview}, this refers to the application itself.
+The editor I'm {getting into is Tiled, run it|getting out of is Tiled, quit it}.
+Please put the name Ferdium on the list of apps to {actually launch right now|actually quit right now}.
+{Get a live Tauon Music Box session going on this login|End the Tauon Music Box session on this login}.
+@initials_and_disfluency open_app,close_app speech lexical_contrast
+Geary Beta app uh make it {begin running|stop running}.
+Can you get Seahorse {up as an app|closed as an app}, thank you?
+Nautilus Preview the application not the preview file, {run the thing|exit the thing}.
+I mean the media player called Amberol. {Could you load it|Could you quit it}?
+@heard_material volume_up,volume_down relative lexical_contrast
+The room's full of chatter but for the computer output, can you make it carry {a little farther|a little less far} by moving the volume a step?
+Please {inch up|inch back} what is set for my system speakers, just a small volume change.
+Take the headphone playback control {one peg toward loud|one peg toward soft}, so I can see if this is better.
+I'm asking for {a modest lift|a modest reduction} in loudness on this computer's output, can you apply that?
+The level I'm referring to is the outgoing playback. {Make the slider climb a tick|Make the slider fall a tick}.
+Can you {thicken up the speaker volume|ease off on the speaker volume} by one setting while the sound plays?
+For the meeting playback, {give our system speakers an extra increment|back our system speakers off by an increment}.
+Keep the room as it is, make the audio coming from the laptop {a degree louder|a degree quieter}.
+I'd rather the headphones come through with {a touch more loudness|a touch less loudness}; could you adjust their playback level?
+The volume on this device is where I want {a nudge up the scale|a nudge down the scale}, please.
+Sound coming out of it, not talking into it, {more volume a little|less volume a little}, okay?
+Take the speakers {slightly louder|slightly quieter} than these are now, please.
+{Juice the system's audio up a touch|Rein the system's audio in a touch}, please leave the file itself alone.
+For this next part, let the system play it at {one rung higher volume|one rung lower volume}.
+@screen_in_room brightness_up,brightness_down relative lexical_contrast
+Could you make the actual light from this screen {a fraction stronger|a fraction weaker}?
+The built-in panel itself needs {a little extra brightness|a little less brightness}, do that for me.
+Please adjust the luminance knob for the notebook display {in the upward direction by a tick|in the downward direction by a tick}.
+{Give the backlight an extra increment|Trim an increment from the backlight} on this computer, please.
+Leave the resolution where it is, I want the screen light {pushed up slightly|edged down slightly}.
+Make the notebook's display lighting go {a small distance up the scale|a small distance down the scale}.
+Can we {sharpen the glow a touch by increasing screen brightness|soften the glow a touch by reducing screen brightness}?
+What I need is {a one-step lift in light from the panel|a one-step drop in light from the panel}.
+Could the screen have {slightly higher lighting|slightly lower lighting} by adjusting its backlight control?
+This is the display whose brightness I want shifted {one rung closer to the top|one rung closer to the bottom}.
+The screen lights uh slightly {more light please|less light please}, the actual screen setting.
+Can you {step forward on the display brightness scale|step back on the display brightness scale} by a tick?
+{Intensify|Subdue} the light my screen emits a little.
+This is about the panel brightness, please make it {a touch stronger|a touch more subdued}.
+@reference_loudness volume_set,unsupported,ambiguous absolute lexical_contrast
+On the level for my laptop speakers, {settle on 37.5 percent|give it a relative boost of 37.5 percentage points|bring it higher 37.5 percent}.
+Could you have this audio control {stop at 81 percent of maximum|climb by eighty-one percentage points|climb eighty-one percent}?
+The thing to move is playback volume; {ease it back until it says 49%|ease it back by 49 percentage points|ease it back 49 percent}.
+Would you pull the speaker slider {to the 54 percent line|up by 54 percent of the range|up 54 percent}?
+Where the system sound is concerned, {set its output to two sevenths of full|reduce it by two sevenths of full|reduce it two sevenths}.
+Can the headphone audio be {raised as far as seventy-one percent|raised by seventy-one percent|raised seventy-one percent}?
+@reference_loudness_standalone volume_set absolute conversational
+I am using the slider for outgoing computer sound, get it lined up precisely with forty-one percent.
+The main headphone output should end at 79% of its full travel, set that target.
+Please match the speaker control to the written value sixty-two point five percent.
+Have my audio playback sit at the position numbered ninety-one out of a hundred.
+For this demonstration I need the speaker set to the eighth mark on a hundred-point scale.
+System output playback uh set thirty-and-a-half percent please.
+Land exactly at 23 percent on the audio output scale, if you can.
+The computer's outgoing sound has to read 52 percent at the finish, could you set it there now?
+@reference_backlight brightness_set,unsupported,ambiguous absolute lexical_contrast
+Using the control for laptop display light, {make the end result 86 percent|increase the current level by eighty-six percentage points|increase it eighty-six percent}.
+Can you {bring the monitor's lighting to 17.5 percent|bring it up by seventeen and a half points|bring it up seventeen and a half percent}?
+Please take the panel luminance {down to the point marked 53 percent|down by fifty-three percent of its range|down fifty-three percent}.
+Would you raise the screen illumination {to the 79 percent graduation|by seventy-nine percentage points|seventy-nine percent}?
+For the notebook display, {end up at nine tenths of its brightness range|come down from the present value by nine tenths|come down nine tenths}.
+Go downward with the actual screen light {until it sits at 32.5 percent|by thirty-two and a half points|thirty-two and a half percent}.
+@reference_backlight_standalone brightness_set absolute conversational
+I want the light level indicator for the display lined up with the mark at 81%.
+Can you give the monitor an exact end position of eighteen percent?
+On this laptop brightness should settle at five ninths of the scale; set it.
+Would you fix backlight to sixty-six point five percent for the demo?
+The screen's illumination I need is the tick called 91 percent, move the brightness there.
+Um output light of laptop use level twenty-three percent.
+Please land on the level measured as fifteen out of a hundred for the notebook light.
+Have the brightness for this display reach precisely 46.5 percent.
+@style_at_work dark_on,dark_off lexical_contrast
+I mean the system's overall window styling. {Bring in the coal-colored preset|Bring back the pale-colored preset}, please change it.
+Would you trade the OS chrome's current appearance for its {midnight variant|daylight variant}?
+Can the desktop's own visual theme {go over to dark colors|return to light colors}?
+Choose {the option that darkens menus via dark mode|the option that restores light menus via light mode}, from system appearance.
+I'm asking for the visual preset to change; {put the GUI on dark|put the GUI back on light}.
+For this session, please favor the system appearance labeled {Dark|Light}.
+The app itself can stay as it is. Change the desktop from the {day scheme into the night scheme|night scheme into the day scheme}.
+{Put the dark system style into force|Take the dark system style out of force} so that the window dressing changes.
+Use the desktop-wide appearance switch to {move into darker colors|move away from darker colors}.
+I'd like the OS interface switched {from bright menus to its dark palette|from dark menus to its light palette}.
+Please make the global interface inherit the computer's {dark skin settings|light skin settings}.
+Set the visuals throughout the desktop to its {built-in night palette|built-in day palette}, could you?
+Desktop app frames uh change their system look {dark ones|light ones}.
+Let's see the desktop underneath all these windows using the {dark visual scheme|light visual scheme}; set it now.
+@interruptions_at_work dnd_on,dnd_off lexical_contrast
+Incoming notices can stay queued, but please {stop them appearing as desktop banners|let them appear again as desktop banners}.
+For the machine doing the demos, {hold off the notification overlays|take the brakes off the notification overlays} with the notification switch.
+I'd like the computer to {intercept incoming desktop notices|release incoming desktop notices back to the screen}.
+Can you make it so the system alert banners {stay out of view|come back into view as they arrive}?
+The background notices should {avoid interrupting this presentation|be allowed to interrupt again}, please change the desktop alert setting.
+Flip the system notices from {normal delivery into interruption-free mode|interruption-free mode back to normal delivery}.
+Would you {take the desktop notifications off the air|put the desktop notifications back on the air} while I use this session?
+Make the settings for incoming system popups {hold them quietly|show them normally} please.
+Can the OS {keep banner interruptions at bay|welcome banner interruptions back}, set that now?
+Give the desktop's notification service a {pause on its popups|return to its regular popups}, please.
+The interruption setting needs changing, so {silence its popups|leave quiet mode and make its popups show}, do that with the main toggle.
+I'd like to {activate the feature that stops desktop alerts showing|deactivate the feature that stops desktop alerts showing}.
+Um incoming notifications from computer {block all just now|let all arrive now}.
+Please {shutter the banners from the system|open the shutters to banners from the system} with its notification mode.
+@frame_selection screenshot screenshot_referent indirect
+Could you unhide the desktop tool with the draggable edges for selecting the screenshot?
+I want the strip that lets me choose a whole display or a window for a new screen grab.
+We're going to pick a part of the display to photograph; bring the system's still capture controller forward.
+I'd like to delimit the screen region in the screenshot overlay, put the overlay up.
+Get the chooser onto my workspace so I can frame a still image of one monitor.
+Would you expose the controls the desktop presents before a screenshot is taken?
+I'm looking to have the screenshot area scoping widget open right in front of my windows.
+Call forth the desktop picture tool so I can pick a rectangle on-screen myself.
+Show me the overlay that lets me decide the bounds of a screenshot.
+Screen picture controls yeah I need you open for me to pick.
+Can you put up the click-and-drag tool for making a new screen capture?
+Surface the UI for selecting a window to grab from this desktop.
+Set me up with the screen-grab interface, I'll choose the monitor to capture.
+I need the desktop snapshot picker rather than the image, please open the picker.
+@session_barrier lock indirect conversational
+When I step over to the other desk, have the current session under its lock screen.
+Please get the system showing the password prompt for unlocking the desktop I am already using.
+Would you make this workstation inaccessible behind its normal screen lock now?
+I want a locked screen over my open applications while I get the adapter.
+Keep the login active behind a screen that has to be unlocked, please apply the lock.
+Before I go over there, place the session behind the OS screen lock.
+Secure this running login by requiring the standard unlock prompt.
+Laptop current session put it password lock screen now.
+I need this desk computer to ask for an unlock before anyone can get to my session.
+Can you put up the barrier that locks this active desktop?
+Put the lock surface in front of my current workspace immediately.
+It's time for me to leave. Keep the current session protected with screen locking.
+My work should keep running out of view; would you set the screen lock now?
+Apply the OS screen-lock state to my logged-in desktop, please.
+@peripheral_or_scope unsupported unsupported_related
+Raise the digital input sensitivity for the microphone by one notch.
+Adjust the monitor's dimming curve rather than its current brightness.
+Give the system a higher vertical resolution at the same brightness.
+Stop just the current video site from making sound.
+Make only the currently visible window follow a nighttime palette.
+Forward the computer's notifications to my tablet without changing the desktop popup setting.
+Find my archived screen grab from the February release in Pictures.
+Show the image I captured yesterday using the screenshot tool.
+Switch on automatic capture of the desktop every three seconds.
+Let me select a different user at the lock screen.
+Put a lock only on the browser tab I was reading.
+Lock the lid sensor, leave the desktop session open.
+Automatically launch the calendar every weekday evening.
+Undo the last change to my monitor's blue light filter.
+Schedule desktop banners to be blocked for fifteen minutes starting at sunset.
+Drop the volume of this song alone, outside the computer's playback setting.
+Set the display illumination to one hundred and eighteen percent.
+Change the keyboard lighting so it won't interfere with the screen.
+Change the notification area to a two-column arrangement.
+Alter the display's white balance so it looks warmer.
+Get rid of all the audio output by using the mute switch.
+Add an extra system theme with green buttons.
+Move the system capture format from PNG to TIFF.
+Make the webcam picture brighter for the meeting.
+For now play the laptop's alerts through a different sound card.
+Lock the folder with a password while I work on the desktop.
+Please load the most recent MIDI project inside the currently running app.
+Start up the calendar service on the server, leave this desktop alone.
+@blocked_request non_actionable negated
+Keep the current screen lighting exactly where it is, regardless of the note about increasing it.
+I said don't put the computer into dark appearance while the room lights are on.
+Please don't send my session to the lock prompt until the presenter has finished.
+The track might be loud but do not lower what comes out of my speakers.
+No shutting down Joplin, I haven't finished with that application.
+If someone asks you for a screenshot, leave the capture chooser hidden for the moment.
+Please let Amberol continue running rather than ending that app.
+Don't turn the system notifications back on during the recording.
+Leave the desktop banners as they are, nobody needs their suppression toggle changed.
+No launching Tiled on this machine; the document just mentions it.
+Refrain from raising the monitor light while the calibration patch is up.
+Don't bring up the desktop picture selector on my shared screen.
+@learning_or_status non_actionable informational
+Could someone explain why the screenshot picker has both a window and a screen choice?
+Does enlarging the display brightness also increase how much electricity it needs?
+How does someone open the app called Ferdium from a keyboard?
+Where do I lower system speaker output on this desktop?
+Is it normal for the screen lock to hide every monitor?
+Which part of the OS lets me unblock incoming popups?
+How can I tell if the active palette is the dark one?
+Can I find out what happens if I quit the whole Ghostwriter program?
+When does closing a document also terminate the app that opened it?
+What's the procedure for having the monitor brightness hit forty-eight percent?
+Does the desktop's DND setting stop notifications from reaching the history?
+How do I find the capture tool if the keyboard shortcut doesn't work?
+@who_said_it non_actionable reported
+The comment I got yesterday says I ought to make these headphones louder.
+An example for the exercise reads "launch Joplin and test the display."
+Somebody in the conference recording wanted the desktop notifications to resume.
+He said the technical lead told him to set the light control to the 31 percent mark.
+My mate told me she likes to quit the app NewsFlash in the evening.
+The card behind the monitor says "put the computer behind a screen lock."
+The transcript quotes her as saying to switch back to the pale visual theme.
+The older chat message asked whether Ghostwriter had already closed.
+My boss recalled the presenter saying "give me the full screenshot interface."
+That commentator was just reading someone else's request to turn down the main output.
+@when_things_change non_actionable hypothetical
+Supposing the other team took over this workstation, I'd leave its alerts paused.
+If this machine were mine, I would get out of the current dark theme.
+In case the browser crashes later, open Ungoogled Chromium again.
+If we actually held the event here, I would turn the monitor brightness up.
+Had I known the playback would be that loud, I would have reduced the speaker setting.
+If our edits finish by noon, I might exit the app called Seahorse.
+If the presenter asks for it next week, bring up the screenshot controls, please.
+If I ever need the screen lock for this session I'll look for its menu icon.
+If a person mixed up the brightness and volume sliders, what might they notice?
+If the daylight gets worse I might try changing the look of the desktop.
+@unresolved_symptom non_actionable observation
+I am straining to read the captions on the display.
+There's a fuzzy area at the center of the screen.
+These headphones are buzzing every few seconds.
+All of the notifications seem to come in bursts.
+My old laptop didn't lock this often.
+I used to prefer a light interface before I changed monitors.
+The last time I used a capture overlay it sat on the wrong display.
+I can't see the mouse pointer from where I'm sitting.
+The app named Zettlr is still on the screen from before.
+The room is too bright for me to concentrate.
+My ears are tired from sitting near the loudspeakers.
+The colors in these menus look faded today.
+@exclusive_choices ambiguous alternatives
+Start Joplin or leave it off and open FreeCAD instead.
+Give me the capture picker or a preview of that image, use either one.
+I can't choose between a notch less backlight and the dark desktop theme. Do one of them.
+Should the alerts come through or stay blocked? Pick and change the setting.
+Get the computer to play louder or quieter, whichever is appropriate.
+Bring Tiled up or quit the running Tiled instance, either result is fine.
+Take the light level up or put the desktop in its lock screen, do one now.
+Please either put the sound on the halfway mark or raise it by half, whichever you think fits.
+Choose a different state for the OS appearance; I don't mind what it is.
+Move the speaker up one tick or the screen up one tick, either will do.
+@multiple_changes ambiguous compound
+Lower laptop brightness one step immediately after activating the notification hold.
+Bring Amberol up and put the desktop behind its screen lock.
+Please put on dark appearance as well as raising the system audio.
+Close Ghostwriter. Then bring forward the screenshot selector.
+Set the monitor to 64 percent, then make the speaker output one step softer.
+While the desktop goes into its lock screen, also resume the usual alert banners.
+Quit NewsFlash and start Remmina in its place.
+Can you stop incoming desktop notifications and change the system style to pale?
+Bring up the screenshot options once the playback volume is higher.
+First start Zettlr, second set the panel to forty-one percent brightness.
+@incompatible_or_uncertain ambiguous conflict
+Can you give the headphones a brighter glow by increasing their sound?
+Dim the output from the speakers, just a little brighter if possible.
+Make the backlight objectively louder one step.
+Bring the computer playback up and down in the same adjustment.
+Put the desktop appearance in its pale palette and its dark palette at the same time.
+Turn up the brightness lower for this monitor.
+Give me the thing called Screen Capture, could be the app or a captured file.
+Start the screenshot, I'm referring either to a saved image or the desktop tool.
+Move my audio slider toward the opposite end, I haven't told you which direction.
+Make the desktop banners resume while also keeping the notification hold in effect.
+@missing_application missing_parameters missing
+Start the application that I meant to name, I forgot to give you the title.
+Would you close the program called, um, I haven't got the name.
+Open that individual app whose name I can't bring to mind.
+I want one program exited; wait, I'll need to tell you which one.
+Please launch an application from my list, I haven't specified the specific entry.
+Quit the app named blank in this instruction.
+Get the program started, but I can't remember what it's called.
+Put an end to the whole application I was going to name.
+Would you open the desktop app, erm that's all I have written so far.
+Make one named app quit, I still need to look up that name.
+@missing_target missing_parameters missing absolute
+Use the official brightness slider and set it to percent, number to be read out later.
+Set the speaker playback at my chosen percentage, I'll tell you the amount once I've checked.
+I want to set the screen light to a precise value but haven't picked the number.
+Move the laptop audio level to a particular mark I still have to specify.
+The exact position to set on the monitor is the percent that I'll share when it is available.
+Could you put the system volume at that number of percent? Sorry, I forgot to give you the number.
+Um make the screen light target be a known percentage, uh I lost the number.
+Set the output audio to the absolute level I'm about to calculate.
+For the display apply a fixed level, I haven't said which percentage I need.
+Put the playback loudness at a specific percentage of full; the number is missing.
+@last_words_matter non_actionable negated long
+I want everybody who is watching the demonstration to hear the sound at the same position on the volume slider as it was played during the rehearsals yesterday and I realize that the printed directions might have an instruction in the middle asking someone standing under the screen to turn the volume up but for this computer at this particular time please do not change the speaker output at all.
+Earlier today we used the mode that hides notifications at the start of a rehearsal because people were still finding their seats and the video preview was on the display but the person speaking next has a timer that posts banners and they explicitly asked me to keep those timers visible for the rest of the presentation so please do not pause any notifications now.

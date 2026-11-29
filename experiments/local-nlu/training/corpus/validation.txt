@@ -1,0 +1,113 @@
+@v_workspace_arrival open_app indirect conversational
+For this next bit I need {app} running on the desktop.
+The program I'd like to work in next is {app}; start it here please.
+Put me in front of a running instance of {app}.
+@v_task_finished close_app indirect conversational
+We're finished working in {app}, you can quit that application now.
+I don't have any more work to do in {app}; please shut the application.
+Take {app} out of the list of running programs, please.
+@v_output_position volume_set absolute
+For the demo I need the main speaker slider sitting at {level}.
+The target for playback is {level} of full volume; put it there.
+Set the loudness of the laptop speakers exactly one half of the way up.
+@v_audio_presence volume_up relative
+Turn the laptop speakers a tad louder so the people in the back can hear.
+I can't hear these headphones over the fan; raise the playback volume a step.
+One notch up on my computer's sound, if you would.
+@v_audio_recede volume_down relative
+Can the output take a step back in loudness while we talk?
+Shave a little off the volume coming through these headphones.
+Scoot the master volume one tick lower.
+@v_panel_position brightness_set absolute
+For color checking I need the backlight sitting precisely at {level}.
+Match the laptop panel lighting to {level} of its range.
+Please place the display brightness two thirds of the way up.
+@v_panel_boost brightness_up relative
+Give the built-in panel a notch more illumination so I can read it outside.
+More light from the laptop display please, bump it up a step.
+Could you bring the monitor luminance a little higher?
+@v_panel_soften brightness_down relative
+Take a little of the intensity out of the display by dimming it.
+Can we ease off the screen's own light a step?
+One click lower on monitor luminance, if you please.
+@v_night_palette dark_on indirect
+Let the operating system render its menus with the dark color palette.
+I'd like the desktop chrome in its dark variant this evening, set it now.
+Please put the system into its low-light appearance preset.
+@v_day_palette dark_off indirect
+Return the operating system menus to their light colors.
+I'd like the desktop chrome in its light variant today; set it now.
+Turn off the low-light system appearance preset.
+@v_focus_interval dnd_on indirect
+I need my presentation free of system banners, enable the notification hold.
+For the interview could you suspend incoming desktop alerts?
+Make notifications stop appearing on this desktop during the call.
+@v_focus_over dnd_off indirect
+Our presentation is done, restore the alert banners on this computer.
+Let the notification popups come through now that the interview is over.
+Release desktop messages from their quiet setting for me.
+@v_capture_region screenshot indirect
+Show me the desktop capture selector so I can mark a rectangle.
+I'd like to pick a window in the screen-grab chooser; open the chooser.
+Can we see the screen-grab options panel before I select an area?
+@v_walk_away lock indirect
+I'm taking a break, have the screen require unlocking before it can be used.
+Put my session behind the standard screen lock while I get water.
+Please secure my logged-in desktop with its lock screen.
+@v_neighbor_requests unsupported unsupported_related
+Increase the laptop's input gain without changing speaker output.
+Trim display brightness by {delta} exactly.
+Schedule DND to start every weekday at ten.
+Open the most recently saved screenshot file.
+Close the active tab in {app}, leaving the app running.
+Change the system colors to match this photograph.
+Clear the notifications I've already seen.
+Put the laptop in hibernation.
+Require another password before printing.
+Lower only the sound within {app}.
+@v_limit unsupported unsupported_related absolute
+Force the speaker level to 160 percent.
+Put the screen brightness at minus twenty percent.
+@v_negative_scope non_actionable negated
+The screen must stay unlocked for the demo, so leave its lock state alone.
+Take care never to raise the speakers during this recording.
+Keep me out of dark mode today, leave appearance as it is.
+Please refrain from closing {app} during the transfer.
+@v_info_scope non_actionable informational
+Are the screenshot controls usually visible on both monitors?
+What would I click to restart alerts after Do Not Disturb?
+Is it safe to quit {app} while it is synchronizing?
+Where does the desktop store its dark appearance setting?
+@v_report_scope non_actionable reported
+Sam said the screen ought to be dimmed after the test.
+The paper ends with the instruction to lock your laptop.
+Our checklist reads “resume desktop alerts” near the bottom.
+I thought you heard her ask for {app} to be started.
+@v_hypothetical_scope non_actionable hypothetical
+Were we outside I'd need to make this display brighter.
+When we finally buy that monitor we could set its brightness to {level}.
+If this were an audio lab I would drop the speaker volume a notch.
+@v_observations non_actionable observation
+I can barely make out the lettering on this monitor.
+The playback has a lot of distortion.
+The desktop always looks different when I get in.
+There's a lock icon on the box beside the laptop.
+@v_combined ambiguous compound
+Pause all desktop banners, and once that's set open the capture selector.
+Lock the desktop after quitting {app}.
+@v_either ambiguous alternatives
+Either kick the volume up a notch or lower the output; whichever is easier.
+I want the laptop screen brighter or the desktop interface dark; pick please.
+@v_unbound ambiguous conflict screenshot_referent
+Make the backlight sound softer.
+Please bring up Screen Capture, I might mean the file or the thing that makes it.
+Set the speakers higher and lower by one step.
+Switch this mode.
+@v_app_blank missing_parameters missing
+There is a program I'd like to close; the name escapes me.
+Help me launch an application I haven't picked yet.
+@v_number_blank missing_parameters missing absolute
+The backlight should go to a precise percentage of its range, value to be decided.
+Place the speaker slider at the percent I'm thinking of.
+@v_late_condition non_actionable long negated
+I've already prepared the display for the person arriving after us and the lighting in this room is going to change in just a few minutes because the audience needs the windows open during the break and I know it will be tempting to adjust every computer to the lighting outside but for this particular laptop please do not lower its brightness under any circumstances.

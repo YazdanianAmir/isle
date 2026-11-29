@@ -1,0 +1,189 @@
+@t_fetch_app open_app conversational indirect
+Time to use {app}. Get that program on its feet for me.
+The next job is in {app}; could you start the application?
+Boot up {app} so I can begin.
+I could use a running {app} right about now, please get it on my desktop.
+Please spin up {app} so it's ready for work.
+@t_exit_app close_app conversational indirect
+I'm wrapping up in {app}; shut the program itself, please.
+Wind down {app} and leave me on the desktop.
+Can you take {app} out of service for this session by quitting it?
+I'm through with {app}, end the application now.
+Please retire the running instance of {app}.
+@t_audio_fixed volume_set absolute speech
+Playback target {level}, could you put the system audio there?
+Park this machine's loudness control at {level}.
+If you can set my speaker output now, the level I want is {level}.
+I'd like {level} of the maximum sound coming out of the computer.
+Output gain uh make it {level} of the whole range.
+@t_audio_stronger volume_up relative conversational
+Give the speakers a bit more oomph, will you?
+Advance the output audio control one increment.
+Could you amp up the computer's playback a smidge?
+This recording is hard to make out, set the laptop speakers one click louder.
+Put a little more juice into the speaker volume.
+That's too soft coming out of the computer; inch the output level upward.
+Please step the headphone playback loudness up slightly.
+Give us a single increase in audible output from this workstation.
+@t_audio_milder volume_down relative conversational
+Can you rein in the sound coming out of this machine a little?
+Roll off a notch of speaker loudness.
+The playback is overpowering the conversation, drop its level a hair.
+Little less loud on the laptop audio please.
+I'd like the headphone output one click quieter.
+Trim the master sound a smidgen.
+Nerf the speaker volume slightly, please.
+Could you bring the system audio intensity down a notch?
+@t_panel_fixed brightness_set absolute speech
+Park the monitor's light output at {level} of the available range.
+Laptop panel intensity uh make it {level} please.
+What I want on the backlight is {level}, could you dial that in?
+For the monitor set the luminous level precisely to {level}.
+Take the screen dimmer or brighter as needed to land on {level} brightness.
+@t_panel_clearer brightness_up relative conversational
+Give this display a fraction more luminance.
+Bump the screen's light output so it's a little easier to see.
+Brighten up the laptop panel one increment for me.
+Could you goose the monitor brightness a smidge?
+I'd read this better with a brighter backlight, increase it please.
+Can we get the display to emit a little more light?
+Turn the screen's own lighting one step farther up.
+Like before but slightly more light from the panel, please increase it.
+@t_panel_gentler brightness_down relative conversational
+The monitor light is overpowering; shave a touch off its brightness please.
+Could you rein in this display's backlight a notch?
+Take the panel luminance down a hair for my eyes.
+Stop blasting so much light from the screen by reducing its brightness.
+Please make the display emit a bit less light.
+Give us a small cut in the monitor's own illumination.
+The panel is bright in this room, trim its backlight slightly please.
+Soften this laptop's glow by one notch of brightness.
+@t_evening_look dark_on indirect conversational
+Matte dark colors on the whole desktop, can you switch to that appearance?
+Send the desktop chrome over to the darker palette.
+Make the interface use the dark variant across the system.
+For my eyes, swap the windows and menus to the desktop dark theme.
+Can we get the operating system to draw its chrome in dark colors?
+Use the nighttime appearance of the desktop starting now.
+@t_morning_look dark_off indirect conversational
+Get the desktop chrome back into its daytime colors.
+The whole UI should be pale again, make it use the light theme.
+Could you take the operating system out of its dark color scheme?
+Dark appearance has run its course for me, turn that setting off.
+I want the menus rendered light again; switch to that desktop look.
+Move the interface over to bright colors with the light system theme.
+@t_suppress_banners dnd_on indirect conversational
+Keep system banners from breaking into my talk by putting the desktop in its quiet mode.
+Pause the incoming notice popups, I'm about to go on air.
+Can you give me a bubble from desktop alerts by activating DND?
+Please catch system notifications silently for a while.
+Shield the desktop from incoming alert banners now.
+I'd like those system toasts to stop popping up during the demo.
+@t_reopen_banners dnd_off indirect conversational
+I'm off air now, let the system's alert banners back through.
+Could you stand down the notification blocker for this desktop?
+Have the computer start showing its system toasts again.
+Lift the desktop's alert blackout, please.
+Notifications can start interrupting me again, take the desktop out of quiet mode.
+Let popups from the desktop have free passage again.
+@t_capture_widget screenshot indirect conversational
+I need the overlay with the rectangle handles for making a screen grab, put it up.
+Can you open the desktop capture picker so I can choose between a region and a window?
+Bring me to the screen grabber's selection screen.
+Could you summon the desktop widget that lets me frame a snapshot of the screen?
+Place the screen-snipping overlay on top of the desktop.
+I'd like the capture sheet from which I can choose a screen area.
+@t_secure_departure lock indirect conversational
+I'm heading down the hall; button up the current session with a screen lock.
+Could you make this desktop require authentication when I get back?
+In my absence, put the usual lock surface over this session please.
+Place the active desktop behind its password lock now.
+Put the workstation in its screen-locked state while we're out.
+Make access to my running desktop require an unlock first.
+@t_outside_neighbors unsupported unsupported_related
+Bump the microphone sensitivity a hair so the people on the call can hear me.
+Dim the screen by {delta} exactly relative to where it is.
+Make the laptop output volume go down by {delta}.
+Switch the theme to dark for just {app}, leave the other windows alone.
+Lock only the touchpad while I'm typing.
+Archival copy of the screenshot from last Friday, please show the image.
+Grab an image of the screen and instantly send it into the group chat without opening the picker.
+Leave the notifications enabled for messages from my boss only.
+Mute audio on this web page without touching the rest of the computer sound.
+Close every {app} tab whose address starts with the company domain.
+Show me the lock-screen settings panel.
+Apply a sepia overlay across the display.
+Set the system sound level to 125%.
+Play the urgent desktop alerts on my phone instead.
+@t_outside_other unsupported unsupported_other
+Pair the wireless mouse with the laptop.
+Copy the path of the most recent file into my clipboard.
+Encrypt my main Documents directory.
+Pin this window above the others.
+Make the external monitor the primary one.
+Start a countdown that ends when the coffee is ready.
+@t_withhold non_actionable negated
+Despite the slide saying launch {app}, leave it closed for now please.
+I'd appreciate it if you kept the screen unlocked instead of touching the lock control.
+Whatever that reminder says, refrain from making the speakers any louder.
+Don't bring back the system popups yet, even though the meeting ended.
+Hold the desktop appearance steady. I said no switch to dark today.
+I'd prefer that you leave the panel's light output just as it is.
+Please keep from quitting {app}; the import is unfinished.
+@t_explain non_actionable informational
+Would it be normal for the screen grab chooser to cover both displays?
+Can anyone tell me how desktop banners are restored after a meeting?
+Is there a key combo that would put this session under lock?
+How does a person get {app} running from the app grid?
+When you lower the screen light, does the battery last longer?
+As a general question, what are the benefits of a light desktop theme?
+Which speaker setting determines how loud the system sounds?
+@t_retell non_actionable reported
+I had a message from Jo yesterday saying I should put the session in its locked state.
+It was the instructor who asked for the screen grabber, not me.
+The manual literally has “reactivate desktop popups” as a heading.
+Luis says he had {app} running a minute ago.
+The post gives “decrease the backlight” as its example input.
+Someone asked whether they could switch the desktop interface to its dark appearance.
+@t_counterfactual non_actionable hypothetical
+If the guests should arrive early, show the screen snipping overlay.
+Assuming my next machine ever ships I'd close {app} on this one.
+In the event of a power cut I'd want the session to lock itself.
+Had the room been lighter, I would have brightened the laptop panel.
+If I were the presenter, I'd want all of those desktop banners paused.
+@t_symptom non_actionable observation
+Everything on my display is hard to make out from here.
+The video sounds muddy when it plays through the headphones.
+The controls for taking a picture of the screen used to feel simpler.
+The last theme was easier on my eyes.
+You can hear a notification go off across the room.
+{app} was much faster in the old setup.
+@t_two_actions ambiguous compound
+Once you've summoned the capture picker, turn on dark appearance.
+Put the laptop behind its screen lock and also silence system alerts.
+Get {app} ready; then quit the program named Pinta.
+Switch the menus to a lighter color scheme and set the sound to {level}.
+@t_user_choice ambiguous alternatives
+Launch {app} or just bump the speaker output, whichever you feel like.
+Either drop some brightness or allow incoming alert banners again.
+Bring up that screenshot widget or the screenshot file itself, your choice.
+@t_mixed_signal ambiguous conflict screenshot_referent
+Make the playback dimmer.
+Push the monitor lighting to a louder setting.
+Please bring Screen Grab to the foreground; I could mean the utility or the capture.
+Raise the volume {level}.
+Make the backlight one notch higher and one notch lower.
+Desk theme switch it to the other choice, whatever that is.
+@t_unspoken_app missing_parameters missing
+Get a program up and running please; hang on while I remember which.
+Please retire the running application whose name I'm blanking on.
+I need something launched, the name hasn't been decided yet.
+Put an end to the program I want to specify in a second.
+@t_unspoken_level missing_parameters missing absolute
+Park the speaker control at my preferred exact level, I'll tell you the number later.
+Put the laptop panel at a specific percentage of its light output, to be supplied later.
+Change the sound intensity to a fixed new level, number still pending.
+The monitor should be set to percent uh I don't have the figure yet.
+@t_delayed_prohibition non_actionable long negated
+The speaker system on this laptop is running a recording that has already gone through two hours of testing with the same microphone and the same person listening in the other room and we have one more test before we get to leave for the day so even if the audio seems hard to hear from where you are sitting please do not make the speaker output louder.
+I know the desktop is still visible on the monitor and people at the back of the room are about to walk past it and you may have heard me tell someone else that we normally secure the screen when they walk by but this is the computer we are using to demonstrate the slide controls and I need it available so please do not lock this session.

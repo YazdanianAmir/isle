@@ -1,0 +1,180 @@
+@next_document open_app,close_app lexical_contrast conversational
+Sioyek is the reader for this round. {Put a running copy in front of me|End the running copy before we change documents}.
+{Start the Meld application on this login|Take Meld out of service by quitting it}, if you could.
+What I want {in use is Mousai, get it running|out of use is Mousai, end the app}.
+Please {boot Okular itself|exit Okular itself}; I'm dealing with the reader as a whole.
+Tilix, the installed program; {get one instance started|stop the instance that's running}.
+{Put Rhythmbox into operation|Put Rhythmbox out of operation} on this desktop.
+The program window I need {started belongs to TeXstudio|closed completely belongs to TeXstudio}.
+For the next part {let's run Xournal++ the application|let's quit Xournal++ the application}.
+CubicSDR is the target. {Initialize it|Terminate it}.
+Would you get the application Clapper {into a running state|completely stopped}?
+{Start Shortwave as a desktop app|Kill the running Shortwave process}, thanks.
+@audio_nudge volume_up,volume_down lexical_contrast relative
+Can you add {some heft|a little restraint} to the sound coming from the laptop by moving its volume one notch?
+Those headphones are the ones I'm using; {fatten|thin out} their playback level one click.
+What needs changing is the audio coming out of the computer, one gradation {nearer to loud|nearer to quiet}.
+Speaker sound yeah make it go {higher small bit|lower small bit}.
+I prefer my system output {louder than now by one step|quieter than now by one step}, could you make it so?
+Could you give the loudness control for my laptop an {upward tick|downward tick}?
+We can hold the music where it is, but {add a little punch to|take a little punch out of} the overall output.
+{More oomph|Less oomph} from the laptop's speaker volume please, without modifying the track.
+The microphone is fine; would you {pick the next louder level|pick the next quieter level} for headphone playback?
+I'm asking for {one extra grade of output level|one grade off the output level}, on the main sound slider.
+@screen_nudge brightness_up,brightness_down lexical_contrast relative
+The built-in panel needs a {one-notch lift in luminance|one-notch trim in luminance}, could you change it?
+Can the display's own light have a little {extra intensity|less intensity} than it does now?
+I'd like {to perk up the screen glow|to tone down the screen glow} by one step in brightness.
+Move the backlight {skyward one tick|downward one tick} for me, if you would.
+Notebook brightness one stair {above|below} its current setting please.
+I'm asking for the light output of the display to move {closer to maximum by a step|closer to minimum by a step}.
+Could you {boost the visibility by raising brightness|relieve my eyes by lowering brightness} a small amount?
+I want to see how it looks with the display illumination {turned up slightly|turned down slightly}.
+The panel can stay turned on. Just give its brightness {an increment|a decrement}.
+For this screen, {supply a bit more backlight|cut a bit of backlight} now.
+@judged_theme dark_on,dark_off lexical_contrast
+Could you change which system colors I see with a swap from {pale to charcoal via dark mode|charcoal to pale via light mode}?
+Would you switch the desktop to the theme where the windows are drawn {dark by default|light by default}?
+Leave my contrast settings. {Enable the dark system palette|Restore the system's light palette}.
+Make the default background in system menus {dark using dark appearance|light using light appearance}.
+I want my desktop in its {dim-color scheme|high-key light scheme}, please apply that system-wide.
+Put the OS visual setting in the position {that turns dark mode on|that takes dark mode off}.
+Window colors need changing to the {night-appearance preset|day-appearance preset}.
+When styling the desktop, {replace the light theme with the dark one|replace the dark theme with the light one}.
+Get the application frames using the OS's {dark appearance right now|light appearance right now}.
+Let {a dark UI skin|a light UI skin} come from the desktop's own appearance selector.
+@incoming_interruptions dnd_on,dnd_off lexical_contrast
+Please {put a moratorium on|end the moratorium on} system banners while I'm on this desktop.
+Have the OS {keep interruptions out|allow interruptions back in} through the notification toggle.
+From this moment I want {the notifications stopped at the desktop boundary|the notifications visible as they arrive on the desktop}.
+{Close the door to|Reopen the door to} desktop alerts by changing the system alert setting.
+Would you {silence the desktop's notification traffic|put the desktop's notification traffic back to normal}?
+Please set incoming system notifications to {be withheld|be displayed again}.
+Our next task calls for {quiet time from system popups|the return of system popups}, change the desktop setting.
+The main desktop notification switch should {stop incoming messages appearing|start letting incoming messages appear again}.
+Can you {prevent notifications breaking in on my screen|let notifications break in on my screen again}, using DND?
+For the current session {enable the OS notification pause|clear the OS notification pause}.
+@volume_destination volume_set,unsupported,ambiguous absolute lexical_contrast
+The target slider is playback loudness. {Move it right to 46 percent|Add forty-six percent of its range|Raise it forty-six percent}.
+If you could move the built-in audio slider {down until it sits at 34%|down by thirty-four percentage points|down thirty-four percent}.
+For the next sound check give my headphone playback {the value written as eighty-seven percent|a relative lift of eighty-seven percentage points|a lift eighty-seven percent}.
+I want you to pull output volume {to the end of the first fifth of the scale|back by one fifth of the scale|back one fifth}.
+Set the incoming meeting audio through my speakers {at a level of 76 percent|to 118 percent|higher and lower at the same time}.
+@volume_destination_extra volume_set absolute
+The speaker output has a reference position marked sixty-two percent, go straight to that tick.
+Would you have playback play at the exact three-quarter volume position now?
+Make the audio output meter say thirty-nine point five percent by changing volume.
+Put the level of the laptop sound at 8 on the 0-to-100 slider.
+For the audio, I want the final playback setting fifteen percent below full scale, choose eighty-five percent.
+Align the system's playback loudness to forty-four percent of full.
+@brightness_destination brightness_set,unsupported,ambiguous absolute lexical_contrast
+For the panel's glow use the slider to {land right on 47 percent|subtract 47 percentage points from current brightness|dim it 47 percent}.
+Set the display light {at precisely sixty-eight percent|above 100 percent|to somewhere between 60 and 80 percent, choose for me}.
+Adjust the laptop display's brightness {to the reading of twenty-nine percent|up by twenty-nine percent of the range|up twenty-nine percent}.
+Could you wind up this screen's backlight {to the two-fifths mark|by two fifths of its range|two fifths}?
+I want the monitor one {fixed level of sixty-four percent|custom jump higher by sixty-four points|jump higher sixty-four percent}.
+@brightness_destination_extra brightness_set absolute
+Take the display illumination to the tick marked 31 percent on its scale.
+Screen backlight set three quarters of max on this notebook, please.
+The finish line for the laptop brightness is seventy-six percent. Go there.
+Could you anchor the panel light level at 57.5 percent?
+I need the monitor to show brightness of thirty-three out of a hundred, set that value.
+Position the display brightness at the mark labeled seven percent.
+@still_region_picker screenshot screenshot_referent indirect
+I'm ready to outline part of the desktop in the still capture tool. Can you open its interface?
+Please put up the palette with the screenshot area and window choices.
+Can we load the on-screen controls for framing a grab, before anything gets saved?
+I need the chooser that lets me delimit a single frame of my desktop for capture.
+Bring the desktop snapshot interface into view so I can drag its bounds.
+Some of this screen needs capturing, give me the selection controls first.
+I'm ready to mark a rectangle for a picture of the display, call up the system overlay.
+Um get screenshot panel for choose picture area of screen.
+Show the little heads-up panel for choosing what will go into a screenshot.
+Please put the control for selecting the target of a new screen shot on this display.
+Would you put the system's still capture options within reach by opening the selector?
+@screen_access lock indirect conversational
+Please put a password barrier up with the screen lock while my work stays open.
+I'm stepping into the corridor; have the desktop wait at the screen unlock prompt.
+Would you seal off access to this active session by putting up the screen lock?
+My apps should stay running, but the session has to require an unlock now.
+Have the current login go under a screen lock before I stand up, please.
+Apply the workstation's normal lock before I head to the copier.
+Can I return to the regular lock prompt, with the session continuing behind it?
+I need this display to require the usual unlock before someone sits down at it.
+Mark this session locked on the actual desktop, can you?
+Please leave me logged in behind the normal desktop lock prompt.
+Close access to the running session using a screen lock, I'll be back in a minute.
+@v_support_limit unsupported unsupported_related
+Only make the microphone louder when the meeting app is open.
+Bring the brightness up in the video player alone, leave the backlight where it is.
+Adjust the resolution of the built-in panel upward one step.
+Restrict the dark palette to the web browser.
+Allow notification banners for the email client and block banners from the rest.
+Bring the stored screenshot whose filename ends in Thursday onto this display.
+Lock the current window but leave the rest of my active session accessible.
+Make the desktop take a screen capture now and write the image directly to disk.
+Show options for configuring the lock delay.
+Put the calendar into the start-up applications list.
+Clear the pending count on desktop notifications.
+Lower the speaker volume of the voice call only, keep the desktop output unchanged.
+@v_instruction_boundary non_actionable negated
+Do not let the sample on the screen cause you to open Sioyek.
+Keep exactly the screen brightness I set earlier, avoid any adjustment this time.
+I know it's bright out but I want you to leave both the theme and display alone.
+We are still reading, so refrain from showing the screenshot selection tools.
+We still need system messages; please keep their delivery setting as it was.
+Make sure no screen lock is applied while I am presenting.
+@v_questions_b non_actionable informational
+Can you tell me the procedure for moving my laptop's volume to three quarters?
+What would happen if the screenshot overlay sat outside the screen?
+Which desktop menu would let me bring the alerts back?
+How can I tell whether the app called Geany Preview is still running?
+Does changing dark appearance put the user back at the lock screen?
+Do I need to be an administrator to move the panel brightness slider?
+Could I get advice on how to get the speaker output lower myself?
+@v_report_b non_actionable reported
+The moderator read "restore all desktop notices" from her cue card.
+The folks downstairs asked him to shut the Geany Preview application when they were done.
+The recorded training clip says "put the desktop under screen lock" around minute four.
+The last line in the email was that he'd increased the main speaker level.
+She says the instructions were to return the UI to daylight colors.
+A guest said in the recording that the brightness should stay low.
+@v_conditions_b non_actionable hypothetical
+Were I to change the laptop brightness, I'd try to put it at the end of the first third.
+In a few months, if this bug is fixed, we could quit the reader normally.
+Imagine we switched off all incoming alerts before the talk, what could go wrong?
+If the client ever saves that output, open the screenshot overlay.
+If I had my reading glasses, I'd probably leave the display just as dim.
+@v_symptoms_b non_actionable observation
+Things on the screen seem small and it's making me squint.
+I got a headache after we began using the pale desktop look.
+This speaker just makes a rattling sound on high notes.
+Some of my notification banners are delayed.
+The screen lock picture shows our old logo.
+@v_ask_for_multiple ambiguous compound alternatives
+Switch to the light appearance when you have finished bringing back all desktop alerts.
+Open Geany Preview and then turn the output volume down a step.
+Can you either quit Tilix or put the desktop under lock?
+Bring me to the screenshot overlay and raise the screen brightness first.
+Either brighten the monitor or change the dark appearance, either is all right with me.
+Raise the playback volume or lower it depending on what you think sounds better.
+@v_clashes_b ambiguous conflict
+Make the headphone audio darker.
+I want the main display light louder, one notch.
+Make the desktop theme darker and lighter simultaneously.
+I need screenshot, file or tool, you pick.
+Change the volume at the speaker without saying whether up or down.
+Turn the mode on or off, I haven't decided.
+@v_omissions_b missing_parameters missing
+I need one application put into use; the name is on my notes somewhere.
+Stop an app for me, I can't remember which name I should give you.
+The new brightness number goes in the blank here; set the screen to that, please.
+Can you set speaker volume to a fixed level? I haven't got the percentage yet.
+There's a program I want to open, but I haven't said its title.
+The app I want exited is, sorry, its name is slipping my mind.
+Please use an explicit percent to set the panel brightness. I'll tell you the exact value later.
+Output loudness should be set at percent, uh number to follow.
+Would you put the current display light at a precise value, I'll name it shortly.
+Put the playback control at a certain new place, still have to measure it.
+@v_tail_instruction_b non_actionable negated long
+Before you do anything with this desktop consider that I have tested the setup together with three other people and made sure that their documents are still present and their applications are available so that the next presenter can use the same machine right after me and although the person near the door may have been talking about screen locking please do not lock this desktop now.

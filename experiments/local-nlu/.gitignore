@@ -2,5 +2,6 @@
 /models/
 /local/
 /scripts/__pycache__/
+/training/__pycache__/
 *.pcm
 *.wav

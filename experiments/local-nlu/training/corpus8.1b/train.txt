@@ -1,0 +1,930 @@
+# Alternatives on a line align with the labels on its family header.
+@playback_step volume_up,volume_down relative lexical_contrast
+Give the laptop speakers a little {more|less} volume.
+Can we get the sound coming from the computer {louder|quieter} by one tick?
+I want to {accentuate|soften} the playback by one step.
+Instead of changing tracks, could you {lift|drop} the speaker level?
+One step {forward|back} on the output loudness scale, thanks.
+For the next clip, I'd like the headphone output {slightly stronger|slightly weaker}.
+We can hear the clip now, but please {take it up|ease it down} one notch on the laptop volume.
+{Bump|Knock} the sound out of those speakers a notch {up|down}.
+Give me a notch {more|less} sound through the headphones.
+The playback slider is wherever you left it; move it {higher|lower} a step.
+The monitors in this room can stay as they are, just {raise|reduce} the laptop's speaker volume.
+Audio output yeah {upwards|downwards} one step please.
+Could you {bolster|dampen} what comes out of the speakers by one step?
+{Amplify|Attenuate} the current audio output a little.
+I only need the speaker volume {stepped up|stepped down} once.
+Please shift the knob for the built-in speakers toward {louder|softer}.
+Make it so the desktop speakers put out {more|less} sound.
+I'm looking for a signal that's {louder|quieter} out of my headphones, please adjust my playback.
+Do me a favor and {increase|decrease} how loudly my own computer plays this.
+Move the playback level one division toward the {loud|quiet} end of the scale.
+Can you tweak the output to be somewhat {stronger|gentler}?
+I need the clip to play {more|less} loudly through the system speakers.
+Make the playback volume tick {up|down} without touching the microphone.
+For my side of the call, give the headphone audio a little {lift|cut}.
+Forget touching the input; make this speaker output {louder|quieter}.
+More specifically, {turn up|turn down} what is already coming out of the laptop.
+Do a single adjustment for me, {higher|lower} on the sound level.
+Can you {push the playback volume up|push the playback volume down} a smidge?
+The room changed, can you make the speaker level {stronger|milder}?
+A quick {boost|dip} in the computer's sound output, please.
+Keep the track playing and {raise|bring down} the current output volume.
+Please {add|take away} a bit of the level on the speaker output.
+Would you move my volume setting one notch {toward maximum|toward zero}?
+The sound is clear, I just want a {bigger|smaller} output level.
+Give the playback one click toward {more|less} loudness.
+Uh make audio out be {more loud|less loud} please.
+Make the speaker slider sit a bit {farther up|farther down} than it does.
+Please {punch up|pare down} the system's speaker level a touch.
+The recording itself is fine, {boost|cut} my listening volume a little.
+Keep all the rest the same and {rise a step|drop a step} on output volume please.
+Would you {turn the headphones up a bit|turn the headphones down a bit} on this laptop?
+The lecture track should come through {a touch louder|a touch softer}, can you move the volume?
+Please {add a notch to|take a notch off} the audio coming out of this workstation.
+For my ears I'd rather have {more|less} speaker volume, adjust it one step.
+Nudge the desktop sound toward the {stronger|weaker} setting.
+@panel_step brightness_up,brightness_down relative lexical_contrast
+Make the monitor a little {brighter|dimmer} for the application that's on it now.
+Please give the screen {more|less} of its own light.
+One click {up|down} on the built-in panel's backlight.
+I'm still on the same page; can you {raise|lower} the light from the display?
+Could you {strengthen|soften} the monitor's glow by one step?
+Nudge the laptop's screen illumination {towards bright|towards dim}.
+The text size is okay; I want the screen itself {a tad brighter|a tad dimmer}.
+{Increase|Reduce} the amount of light this panel gives off.
+You can leave the room light, just make the display {brighter|less bright}.
+Have the screen emit a little {more|less} light.
+Uh display back light put a step {up|down}.
+Could you shift the brightness indicator {higher|lower} by one notch?
+I want the laptop screen to shine {more|less} intensely, please adjust its brightness.
+Please {lift|drop} the display's backlight level without changing the theme.
+Give the screen a small {boost|cut} in luminance.
+Keep this monitor selected and {turn up|turn down} its brightness a touch.
+If you have the brightness slider handy, could you move it {a little higher|a little lower}?
+Bring the laptop panel one notch closer to the {bright|dim} end.
+It would be easier on my eyes with the backlight {raised|lowered} a little, please do it.
+Please give this built-in display a {stronger|weaker} backlight.
+Can the screen light take one step {up|down} from where it is?
+I need the screen itself {more illuminated|less illuminated}, please nudge the brightness.
+Turn the laptop's screen lighting level {up|down} just one tick.
+{Add a little intensity to|Take a little intensity out of} the screen brightness.
+Could the monitor give off {more|less} light while I read?
+Move the display illumination control {one higher|one lower} on the scale.
+I'd like slightly {more|less} backlight behind this screen.
+Please go a hair {brighter|darker} on the monitor lighting.
+Bring the white parts of this display a bit {brighter|less bright} using the backlight.
+Step the laptop brightness {upwards|downwards} from its current position.
+Make the amount of light coming from the panel {go up a bit|go down a bit}.
+The thing I want adjusted is the screen's light level; I'd like it {higher|lower}.
+{Boost|Drop} screen luminance a notch before I take a look.
+Change the screen light a step toward {brighter|dimmer} please.
+You can use the desktop brightness control to go one notch {higher|lower}, please.
+For this particular laptop I'd prefer {greater|lower} display brightness, please adjust it.
+Screen lighting only, one {increase|decrease}.
+{Brighten|Dim} the panel just enough for a small visible change.
+I can't keep this screen as it is, please make the display {slightly brighter|slightly dimmer}.
+Please {wind up|wind back} the brightness on the laptop screen a touch.
+Don't worry about the colors; {up a level|down a level} on screen brightness please.
+Can we have the brightness nudged {up|down} rather than changing the color scheme?
+For reading, make the current backlight {stronger|weaker} please.
+What I'm asking the computer for is {one more notch of|one notch less} screen brightness.
+Would you put the panel's current brightness one tick {higher|lower}?
+@volume_amount volume_set,volume_set,unsupported,unsupported,ambiguous absolute lexical_contrast
+Raise the output volume {to forty percent|up to 40%|by forty percent|by 40 percentage points|forty percent}, please.
+Ease the speaker level down {to 34%|until the slider reads 34%|by 34%|by thirty-four percentage points|thirty-four percent}.
+Move the laptop's sound {to 26%|until it reaches twenty-six percent|up by 26%|down by twenty-six percent|up twenty-six percent}.
+Bring what comes out of the speakers {to 62 percent|down to 62 percent|up by sixty-two points|down by sixty-two points|down sixty-two percent}.
+Set the speaker output {to 76%|so its level is 76 percent|76 points higher|76 points lower|up 76 percent}.
+Please turn the computer's volume {down to a quarter|up to a quarter of full|down by a quarter|up by a quarter|down a quarter}.
+Get the loudness of my headphone output {to 82%|to eighty-two percent|higher by eighty-two percent|lower by eighty-two percent|lower eighty-two percent}.
+Can you bring my system audio {to 33 percent|back to thirty-three percent|up by 33 points|down by 33 points|up 33 percent}?
+Speaker level {to fifty-six percent|target 56 percent|up by 56 percent|down by 56 percent|up 56 percent}, thanks.
+Put the computer's audio loudness {at eighty-three percent|all the way down to 83 percent|up by eighty-three points|down by eighty-three points|down eighty-three percent}, if you would.
+Could you move the sound level {to 92%|up until it reads ninety-two percent|upwards by ninety-two percent|downwards by ninety-two percent|up ninety-two percent}?
+On the audio slider for this desktop, {raise it to 67 percent|lower it to 67 percent|raise it by 67 percent|lower it by 67 percent|lower it 67 percent}.
+Please bring the playback through the speakers {up to 44%|down to forty-four percent|up by forty-four percentage points|down by forty-four percentage points|up forty-four percent} for the test.
+Turn the main speaker level {to three quarters|down until it reaches 75%|up by three quarters|down by three quarters|up three quarters}.
+Could you turn the headphone audio {up to one third|down to one third of its range|up by one third|down by one third|down one third}?
+@brightness_amount brightness_set,brightness_set,unsupported,unsupported,ambiguous absolute lexical_contrast
+Please crank the laptop backlight {up to 46%|down to 46%|up by forty-six points|down by forty-six points|up forty-six percent}.
+Lift the main screen's brightness {to 57%|until the display reads fifty-seven percent|by 57%|by fifty-seven points of the scale|fifty-seven percent}.
+Bring the display's light output {to 24 percent|down to twenty-four percent|up by twenty-four percent|down by twenty-four percent|down twenty-four percent}.
+Push the screen intensity {up to one quarter of full|down to one quarter of full|up by one quarter|down by one quarter|up one quarter}.
+For my laptop panel, move the brightness {to 68%|down to sixty-eight percent|up by sixty-eight points|down by sixty-eight points|up sixty-eight percent}.
+Could you raise the monitor lighting {to 36%|until the brightness reaches 36 percent|by thirty-six percent|by 36 points|thirty-six percent}?
+Bring the level on this monitor {up to 73 percent brightness|down to 73 percent brightness|up by seventy-three percent brightness|down by seventy-three percent brightness|down seventy-three percent brightness}.
+Move the backlight slider {to a level of 41%|so that it shows forty-one percent|higher by 41 points|lower by 41 points|higher forty-one percent}.
+Could we get the display brightness {up to 77%|down until it reaches seventy-seven percent|up by seventy-seven percentage points|down by seventy-seven percentage points|down seventy-seven percent}?
+Please take brightness {up to 22%|down to twenty-two percent|up by 22% of its range|down by 22% of its range|down twenty-two percent} for the built-in screen.
+Bring the laptop screen light {to 64%|down to sixty-four percent|up by sixty-four percent|down by sixty-four percent|up sixty-four percent}.
+On the panel's illumination control, {take it up to 28 percent|take it down to 28 percent|take it up by 28 percent|take it down by 28 percent|take it up 28 percent}.
+Could you move the monitor's light intensity {to 93 percent|down until it reads 93 percent|higher by 93 points|lower by 93 points|lower 93 percent}, please?
+Take the screen brightness {to one half|down to the midpoint|up by one half|down by one half|down one half}.
+Turn the backlight {up to four fifths of full|down to four fifths of full|up by four fifths|down by four fifths|up four fifths}.
+@volume_fixed volume_set absolute conversational
+The output meter should read a plain 53 percent for the test; put it there.
+Make forty-seven percent the speaker setting for this laptop.
+I need exactly 38 percent on the master playback slider before I continue.
+Preset my headphone output at 72 out of a hundred.
+Volume control uh set target twenty-nine percent there.
+Could you slide the computer speakers to the tick marked 60%?
+I want the playback to stay at two thirds of the full scale; set it there.
+Use the middle of the speaker slider, exactly halfway along.
+Whatever the current output is, put it to ninety-four percent.
+Let me have the system sound at three fifths of full.
+Please position the output volume slider at its bottom endpoint.
+One hundred percent audio output, please set that.
+Set the laptop's speakers to eight percent; that's my reference.
+Match the volume meter to ninety-six out of a hundred.
+Put the output volume just on the labeled quarter mark.
+Change the master volume to the level marked 17 percent.
+Keep the speaker output at 67.5 percent by setting it there.
+Can you make the speaker volume read four percent flat?
+Volume output go at point six of max please.
+The speakers should be at zero on the volume slider, put them there.
+Take my audio level straight to 31.5 percent.
+Give the computer's output a final setting of four fifths.
+Could playback on this PC be set at exactly 48?
+I need the headphone volume showing five eighths of full scale.
+Please line the audio slider up with its 12 percent mark.
+@brightness_fixed brightness_set absolute conversational
+The light from my laptop should be exactly 54 percent, move its brightness slider there.
+Please set ninety-six as the display brightness percentage.
+Put the screen at three tenths of its brightness range.
+I need the monitor emitting a tenth of its maximum brightness; set it.
+For this evening set the screen slider precisely at the midpoint.
+Could you mark the backlight position at 17.5 percent by moving it there?
+Brightness on laptop please at twenty-four point five percent.
+Get the screen light as high as its slider goes.
+Set the brightness value right on the minimum tick of the laptop panel.
+Use the built-in monitor's 74% brightness mark.
+The display should glow at 36 of a hundred, please set that level.
+Switch brightness to the 43 percent spot on my monitor.
+Please give me three quarters of full panel brightness.
+I want the screen output to be fixed at exactly 63 percent brightness.
+Can you put the backlight at seventy-one on its percentage scale?
+Set the brightness meter to display nine percent.
+Put the monitor's illumination at seven eighths of the maximum.
+Go right to the 2% brightness setting on the display for me.
+For the battery test I want 58.5 percent screen brightness.
+Could you set the screen to just the brightness level numbered 52 out of 100?
+Please put the brightness knob at eighty-four percent.
+Use the notch labeled 27 percent on the screen backlight setting.
+Dial the brightness of this display explicitly to 69 percent.
+I want three fifths brightness on the laptop display now.
+Display brightness point three of the maximum, set please.
+@property_conflicts volume_down,brightness_down,ambiguous,unsupported lexical_contrast
+Make the {system speaker output quieter|main display darker|system speaker output darker|microphone quieter}.
+Could you {soften the playback volume|dim the screen backlight|dim the playback volume|reduce the recording gain} slightly?
+Please dial the {sound level down a step|screen light down a step|audio brightness down a step|display resolution down one notch}.
+For the test can you {turn the speakers down|bring the backlight down|turn the brightness of the speakers down|bring the refresh rate down}?
+I'd like {less loudness out of this computer|less light out of this monitor|less luminance out of these speakers|less resolution on this monitor}.
+Can you {decrease the playback's loudness|decrease the laptop panel light|decrease the laptop screen's loudness|decrease the camera's backlight correction}?
+Please {reduce the audio level|knock down the display light level|reduce the light level of the sound|knock down the input level}.
+Turn the {live speaker output quieter|screen light dimmer|screen light quieter|left channel quieter on its own}.
+Take a notch off the {system output volume|laptop display brightness|laptop speaker brightness|speaker bass equalizer}.
+Make the built-in {speakers a bit softer|panel a bit dimmer|speakers a bit dimmer|webcam exposure a bit lower}.
+@property_conflicts_up volume_up,brightness_up,ambiguous,unsupported lexical_contrast
+I'd like a bit {more sound from the speakers|more light from the panel|more brightness from the audio|more gain from the microphone}.
+Could you {bring the output loudness higher|bring the screen light higher|bring the output sound brighter|bring the screen resolution higher}?
+Please {boost the playback volume|brighten the laptop display|brighten the playback volume|boost the mic's capture sensitivity}.
+Could we get the {loudness of these speakers up|brightness of this monitor up|loudness of this monitor up|resolution of this monitor up} a notch?
+{Add some volume of the outgoing speaker sound|Add some intensity of the backlight|Add some intensity of sound brightness|Add some gain to the input audio}, please.
+{Increase playback volume|Increase the display illumination|Increase how brightly the audio sounds|Increase how loudly my microphone records}.
+Make the {speaker output more audible|screen backlight shine stronger|screen backlight more audible|screen use a higher refresh frequency}.
+With the movie running, {boost this machine's headphone volume|boost this machine's panel brightness|boost this machine's headphone brightness|boost this movie's volume independently}.
+Make this computer's {speaker output one tick louder|display one tick brighter|display one tick louder|keyboard backlighting one tick brighter}, please.
+Could you {give the speakers a step more volume|give the screen a step more light|give the backlight a step more volume|give the monitor a step more contrast}?
+@theme_direction dark_on,dark_off lexical_contrast
+Switch away from the {light color scheme into dark mode|dark color scheme into light mode}.
+Bring the OS chrome to its {dark|light} palette.
+{Enable|Disable} the system's nighttime appearance.
+From this point on, render the main desktop with the {dark|light} preset.
+Put a {dark|light} coat on the desktop interface, using the system theme.
+Can you change the look of the window decorations to {dark|light} mode?
+Let's {enter|leave} desktop dark mode now.
+Would you pick the {dark|light} appearance in the desktop settings?
+I'd like the global appearance set to {low-light colors|light colors}.
+Make system appearance {follow the dark preset|return to the light preset}.
+The window frames are too {pale|dark} for me; please switch the desktop to its {dark|light} skin.
+Not the screen brightness; enable the {dark|light} appearance theme.
+Change the desktop's colors from {light to dark|dark to light}, please.
+Could I have {dark mode applied|dark mode removed} from this desktop?
+For this session please paint the menus with the {dark|light} system palette.
+Put the interface styling back on its {dark|light} setting.
+Change the appearance system-wide so that the {dark|light} option is active.
+I want the operating system's menus {darkened via dark mode|lightened via light mode}.
+Desktop skin uh switch {to dark mode|out of dark mode}.
+Do the whole desktop in {darker|lighter} colors by changing its theme.
+Can you {load the dark appearance|load the light appearance} for the windows and the desktop?
+{Make dark mode come on|Make dark mode go off}, for the entire desktop please.
+Could the interface revert to the {dim-style theme|daylight theme}?
+I want the system-wide desktop style {black-background|white-background}; select its corresponding theme.
+{Engage|Disengage} the dark visual style for desktop chrome.
+Use the {low-light|daytime} look offered by the desktop's appearance control.
+Have the computer handle its menus in {dark|light} mode from now on.
+Please set the desktop visuals to the named {dark|light} option.
+Can the look of the system go {into its dark style|back to its light style}?
+My preference for window styling right now is the {dark|light} variant; apply it.
+In system settings, have {dark|light} colors take over the desktop.
+I'd like you to {keep the OS in dark mode by enabling it|stop the OS using dark mode by disabling it}.
+Please revise the global theme to the {day-to-night dark|night-to-day light} choice.
+Can you make the entire GUI use the {dark-themed|light-themed} appearance setting?
+Desktop appearance setting change {dark one|light one} please.
+Let {dark|light} mode determine what the system UI looks like.
+Use appearance settings to switch my desktop {from bright colors to dark ones|from dark colors to bright ones}.
+The desktop has a {dark|light} style option; put me on that one.
+I'd like full-system {dark|light} colors across apps and menus where the setting applies.
+Please move us {into|out of} the desktop's dark appearance mode.
+Switch the workspace chrome to the built-in {dark|light} desktop look.
+I want the user interface in its {nighttime color scheme|normal daytime color scheme}, please set it.
+The system should style its menus against a {dark|light} background; change the desktop theme.
+No need to touch any one app. Switch the system appearance to {dark|light}.
+Let the OS use its {darker|lighter} appearance preset as the global theme.
+Choose {dark|light} for desktop appearance; leave my monitor level alone.
+Can you make the desktop {adopt its dark theme|shed its dark theme}?
+Put me on the regular desktop appearance with {dark|light} window backgrounds.
+@theme_scope dark_on,dark_off,unsupported,ambiguous,non_actionable lexical_contrast
+For this machine {switch the whole desktop into dark mode|go back to the light desktop theme|enable dark mode in the spreadsheet app only|set the desktop to either light or dark however you choose|I usually use dark mode here}.
+Since we're working in this room {activate the system's dark look|switch on the system's light look|set the system appearance to a red monochrome palette|simultaneously set the system theme to light and dark|I wonder how people switch desktop appearances}.
+Please {activate the dark desktop theme|discontinue the dark desktop theme|automatically toggle dark mode every evening|open the theme setting or just choose a theme for me|don't make my desktop go into dark mode}.
+{Select the dark desktop palette|Select the light desktop palette|Select a third-party neon theme for the desktop|Select some desktop theme, I can't tell which|The presenter said to select the dark desktop palette}.
+Here I want {the entire GUI dark using the system theme|the entire GUI light using the system theme|only the web page to use a dark palette|a change of theme or lower screen light, either one|to know what setting turns the GUI dark}.
+With the monitor light left alone {enable dark appearance|disable dark appearance|make icons grayscale|turn the theme dark and light at the same time|don't touch the dark appearance switch}.
+Can you {enable the system dark palette|enable the system light palette|set each of my apps to a different custom palette|choose a dark or light system palette for me|explain how I can enable the light palette myself}?
+{Go dark using the desktop theme|Go light using the desktop theme|Make the login manager enable a dark theme only at boot|Either use the dark theme or increase the backlight|I switched it dark yesterday before leaving}.
+@notification_direction dnd_on,dnd_off lexical_contrast
+{Hush incoming desktop notifications|Let incoming desktop notifications through} while I work.
+Could you {suspend|reinstate} system notification banners?
+Put the desktop notification stream {on pause|back in service}.
+Set the computer's interruption setting {to quiet mode|back to normal notification delivery}.
+Can you {block|unblock} desktop notifications for this session?
+I want my normal desktop alerts {held back|allowed through} from now on.
+Please {stop|resume} the desktop's delivery of popups.
+The main thing I want is for you to {silence those desktop alerts|let those desktop alerts show again}.
+Would you {turn on|switch out of} the do not disturb setting?
+Time for the desktop to {keep interruptions away|let interruptions through again}, change the alert setting please.
+On the system notification side, {engage|release} the pause.
+{Keep these desktop alerts quiet|Let these desktop alerts appear} while I work.
+I need system toasts to {stop popping up|start popping up again}, set that now.
+{Pause|Unpause} the arrival of system notifications on this computer.
+Can we make the desktop {stop receiving popups on screen|resume showing popups on screen}?
+I'd rather {not see system notification banners|see system notification banners again}; change the alert setting.
+Desktop D and D uh turn it {on|off} please.
+For this session, please set normal notifications to {be silenced|come through again}.
+{Take a break from|Let me go back to receiving} desktop notification banners.
+Put up an {interruption block|opening for alerts} on the desktop notification settings, please.
+Can you {put the incoming desktop alerts on a temporary hold|lift the temporary hold on incoming desktop alerts}?
+I want notification quiet mode {in effect|out of effect} on my desktop.
+Use the main desktop toggle to {suppress|allow} notification interruptions.
+The next call should be {free of desktop banners|able to show desktop banners}; change the interruption setting.
+{Switch on|Switch off} the mode that stops notifications appearing.
+I'd like the desktop to {hold back incoming notices|let incoming notices through unblocked}.
+Status notices from the OS should {keep quiet|show again} please set it.
+Please make the desktop {put all banners on hold|release the hold on its banners}.
+Hit the setting that {pauses system notification interruptions|ends the pause on system notification interruptions}.
+Um notification popups for computer {stop it|bring it back} please.
+You can {put this desktop into silent alerts mode|take this desktop out of silent alerts mode} for me now.
+{Mute incoming system banners|Unmute incoming system banners} using the desktop notification mode.
+Let's {start the desktop's do-not-disturb mode|finish the desktop's do-not-disturb mode}.
+Can the system {hold off on desktop popups for a while|show desktop popups as they arrive again}?
+I want you to {activate|deactivate} the desktop interruption filter.
+{Put away desktop banners|Bring back desktop banners} using the general notification switch.
+Change my current session to {no incoming banner interruptions|regular incoming banner interruptions}.
+Turn the popup suppression switch {on across the desktop|off across the desktop}.
+This laptop should {screen out|start letting through} the standard desktop notifications, please set it.
+Please change DND so it is {active|inactive} on this computer.
+Would you {block notices on the desktop|allow notices on the desktop} to control interruptions?
+I have the desktop open here; could you {silence|reactivate} its notification service banners?
+I'd like you to {prevent|permit} notifications as popups on the desktop.
+Please set the system's Do Not Disturb toggle to {yes|no}.
+The computer notifications should be {hidden temporarily|visible as usual}; set the notification mode now.
+For the desktop alert pause, give me the {enabled|disabled} setting.
+{i need the alerts on this computer to stop appearing|i need the alerts on this computer to appear again}.
+Make the notification shade say Do Not Disturb is {enabled|disabled} by changing the setting.
+@notification_scope dnd_on,dnd_off,unsupported,ambiguous,non_actionable lexical_contrast
+For the meeting {pause all desktop notices|restore all desktop notices|allow only marked important alerts|restore the alerts or make the screen brighter, your choice|I wonder how I'd pause desktop notices myself}.
+Please {block new desktop banners using DND|unblock desktop banners by leaving DND|delete last week's notifications|enable and disable the desktop alert hold right now|don't mess with the notification hold}.
+Could you {hold all desktop notifications for now|let all desktop notifications arrive as usual|hold notifications from the calendar app only|turn the notification mode either way, whichever you prefer|tell me where to look for the notification setting}?
+On our desktop {set alerts to silent mode|take alerts off silent mode|send all alerts to my watch instead|silence alerts or lock the session|the manual mentioned a silent alert mode}.
+I would like you to {suppress new notification banners on the desktop|make new desktop notification banners visible again|read the last notification aloud|stop notifications and then dim the display a step|leave the desktop's notification setting as it is}.
+For this presentation {go into the desktop's quiet alert mode|go out of the desktop's quiet alert mode|enable the bright red warning notification layout|choose either quiet alerts or normal alerts, up to you|don't interrupt the current quiet alert setting}.
+Can you {pause the notification popups for the whole system|resume the notification popups for the whole system|pause notification popups from this specific site|pause popups or close my browser's settings window whichever helps|explain what pausing notification popups would do}?
+{Use DND on the desktop|Remove DND on the desktop|Schedule DND to start at 6 each evening|Choose some direction for the DND switch, I haven't said which|A technician asked about using DND on the desktop}.
+@application_operations open_app,close_app,non_actionable,ambiguous,unsupported lexical_contrast
+{Get|Quit|Please leave closed|Either open or close|Uninstall} Firefox now.
+{Run|Exit|Don't start|Start or stop|Update} VLC for me.
+{Bring up|Close|Tell me how to launch|Open or exit|Maximize the window of} LibreOffice Writer on my computer.
+{Start a session in|End my session in|I already exited|Choose whether to open or close|Open a private window of} Chromium.
+{Fire up|Completely quit|The tutorial uses the example command to start|Either start or close|Pin to the launcher} Audacity.
+{Get a running instance of|Terminate the process of|She told me to run|Pick one of opening and quitting|Check for updates for} Blender.
+Could you {load GIMP|exit GIMP|explain how to launch GIMP|start GIMP or lock the screen|move the GIMP window to workspace two}?
+My next task requires the computer to {start Thunderbird|quit Thunderbird|leave Thunderbird exactly as it is|either quit Thunderbird or enable dark mode|restart Thunderbird in safe mode}.
+I'd like you to {open an instance of Inkscape|close all of Inkscape|refrain from closing Inkscape|open Inkscape or Weather, whichever|change the page size in Inkscape}.
+{Boot up|Quit the whole app|Don't launch|Open or close|Set as the default editor} Emacs.
+{Put me in a running|Take me out of the running|The tip is to run|Start or quit|Run a project build in} Obsidian.
+For the next part of the demo {start the program Spotify|shut Spotify down|I will ask later how to shut Spotify down|start Spotify, then lock the screen|install a plugin for Spotify}.
+I'm in the middle of getting ready; please {run Kodi|exit Kodi|leave Kodi alone|open Kodi and turn off DND|turn Kodi into fullscreen mode}.
+Can you {start up Steam|shut down Steam|tell me which shortcut closes Steam|choose between starting Steam and opening Calculator|set Steam to update games automatically}?
+{Pull up Evolution for my email|Quit Evolution now|I'm thinking about whether to use Evolution|Either launch Evolution or just raise the volume|Move Evolution to the monitor on the left}.
+{Get the program Maps going|Close the Maps application down|The instructions say to open Maps|Start Maps or Calendar, whichever|Set a new home address in Maps}.
+Please {bring Calendar onto the desktop|quit the Calendar application|don't open Calendar just yet|open Calendar or shut down Maps|synchronize Calendar with my phone}.
+Talk me through the route later; for now {start Signal|close Signal|don't launch Signal|either launch Signal or bring up the screen capture panel|clear one conversation from Signal}.
+What I need next is for you to {launch Kdenlive|quit Kdenlive|never close Kdenlive during a render|open Kdenlive and raise my laptop brightness|export the active project in Kdenlive}.
+{Launch Kate the editor|Close Kate the editor|Did the guide tell me to launch Kate the editor?|Launch Kate or Calculator|Open a project file inside Kate}.
+{Get Krita on screen, start it|Shut the Krita app down|I told them to start Krita|Either open Krita or leave it closed, whichever|Save the current image in Krita}.
+Could I have {Tailscale running|Tailscale shut down|some advice about whether to close Tailscale|Tailscale open and the desktop put in dark mode|Tailscale's VPN connection paused}?
+@reported_command non_actionable,non_actionable reported lexical_contrast
+{"Open Terminal" is the name of the example command in the manual|I heard "exit Terminal" through the speaker}, so this is just a report.
+@application_workflow open_app,close_app lexical_contrast
+{Open a fresh instance of|Close the running instance of} Gedit for me.
+Please {get this session into|take this session out of} the application called Cheese.
+{Have the system start|Have the system stop} the application Documents right now.
+{Bring up|Dismiss entirely} the Transmission application on this desktop.
+Thunderbird uh {turn the app on|close the app out} please.
+What I'd like is for you to {bring up|exit from} the program Shotcut.
+{Open|Remove from the running applications list by quitting} GNOME Text Editor.
+The next thing I'd like is {for Boxes to start up|for Boxes to shut down}.
+I want you to {get an instance of GNOME Connections ready|get rid of the active GNOME Connections session}.
+{Initialize the app|End the app} called Visual Studio Code.
+Please {start|end} the Slack application process.
+{Put me into a running session of|Take me out of the running session of} the app Typora.
+Desktop app called Tor Browser, please {start it|close it}.
+{Make the app start now:|Make the application exit now:} Firefox.
+{Switch on|Shut down} the whole OBS Studio application, please.
+For this work, {bring up|quit} LibreOffice Calc.
+I'm ready for you to {run|stop running} the video program called VidCutter.
+Would you {load the Caja file manager|shut the Caja file manager down completely} please?
+{Start|Quit} the app Baobab itself.
+Um please {boot the program|exit the program} called digiKam.
+I need {Jitsi Meet running|Jitsi Meet fully closed} on this computer now, please do it.
+Please {launch|terminate} the local Zoom app.
+{Load|Exit} Draw.io Desktop, the installed application.
+Get the application called Liferea {running|fully shut down}.
+Put {a running File Roller on|the currently running File Roller off} the desktop by {starting|quitting} it.
+Can you {wake up the application named Pitivi by starting it|put away the application named Pitivi by ending it}?
+I'd prefer that you {start up Claws Mail|quit Claws Mail}.
+{Begin|End} the Gnome Music app session on this computer.
+{Put a running LibreOffice Impress in front of me|End the running LibreOffice Impress session here}.
+The application to {make active by opening|fully close} right now is Sublime Text.
+{Bring the application called Syncthing GTK into use|Shut down the application called Syncthing GTK}.
+Get the program we call Dragon Player {started|closed} now.
+Can I have the installed Steam client {launched|exited} now?
+{Start the desktop dictionary app GoldenDict|Exit the desktop dictionary app GoldenDict completely}.
+Make the browser Falkon {start|quit} on this machine.
+The program to {begin|end} is the Thunar file manager.
+{Get me a running copy of|Stop the running copy of} KolourPaint.
+Would you {bring up|take down} the application called KMail, meaning {start it|quit it}?
+Give me the program MuseScore {up and running|closed down} now please.
+{Call up the application|Dismiss the application} named Parole Media Player.
+@application_input open_app,close_app,missing_parameters,missing_parameters lexical_contrast
+I'd like you to {open the program called MPV|quit the program called MPV|open a program, hang on while I remember the name|quit a program, hang on while I remember the name}.
+Can you {start Dolphin|close Dolphin|start the application named dot dot dot|close the application named dot dot dot}?
+{Launch Keepass|Exit Keepass|Launch the app I will name in a moment|Exit the app I will name in a moment}, please.
+{Start the browser app called Vivaldi|Quit the browser app called Vivaldi|Start an application without a specified name for now|Quit an application without a specified name for now}.
+{Fire up Avidemux|Shut Avidemux down|Fire up a program, I forget which one|Shut the program down, I haven't told you which}.
+{Can you launch the app called Tux Paint|Can you close the app called Tux Paint|Can you launch an app for me, name to come|Can you close an app for me, name to come}?
+I need the application {called Ark to start|called Ark to stop|to start but I forgot to say its name|to stop but I forgot to say its name}.
+Please {start the app with the name KolourPaint|close the app with the name KolourPaint|start the app with the name that I'll supply later|close the app with the name that I'll supply later}.
+What I need {opened is Lutris|closed is Lutris|opened is an app I haven't specified|closed is an app I haven't specified}.
+Please handle this next item: {start the system app called Console|quit the system app called Console|start an app from a name I have yet to give you|quit an app from a name I have yet to give you}.
+{Open up NeoChat|Quit running NeoChat|Open up the application whose name is blank|Quit running the application whose name is blank}.
+Uh app name {FreeTube please open|FreeTube please close|I can't remember please open the app|I can't remember please close the app}.
+@capture_existence screenshot,unsupported,ambiguous,non_actionable lexical_contrast screenshot_referent
+Please bring up {the screenshot selection interface|the screenshot I saved yesterday|Screenshot, I could mean the app or the image|no screenshot controls yet}.
+{Get the screenshot panel ready|Find my existing screenshot|Open that screenshot thing, the file or the program|I asked them whether the screenshot panel would open}.
+Can I have {the desktop capture selector shown|the last saved screen grab shown|either the screen-grab file or the screenshot controls, you choose|a tip about what the screenshot selector looks like}?
+Please {open the window selector for screenshots|save a screenshot of this window directly|choose whether to show an existing screenshot or the capture controls|don't show the capture controls right now}.
+{Launch the desktop's screenshot overlay|Send me the last screenshot by email|Either open the screenshot toolbar or stop the notifications|The instructions told us to launch the screenshot overlay}.
+Could you {put the screenshot controls on the desktop|record a screenshot every ten seconds|bring up the screenshot, meaning possibly the image or the controls|explain why the screenshot borders have handles}?
+I'd like {to be shown the chooser for taking a screen grab|the last screen grab opened in my picture viewer|either the picture already captured or the picker used to take it|to learn how to use the chooser for a screen grab}.
+When you're ready, {show the screen clipping interface|crop the screen clipping I took before lunch|show the screen clipping or that interface thing|keep the clipping interface closed}.
+{Open screen-grab options for the current desktop|Open the existing screenshot from today in a preview|Open Screenshot, which could be a saved image or an app|I told my coworker to open screen-grab options}.
+Would you {make the screen capture chooser visible|switch my screenshot format from PNG to WebP|open either the chooser or the last captured image, I'm fine with either|show me how I can change which screenshot options are available}?
+I need you to {bring up the panel for capturing a still screenshot|rename my last captured screen image|show the screen-capture panel and lock the screen simultaneously|leave the panel for capturing a still screenshot hidden}.
+{Let me frame a capture by showing the screenshot overlay|Let me review the last screen capture in an image viewer|Give me the screenshot without saying whether it's the interface or file|I can't remember where the control for taking a screenshot is}.
+Please {enable the screenshot tool's selection view|capture both screens directly and store the image|open the snapshot or show the screenshot picker, whichever comes first|skip opening any screenshot window}.
+{Get out the selection box for screenshots|Digitally erase the text from the screenshot I already took|Find the screenshot app or file, either is fine|They asked if we needed the screenshot selection box}.
+Could we {see the screen-shot picker interface|email all screenshots taken since Monday|see the picker or an old screenshot, just choose one|discuss how the screen-shot picker gets opened}?
+The thing I want {shown is the screenshot overlay for choosing an area|printed is the screenshot made this afternoon|shown is either the screenshot tool or the capture itself|to discuss is how screens get captured}.
+@capture_named screenshot,open_app,unsupported,ambiguous screenshot_referent lexical_contrast
+Open {the operating system's interface for taking a screenshot|the installed application called Screenshot|my stored screenshot image in the photo viewer|Screenshot, and I haven't said if that's an app or an existing capture}.
+Bring up {the panel of options for taking a screen snapshot|the app named Screen Snapshot|the image named screen snapshot from my Documents|the thing called screen snapshot, could be a file or a program}.
+Start {the built-in desktop screenshot selection overlay|the application with the display name Screen Grabber|automatic saving of a full-screen image each minute|the screen grab thing either a video recorder or the screenshot panel}.
+Could you open {the desktop controls for selecting a part of the screen to capture|the program named Screenshot Manager|a preview of the last screen photo|the screenshot without picking whether I meant tool or image}?
+@capture_indirect screenshot indirect conversational
+I'd like to draw a box around the work area for a screenshot, show the desktop tool that lets me do that.
+Capture picker uh open the screen one.
+Can you get me to the dialog that lets me pick a monitor for a still screen shot?
+Give me access to the capture panel so I can choose the whole workspace.
+Show the screen-clipping interface so I can point to the window to snapshot.
+Ready on my end to select a rectangle, bring up the system's screen-grab overlay.
+I'd like the screenshot tool come up on the desktop now please.
+Frame selector for the still image of the desktop, can you open that?
+Screenshot please, I want to choose an area myself.
+Would you get this desktop ready to choose a region for a screen capture?
+Open the utility with the buttons for area and window screenshots.
+I need a still screenshot; open the desktop tool so I can decide what to include.
+Get me the capture UI where I can switch between whole screen and single window.
+Display the system panel for selecting which part of the screen to photograph.
+Can you bring to the front the desktop overlay I use to take a screen picture?
+Make the built-in screenshot prompt show up over my windows.
+Let me see the screenshot region selection by opening the overlay.
+Give me somewhere to click and drag for a new screenshot by opening its interface.
+Bring me to the selection screen where I can set the bounds of a screenshot.
+Please put up the controls for a new shot of my desktop.
+I'm trying to show someone how to frame a screen grab; open the capture UI for me.
+Show me the interface first so I can choose which window to screenshot.
+I'd like the overlay with the screenshot boundary selectors.
+Get the new screen grab tool into view please.
+Put a new screenshot region picker in front of me, I'll choose the region.
+@lock_scope lock,non_actionable,unsupported,ambiguous lexical_contrast
+{Make this active session require unlocking to continue|Please leave this active session unlocked for now|Change the PIN for unlocking this system|Lock the current session or enable DND, either one}.
+Could you {secure this logged-in session with its screen lock|explain what happens when the logged-in session locks|sign me out of all sessions on this computer|lock the session and turn the display brightness up}?
+{Put up the screen lock right away|Don't put up the screen lock right away|Open the lock-screen settings page right away|Switch either to a lock screen or to the screenshot panel right away}.
+What I need now is for you to {lock my login session|leave the lock state alone|lock just my Firefox window|lock my session or switch it to dark mode}.
+I'm headed to lunch; please {put the desktop behind its screen lock|leave the desktop accessible, don't lock it|set the desktop to shut down when I close the lid|lock the desktop and quit LibreOffice Writer at the same time}.
+{Keep this running session protected by locking the screen|If I go away I might lock this session|Put the computer to sleep while preserving my session|Lock the screen or keep it unlocked, either is fine}.
+{Have the laptop wait at its usual screen lock|Someone suggested having the laptop wait at its screen lock|Have the laptop wait at the user switching prompt|Have the laptop show the lock screen and also the screenshot tool}.
+Can I get {this current desktop locked|an explanation about how the desktop lock works|the keyboard physically locked|this current desktop locked or the screen brightness lowered}?
+{Secure my open session behind the normal screen lock|The on-screen example says "secure my open session"|Sign me out and reset my password|Lock the screen after lowering the system sound}.
+{Lock the screen while I fetch coffee|Keep the screen unlocked while I fetch coffee|Change how long before the screen locks automatically|Lock the screen and open my calendar while I fetch coffee}.
+Please {bring this session into its screen-locked state|don't bring this session into its screen-locked state|switch users without locking the screen|bring this session into its screen-locked state or put it to sleep}.
+Can this desktop {go straight to its lock screen|stay unlocked? Please leave it as it is|clear my lock screen's wallpaper|be locked or signed out, which would you do}?
+{Make me unlock this session before returning to work|What would make me unlock this session before returning to work?|Make me log into another account instead|Lock this login session and then suspend the laptop}.
+{Screen lock on the whole desktop, please|Lock-screen timing makes no sense to me|Lock only the mouse and keep the rest available|Screen lock or block notifications, I don't know which}.
+I want {a locked desktop with my apps still running|to know whether my apps keep running when locked|to pause all running processes while leaving the screen open|to lock the desktop and close GIMP}.
+{Keep my desktop running but put it under the screen lock|The chart shows how to put the desktop under the screen lock|Make the user sign out and close every app|Lock the screen now or put it behind the login screen instead}.
+{Activate screen locking now for my logged-in account|Do not activate any lock on this account|Stop password requests after waking from sleep|Lock the current account, but also keep the same screen unlocked}.
+Please {require an unlock to get back to this desktop|wait until I ask before doing anything to the lock screen|require a new password for only the Settings app|put the session under lock or open the screenshot tool}.
+{Put away my desktop behind its screen lock until I'm back|I'm not asking you to put away my desktop yet|Move all my open windows to another workspace|Lock this session and also disable the desktop quiet mode}.
+@lock_direct lock conversational indirect
+I have to step outside, apply the lock to this desktop session.
+Keep this desktop out of reach by bringing up its lock screen.
+Can you make my open session inaccessible until I unlock it?
+Desktop screen lock, go now please.
+Put this computer into the state where it's waiting for me to unlock the screen.
+Lock me out of this active desktop until I unlock it again.
+The lock for this desktop screen should come on now; please trigger it.
+Set this screen to locked without ending my work session.
+Can the system secure the current desktop session under its screen lock?
+I want the lock screen between my work and whoever walks past.
+Make this workspace require the regular unlock before anyone uses it again.
+Can you engage the lock that keeps people out of the active desktop?
+Um laptop screen put locked whole session.
+I need this desktop behind a screen lock for a couple of minutes.
+Go straight into desktop screen lock on this account.
+Please leave my work open and lock the screen over it.
+Can my computer wait at its locked screen while I go to the door?
+Put the screen in the state that requires my sign-in to unlock it.
+Please close access to my running desktop by locking the screen.
+I want the normal lock over my current session, put it up.
+Put up the authentication gate for screen unlock on this session.
+I need to come back to a locked desktop; please lock it now.
+Secure the session against casual use by applying its screen lock.
+Keep me logged in but make the screen locked.
+Would you get this desktop into screen lock without closing the apps?
+I need my running desktop behind the lock while I'm out getting a cable.
+@audio_operation_attachment volume_set,volume_up,volume_down,missing_parameters lexical_contrast
+For the video I need the computer audio {at 45%|a little louder|a little quieter|at some fixed level, I haven't chosen the number}.
+Can you make playback {sit at a third of its range|go up a step|go down a step|sit at the exact percentage I'll tell you later}?
+I'd like the output volume {on the 65 percent mark|up one mark|down one mark|moved to a certain mark, number pending}.
+Instead of touching the microphone, adjust speaker volume {to 7%|up slightly|down slightly|to a number that I still have to read out}.
+Speaker slider needs {to be set at 91 percent|to go forward one tick|to go backward one tick|to be set on the tick I will specify}.
+Could you put the system playback level {at 29% exactly|a notch closer to the loud end|a notch closer to the quiet end|at an exact percentage, uh I forgot which}?
+On the master output control go {to seventy percent|up by one notch|down by one notch|to a percentage setting I'll specify}.
+For the hearing check I'd like the headphones playing {at sixty-three percent|one step louder|one step softer|at that exact level I'm trying to remember}.
+The sound card output is what I want changed: {set its level at 87 percent|boost it by a single step|reduce it by a single step|give it a fixed target, I haven't said what it is}.
+Can you position the volume knob {at exactly nine out of a hundred|a small amount higher|a small amount lower|at the particular number I left out}?
+Give my speaker output {a final value of 49 percent|one boost in loudness|one cut in loudness|a final setting of percent, wait for the value}.
+The room is noisy but I want my output adjusted {to twelve percent|higher by one tick|lower by one tick|to a particular level, I'll tell you which}.
+Keep this recording playing, put the speaker output {at one fifth|one step above where it is|one step below where it is|at percent, I don't know the number yet}.
+I'd like the laptop pumping out sound {at three tenths of the full level|a little more loudly|a little less loudly|at the exact fixed value to be determined}.
+I have a reference for the next playback: {set the volume to 71.5%|increase the system loudness a bit|decrease the system loudness a bit|set the volume to a measured percentage, which I'll find}.
+Would you move that sound slider {to 37 percent|up one unit on its marks|down one unit on its marks|to an exact mark I haven't identified yet}?
+Make the volume control show {27 percent output|a one step increase from current output|a one step decrease from current output|the percentage I'll provide when I find it}.
+At the end of this you can leave the speaker level alone; for now put it {at 69%|a bit higher|a bit lower|at an exact new percentage, value pending}.
+Sound out adjustment on computer {put thirty seven percent|make a bit louder|make a bit softer|put percent I no know number yet} please.
+Would you use my desktop's speaker control to {set it at four fifths|increase loudness a touch|decrease loudness a touch|set it at a precise level whose number I haven't said}?
+@display_operation_attachment brightness_set,brightness_up,brightness_down,missing_parameters lexical_contrast
+Can you make the built-in screen light level {sit at 42 percent|go up one notch|go down one notch|sit at a specific percentage, I haven't said which}?
+For the display I'd like its backlight {on the 67% mark|a little higher|a little lower|set to a certain percentage, number pending}.
+The theme is fine; could you adjust the monitor brightness {to ninety-three percent|up by one tick|down by one tick|to a fixed percentage that I'll supply after checking}?
+For this reading position I need the panel {at 61% brightness|one step brighter|one step dimmer|at an exact brightness number, I'm looking it up}.
+I want the laptop lighting {set to 5 percent|increased a little|reduced a little|set to the percentage I forgot to provide}.
+On the laptop's brightness control could you go {to 29 percent|a notch up|a notch down|to a particular mark I'm trying to remember}?
+Could you put the display slider {at fifty-eight percent exactly|closer by a step to the brightest end|closer by a step to the dimmest end|at a specific percentage but wait for the number}?
+Please move the panel brightness {to three fifths of the range|a small amount higher|a small amount lower|to the exact position that I haven't identified}.
+I'm using the built-in screen, adjust it {to 44.5% brightness|one tick brighter|one tick dimmer|to a measured percentage brightness, amount still unknown}.
+The readout I want changed is the backlight: {put it at sixteen percent|bring it up a little|take it down a little|position it at the to-be-announced percentage}.
+On this laptop please make the display light {land at eighty-five percent|increase a notch|decrease a notch|land at a particular percentage, I didn't say the value yet}.
+What I need from the monitor's light setting is {a fixed 67 percent|one shift up the scale|one shift down the scale|a fixed percentage, I'll state it later}.
+Leave the icon sizes; put the display brightness {at 18%|a touch higher|a touch lower|at a certain setting which I haven't said}.
+For the backlight {put it right on 49 percent|increase the illumination by one step|decrease the illumination by one step|set it to percent wait I need the number first}.
+With the blinds where they are, {set this display to 34% brightness|brighten this display one notch|dim this display one notch|set this display to an exact brightness level I have yet to specify}.
+Could you move the monitor brightness control {right to 52 percent|a small way upwards|a small way downwards|to a fixed position I'll share when I find the value}?
+The level of the screen's own light needs {to be seventy-eight percent|to go up a notch|to go down a notch|to be the particular percentage I haven't named yet}.
+Uh monitor brightness want {forty-three percent exactly|bit more light now|bit less light now|a certain percent yet to tell}.
+Could I get the panel brightness {at a fifth of its maximum|a tick closer to the top|a tick closer to the bottom|at a specific level, I'll have to remember the percentage}?
+Can you use the laptop panel's slider to {put it at 33%|lift the screen lighting a step|reduce the screen lighting a step|set the lighting to an amount still to be given}?
+@absolute_relation_direction volume_set,volume_set,unsupported,ambiguous lexical_contrast
+{Lower|Raise|Reduce|Raise} the sound out of the laptop {to 43 percent|to 43 percent|by forty-three percentage points|forty-three percent}.
+For the desktop output, {wind the level upward|wind the level downward|wind the level upward|wind the level upward} {until it's 74%|until it's 74%|by 74%|74%}.
+Can you {take speaker loudness up|take speaker loudness down|take speaker loudness down|take speaker loudness down} {to 16%|to 16%|by 16%|16%}?
+{Bring the audio higher|Bring the audio lower|Bring the audio lower|Bring the audio lower} {to the sixty-one-percent point|to the sixty-one-percent point|by sixty-one percent of the range|sixty-one percent}.
+Please {crank the headphone level up|dial the headphone level back|crank the headphone level up|dial the headphone level back} {to 19 percent|to 19 percent|by 19 percent|19 percent}.
+{Take the desktop speaker level up|Bring the desktop speaker level down|Increase the desktop speaker level|Bring the desktop speaker level down} {to thirty-nine percent|to thirty-nine percent|by thirty-nine points|thirty-nine percent}.
+Can I have the sound output {raised to 57%|lowered to 57%|raised by 57%|raised 57%}?
+{Go up to the 88 percent mark|Go down to the 88 percent mark|Go down by 88 percent|Go down 88 percent} with the playback volume.
+I'd like the output level {turned up to 66%|turned down to 66%|turned up by 66%|turned down 66%}.
+On the laptop audio please {push up to the percentage labeled 18|back down to the percentage labeled 18|go up by eighteen percent|go up eighteen percent}.
+{Take higher|Take lower|Take higher|Take lower} my speaker volume {to twenty-seven percent|to twenty-seven percent|by twenty-seven percent|twenty-seven percent} please.
+Can you {raise the speakers to five eighths of full|lower the speakers to five eighths of full|lower the speakers by five eighths of full|lower the speakers five eighths of full}?
+{Raise playback to three tenths of the full level|Lower playback to three tenths of the full level|Raise playback by three tenths of the full level|Raise playback three tenths of the full level}.
+{Raise the laptop's volume to the halfway mark|Reduce the laptop's volume to the halfway mark|Reduce the laptop's volume by half|Reduce the laptop's volume half}.
+{Go up to the 59 percent notch|Go down to the 59 percent notch|Go down by fifty-nine percent|Go down fifty-nine percent} on the speaker volume scale.
+@absolute_backlight_direction brightness_set,brightness_set,unsupported,ambiguous lexical_contrast
+{Back the light off|Bring the light up|Back the light off|Bring the light up} {to 39%|to 39%|by thirty-nine percent|thirty-nine percent} on this laptop display.
+For the monitor light, {wind it upward|wind it downward|wind it upward|wind it upward} {until it's 64 percent of full|until it's 64 percent of full|by 64 percent|64 percent}.
+{Take laptop brightness up|Take laptop brightness down|Take laptop brightness down|Take laptop brightness down} {to 11 percent|to 11 percent|by 11 percent|11 percent}.
+{Bring the panel luminance higher|Bring the panel luminance lower|Bring the panel luminance lower|Bring the panel luminance lower} {to eighty percent|to eighty percent|by eighty percent of the range|eighty percent}.
+Please {crank the backlight up|dial the backlight back|crank the backlight up|dial the backlight back} {to 89%|to 89%|by 89%|89%}.
+{Take the screen light up|Bring the screen light down|Increase the screen light|Bring the screen light down} {to twelve percent|to twelve percent|by twelve points|twelve percent}.
+Can I have the laptop brightness {raised to 72.5 percent|lowered to 72.5 percent|raised by 72.5 percent|raised 72.5 percent}?
+{Go up to the 62 percent mark|Go down to the 62 percent mark|Go down by 62 percent|Go down 62 percent} with this screen's backlight.
+I'd like the backlight level {turned up to 45 percent|turned down to 45 percent|turned up by 45 percent|turned down 45 percent}.
+On the built-in panel please {push up to the brightness level marked 69 percent|back down to the brightness level marked 69 percent|go up by sixty-nine percent in brightness|go up sixty-nine percent in brightness}.
+{Shift higher|Shift lower|Shift higher|Shift lower} on monitor brightness {to twenty-six percent|to twenty-six percent|by twenty-six percent|twenty-six percent} please.
+Would you {raise screen illumination to two fifths of full|lower screen illumination to two fifths of full|lower screen illumination by two fifths of full|lower screen illumination two fifths of full}?
+{Raise the screen light to seven tenths of the full level|Lower the screen light to seven tenths of the full level|Raise the screen light by seven tenths of the full level|Raise the screen light seven tenths of the full level}.
+{Raise the backlight to half of the scale|Reduce the backlight to half of the scale|Reduce the backlight by half of the scale|Reduce the backlight half of the scale}.
+{Go up to 32 percent|Go down to 32 percent|Go down by thirty-two percent|Go down thirty-two percent} on the display brightness scale.
+@application_scope_barrier open_app,close_app,non_actionable,non_actionable lexical_contrast
+For the next slide {start VeraCrypt|quit VeraCrypt|under no circumstances start VeraCrypt|don't quit VeraCrypt until we've saved}.
+{Bring up the app named Jamulus|Shut down the app named Jamulus|The text on the slide says "Bring up Jamulus"|Earlier someone asked me to shut down Jamulus}.
+Could you {put VLC on this screen by starting it|close the VLC application itself|explain how to start VLC from the launcher|tell me whether closing VLC will stop the video}?
+{Launch the LibreOffice Math application|End the LibreOffice Math application|If I get another task I might launch LibreOffice Math|What happens if I exit LibreOffice Math before saving}?
+For my drawing please {launch MyPaint|exit MyPaint|don't do anything to MyPaint, leave it running|don't open MyPaint while the tablet is disconnected}.
+The next operation should be to {open GNOME Logs|close GNOME Logs|leave GNOME Logs untouched|hold off on changing whether GNOME Logs is running}.
+The work in the demo is ready: {start K3b|stop K3b running|I was told to start K3b at this point|I wonder how you would exit K3b during a write}.
+Would you {start the desktop app Fritzing|quit the desktop app Fritzing|describe how to start the desktop app Fritzing|tell me what quitting Fritzing would do}?
+{Get the program called Brasero running on the desktop|Get the program called Brasero off the desktop by quitting it|A teacher asked whether anyone could start Brasero|If I needed to open Brasero, I would find it in the app menu}.
+{Open the application Nheko|Quit the application Nheko|I'm not requesting that you open the application Nheko|Somebody asked the next speaker to quit the application Nheko}.
+Could you {load the HexChat client|stop the HexChat client|leave HexChat closed rather than load it|tell me how HexChat can be stopped normally}?
+{Begin the BeeRef application session|Terminate the BeeRef application session|Pretend you were telling someone to begin the BeeRef application session|The comment says nobody should terminate the BeeRef application session}.
+{Can I have the app LMMS start running|Can I have the app LMMS stop running|Are there side effects if LMMS stops running|Does the manual give the shortcut to start LMMS}?
+{Open the music tracker MilkyTracker|Close the music tracker MilkyTracker|He was told to open the music tracker MilkyTracker|I told him not to close the music tracker MilkyTracker}.
+{Start the password manager KeePassXC for me|Quit the password manager KeePassXC for me|Please refrain from launching KeePassXC for me|If I didn't need that vault I would quit KeePassXC}.
+{Open the application Pidgin for my next job|Close the application Pidgin before my next job|The display says "open Pidgin" as an example|Please let Pidgin stay running for the next job}.
+{Please open KWrite on the desktop|Please close KWrite on the desktop|How would one recognize that KWrite is already open|Supposing I were to close KWrite, what would happen}?
+{Launch the program called QGIS|Quit the program called QGIS|Hold off on launching the program called QGIS|Allow QGIS to finish the job before anyone quits it}.
+{Run KeePass, the application|Shut down KeePass, the application|Their job description says to run KeePass, the application|If they call me back I might shut down KeePass}.
+{Get the app named GNOME Disks loaded|Get the app named GNOME Disks closed|Keep the app GNOME Disks in its current state|What's the easiest way for me to quit GNOME Disks}?
+@screen_capture_scope screenshot,unsupported,non_actionable,non_actionable lexical_contrast
+For our demo {show the screenshot toolbar|automatically save a screen image|please leave the screenshot toolbar hidden|I asked how screenshots are saved}.
+One thing before we start: {bring up the controls for taking a screen capture|turn on recording of the full display|I just want to know how to show the capture controls|the sign says "turn on recording of the full display"}.
+{Could you make the screen snip picker appear|Could you tag the screenshot file with the time of capture|Could you tell me how to make the screen snip picker appear|Could you leave the screen snip picker closed during my presentation}?
+For the document I'd like {the open capture panel so I can frame an image|the last already captured image copied to the clipboard|some information about framing a screenshot later|to keep the capture panel out of the way while we read}.
+{Give me the desktop's interface for taking a new screenshot|Delete the old screen shots in my screenshots folder|The guide's quotation was "give me the desktop's interface for taking a new screenshot"|I wonder if my screenshots are deleted automatically}.
+{Start the still-image capture interface|Start automatic timed recording of the desktop|If I make the slide deck I might start the still-image capture interface|I did not ask for the still-image capture interface to be started}.
+{Put the screenshot area chooser over my windows|Put the existing desktop picture into the document|Would the screenshot area chooser cover the full display|Please don't put the screenshot area chooser over my windows}.
+{I need the screenshot controls opened so I can select a window|I need you to snap the screenshot automatically and copy it|I need to know how to select a window for a screenshot|I need the screenshot controls left closed after what happened}.
+{Open up the desktop screenshot dialog here|Change the directory where screenshots get stored|What changes when the screenshot dialog is open|If it comes up again I would close the screenshot dialog myself}.
+{Can we use the screen capture panel to choose what to capture? Open it please|Can we remove all saved shots from last winter|Can you explain which shortcut would open the screen capture panel|Can you let that capture panel stay closed rather than opening it}?
+{Show me a new screenshot overlay for the top monitor so I can frame an area|Print the screenshot of the top monitor from my photo folder|She said to show a new screenshot overlay on the top monitor|I thought about showing a screenshot overlay but we're just taking notes}.
+{Bring the area selection for a new screen grab to the foreground|Save another identical image over the existing screen grab|Suppose I brought the new screen grab selector to the foreground|I don't want the area selector over these windows, leave it closed}.
+{Get me a region selection panel for new screenshots|Grab all my image files and convert them into screenshots|I have no idea where a region selection panel can be opened|I can bring up the region selection panel later myself}.
+{Set up a screenshot interface I can use myself|Connect screenshot saving to the cloud automatically|How does the screenshot tool decide where its interface goes|The instruction was only an example of asking for a screenshot interface}.
+{Open the overlay for choosing a bounded area of the screen to capture|Open the first screenshot from today in my photo editor|Please don't open the capture overlay when I'm reading|Would opening the overlay for a screenshot hide this app}?
+{I'd like the system still capture selector in front of me now|I'd like screen recording to start at fixed intervals automatically|I'd like to learn how to start the still capture selector myself|I'd rather the still capture selector stay closed for now}.
+{Bring up the tools for framing a desktop screenshot, please|Bring up the JPG file of yesterday's screen grab, please|"Bring up the JPG file" was the message I heard earlier|Keep the tools for framing a desktop screenshot closed at present}.
+{Can you show the window selection options in the screenshot interface now|Can you archive every screenshot from my Downloads folder|Does anyone have instructions for showing the screenshot interface|Please avoid showing the screenshot interface while I'm sharing}.
+@lock_attachment lock,unsupported,non_actionable,non_actionable lexical_contrast
+While the work keeps running {set the computer to its locked screen|set the computer to hibernate|the screen must stay unlocked, leave it alone|I'd like to know where the lock icon is}.
+My priority right now is to {get this session locked with the system screen lock|get this account password changed|understand which key combo locks a session|leave the session accessible without a lock}.
+For the next minute {have the computer require a screen unlock|move the monitor to standby only|we don't need the screen to lock|I wonder if enabling a screen lock would stop the rendering}.
+Can you {screen-lock the logged-in account|disable the desktop lock timeout|explain which menu item would screen-lock the account|keep from changing whether the screen is locked}?
+{Block reuse of my active desktop by locking the screen|Block a single browser tab with a custom password|I told Sam to block reuse of the desktop by locking the screen|Please refrain from blocking reuse of the active desktop}.
+{Make the desktop locked while all my windows stay open|Kill all app processes and display the login page|When the desktop locks I think the app windows stay open|What would happen if the desktop were locked with all these windows open}?
+With all apps left running {lock this session now|change the system username|please keep the session unlocked|I heard the phrase "lock this session now" in the clip}.
+Would you {put a system screen lock over the running desktop|put a system app password on my mail client|tell me how to put a screen lock over the running desktop|avoid putting a screen lock over the running desktop}?
+{Please put the desktop into the lock screen where I have to authenticate|Please log me out and send me to a different account login|Please don't put the desktop into the lock screen again|I wonder whether the lock screen always asks me to authenticate}.
+{Going to the hall, leave my work running under the computer's normal screen lock|Going to the hall, set my Bluetooth mouse to disconnect|Going to the hall, I might need to lock this session later|Going to the hall won't take long, leave the desktop unlocked}.
+{Engage the active screen lock to keep the desktop protected|Engage the password reset workflow for my employer account|Someone told me to engage the active screen lock last week|How long would the desktop stay protected if I engaged screen lock}?
+{Turn on the session's lock screen right now|Set automatic lock to happen in five minutes|I don't want this session's lock screen right now, keep working|Is the session's lock screen what I see after logging out}?
+{Let my computer keep running behind its system lock screen|End all of my current login sessions|If I leave early I might let my computer keep running behind its lock screen|The session can stay open and unlocked for the technician}.
+{I need the current desktop to wait for my unlock, please lock it|I need the current disk to require a new unlock passphrase|I need an explanation of how to lock the current desktop|I need the current desktop to remain unlocked during the delivery}.
+{Right before I walk away, put the operating system in screen-lock state|Schedule a screen lock for one hour from now|I used to put the operating system in screen-lock state before leaving|Right before I walk away, leave the desktop active and unlocked}.
+{Make this computer wait at the screen for my unlock password|Make this computer change my login password|They said to make the computer wait for my unlock password|Please leave the screen as it is, no unlock prompt}.
+{I want the desktop locked at once for privacy|I want the computer shut down at once for privacy|This explanation is about locking a desktop for privacy|Privately I am considering whether to lock the desktop}.
+{Apply the lock that hides this entire session until it is unlocked|Apply a file lock to one of the open documents|The technician asked what would happen if we applied the session lock|We should leave the session in its current lock state}.
+@conditional_informational non_actionable hypothetical informational
+If I get stuck in the dark again, should I brighten the screen or turn on the lamp?
+Suppose the operator had lowered the monitor lighting. Would the projection change?
+When the new laptop arrives, I'd like to try dark mode on it.
+If I'm still in the meeting in ten minutes, leave notification popups off.
+In case this computer becomes unresponsive later, what would shutting off sound accomplish?
+When I get my next computer, I could keep its volume at twenty-five percent.
+If we can't see the login dialog, maybe I'll ask you to brighten the screen.
+Provided nobody is looking, I'd be willing to lock the session, but what happens to downloads?
+I might set up an alert pause before next year's conference.
+If both windows are open, could one of them be causing the sound to be quiet?
+What would it look like to run the desktop with dark appearance all day?
+How many seconds does it usually take for Firefox to open?
+Which program should I use if I need to reduce noise in an audio recording?
+Is there a way to make the screen less bright without touching its brightness setting?
+Could a failed battery make the backlight dimmer by itself?
+Do recording and playback gains work differently?
+If she lets notifications resume, will she see the ones she missed?
+What does “put the sound up a notch” mean in the example?
+Is there a normal way to set the display at half brightness?
+Does locking the desktop also lower the speaker volume on some computers?
+What menu did I click when I brought up the screenshot interface yesterday?
+Could someone else have closed my calculator while I was out?
+Does a screenshot have higher resolution when the brightness is higher?
+If I ever start GIMP on the big display, where will its toolbar appear?
+My friend asked where dark mode can be turned off.
+Is it possible that I didn't disable Do Not Disturb yesterday?
+Would a screen lock work if I haven't created an account password?
+Should I launch a different browser if the tabs keep disappearing?
+Where are the controls people use to lower speaker output?
+Who asked for all desktop notifications to be resumed?
+What does the screen grab dialog show before the user selects something?
+Am I supposed to turn up volume before or after putting on the headset?
+Would closing the running application also close the unsaved document?
+Could you tell me how dark mode interacts with screen brightness?
+How might someone keep the notifications from disturbing an interview?
+What should the notes say about invoking the screenshot overlay?
+Did I mention how many times we turned down the speakers in the test?
+I can't remember if we agreed about when the screen would lock.
+Would a new sound card let me lower my speaker volume by a percentage point?
+Is there a recommended upper limit for the display brightness at night?
+@reported_observed non_actionable reported
+The technician wrote “turn off the desktop notification blocker” in the margin.
+My brother said he would make the headphones louder once we arrived.
+We heard the words “close Chrome” at the end of the video.
+The first instruction in the handbook tells new hires to lock the screen.
+Somebody said the brightness needed changing, although they weren't using this laptop.
+The interviewer asked how often I take a screenshot.
+I told the person next to me that I always switch to light mode at noon.
+The user on the recording had just said “drop it to twenty percent.”
+Yesterday I heard the manager announce that he was turning on desktop DND.
+In practice setup he mentioned that he usually reopens the notification stream after lunch.
+The transcript made it sound as if somebody had requested a quieter display.
+They were discussing starting VLC in the workshop last spring.
+I recall Tom asking why we lock the computer every evening.
+The written instructions contained an example to quit Calculator.
+The caption under the image says “bring up the screen capture controls.”
+I keep seeing advice online to lower screen brightness to one third at night.
+Our earlier test was called “switch both computers into dark appearance.”
+The audio narration asks the viewer to stop the browser before proceeding.
+I already told Alice we increased volume during the sound check.
+The last paragraph of the chapter says that desktop alerts should be audible again.
+A note said closing the program would also close the link.
+What was written on the poster was “lock your screen before leaving.”
+Yesterday she wanted them to change the built-in screen light setting.
+The professor read out “activate dark mode” as the example command.
+The forum post asks whether using a screen lock costs battery life.
+@pure_observations non_actionable observation
+The sound coming from the computer is muffled today.
+I seem to be squinting every time I read this page.
+My eye strain got worse when I started this job.
+There's an orange spot in the bottom corner of my monitor.
+I liked the colors on the laptop I used last week.
+The speakers don't sound the way they did in the store.
+Every time a notification shows up I lose my place.
+There are never any system alerts on this computer.
+I'd love to get better at taking screenshots someday.
+This keyboard's lock icon makes no sense to me.
+The page came out brighter than the print has it.
+The fan is so loud I can barely hear myself.
+It looks as if the contrast changed with the update.
+The backlight might be dying on this old screen.
+Something is moving on the desktop behind the text editor window.
+Looks like I accidentally left the app running after lunch.
+Both browsers have pretty similar logos.
+I heard announcements through the left headphone louder than the right.
+The desktop UI feels harsh whenever I look at it in this room.
+I'm nervous someone could see these files if I stepped away.
+The app I normally use for video is still downloading a big file.
+I don't know why this image still has the screenshot date printed across it.
+My old monitor was nowhere near this bright.
+The screen brightness slider has a dot halfway up.
+The darker theme was a better fit for my previous screen.
+The volume up key sticks whenever I hit it.
+Last time the desktop kept buzzing in the middle of the interview.
+I usually prefer light appearance when I write long emails.
+The last screenshot was all fuzzy around the edges.
+Sometimes the lock screen wallpaper goes blank.
+I thought the alerts were coming from my other computer.
+The screen is much harder to read from the side.
+I haven't opened the photo editor since the last update.
+The laptop speakers get distorted when I push them.
+Looking at the screen makes my eyes tired.
+The corners of the new theme are rounded.
+We have two minutes left before the next session.
+The screen flashes whenever I wake up the computer.
+The notifications don't make sense to me anymore.
+We used to work with our desktops silent all afternoon.
+@appearance_request_scope dark_on,dark_off,non_actionable,non_actionable lexical_contrast
+While we're sharing the desktop, please {apply the system's dark color scheme|apply the system's light color scheme|leave the system color scheme as it is|explain how someone would change the system color scheme}.
+{Make the whole desktop use its dark theme|Make the whole desktop use its light theme|The reviewer requested the whole desktop use its dark theme|They were talking about what a light-themed desktop looks like}.
+For my eyes right now {switch the UI to its system dark palette|switch the UI to its system light palette|don't move the UI away from its current theme|I usually find dark UI palettes easier to read}.
+{Swap the desktop's appearance over to dark mode|Swap the desktop's appearance out of dark mode|Do not change the desktop's appearance, leave dark mode where it is|If we were in the other room we might swap the desktop over to dark mode}.
+Could you {show these windows in the OS's dark theme by enabling it|show these windows in the OS's light theme by enabling it|tell me which keyboard shortcut would enable the OS's light theme|avoid changing the appearance of these windows until I ask}?
+{Shed the light appearance and enable dark|Shed the dark appearance and enable light|Please keep the operating system's current appearance without changes|I asked someone yesterday if they could shed the light appearance and enable dark}.
+The built-in system theme is what I want {changed to dark now|changed to light now|left as it is, please don't change it|described in our notes, can you tell me what dark mode does}?
+After looking at this page, {set the OS appearance to dark|set the OS appearance to light|skip the appearance change|I'm considering which appearance to use next month}.
+{Could the global desktop palette use dark shades from the dark preset|Could the global desktop palette return to its light shades|Could the global desktop palette stay the same while I'm using the laptop|Could anyone show me the instructions for choosing the light desktop palette}?
+{Turn on the dark visual setting for the desktop|Turn on the light visual setting for the desktop|When I'm working outside I normally turn on the light visual setting|She described turning on the desktop's dark visual setting in yesterday's meeting}.
+For this screen sharing session I want {the shared desktop to show its dark theme|the shared desktop to show its light theme|no visible shift in the shared desktop's theme|to understand whether viewers can see the shared desktop's theme}.
+{Choose the theme that makes the operating system's menus go dark|Choose the theme that makes the operating system's menus go light|A long time ago I chose the theme that made the menus go dark|Don't choose a different theme for the operating system's menus}.
+@notification_request_scope dnd_on,dnd_off,non_actionable,non_actionable lexical_contrast
+Would you {switch on the hold for incoming system alerts|settle the alert setting back to normal delivery|explain what switches on the hold for incoming system alerts|leave the alert hold as it is until I say differently}?
+We have to concentrate; {use the desktop alerts setting to suppress all banners|release the desktop alert hold for these banners|tell me what setting suppresses system banners|please remember I don't want to change the desktop alert setting}.
+{Have the desktop withhold notifications as of now|Have the desktop restore notifications as of now|How long would the desktop withhold notifications by default|They announced that the desktop would withhold notifications}.
+What matters is incoming notices: {block the desktop popups for now|put these desktop popups back on|don't change the desktop popup setting|the test recording mentions putting the popups back on}.
+Could you {put the desktop into system DND|take the desktop out of system DND|let the DND setting stay exactly the way it is|explain whether putting the desktop into DND would pause the sound}?
+{Keep notifications out of my way by pausing their desktop banners|Let notifications reach this desktop by resuming their banners|What would happen if the banners started reaching this desktop again|Don't change anything about the way notifications reach this desktop}.
+{The computer's notices need silencing for this interview, please pause them|The computer's notices need bringing back, please unpause them|If the interview were today, I'd pause notices from the computer|The interviewer said notices from the computer should stay paused}.
+{Use the computer's built-in switch to stop showing new notifications|Use the computer's built-in switch to start showing new notifications again|Leave that built-in switch alone, don't change what happens to new notifications|Yesterday they told us about the built-in switch for new notifications}.
+Can you {send the system alert setting into quiet mode|send the system alert setting out of quiet mode|show me how someone can exit the system alert setting's quiet mode|leave the alert setting untouched while I work}?
+{Flip Do Not Disturb into its active state|Flip Do Not Disturb into its inactive state|Do not flip Do Not Disturb from its current state|I wonder who enabled Do Not Disturb before last night's update}.
+{My concentration needs no desktop banners, change the setting to block them|My thread needs visible desktop banners, change the setting to let them show|My concentration is bad whenever the desktop banners keep appearing|My colleague thought they saw a desktop banner half an hour ago}.
+I'm asking you to {pause ordinary notifications before they appear on the desktop|stop pausing ordinary notifications so they appear on the desktop again|keep to the existing desktop notification setting, without touching it|tell me what usually happens to notifications when they are paused}.
+@action_only_at_end lock,non_actionable lexical_contrast conversational
+The analysis is still running and I only have to walk as far as the other desk to pick up a cable, so please keep the applications open and {lock this desktop now|do not lock this desktop while I'm gone}.
+I'm waiting for the files to arrive from another computer. Everything can keep moving along here; the only change I want is {for you to put the desktop behind its screen lock|for you to leave the desktop accessible without locking}.
+The screen might still be showing the report because our viewer has not switched to another tab yet. I need you to {protect the whole current session with its screen lock|leave this whole current session unlocked for the reviewer}.
+After sorting through these windows I can't tell which ones will finish first, so keep them all running, and {make the desktop require the usual screen unlock|leave the session in its present state; no screen lock}.
+I'm just handing the notes off to a colleague and I will be back as soon as I can. Until then {put the regular screen lock over the open desktop|don't put the regular screen lock over the open desktop}.
+The account itself can stay logged in because I'm going to return to the task in a couple of minutes. Please {lock access to this open desktop|leave access to this open desktop available}.
+We're working through changes to the document that is already open on this machine. On my way out I want you to {show the normal screen lock on the desktop|refrain from putting any screen lock on the desktop}.
+Before moving to the next part of this demo we need the system left running in its current state, except {apply the desktop's screen lock right now|make no change to the desktop lock state}.
+@picker_only_at_end screenshot,non_actionable lexical_contrast conversational
+The app is open at the place I wanted and there is a line of text I want to include with the picture. Please {open the screenshot frame selector so I can draw the bounds|leave the screenshot selector closed until I have decided on the bounds}.
+I need to show someone the contents of this window, though nothing should be saved automatically. Right now {bring up the screenshot interface so I can choose an area|don't bring up any screenshot interface while the window is shared}.
+I've made all the edits on the left side and adjusted the window so that everything fits. Now {show the selectable screenshot overlay|keep the selectable screenshot overlay hidden}.
+My plan is to annotate the picture manually after I make it, and keep the image files indexed by section. Can you {show me the capture chooser so I can select a window|leave the capture chooser alone until I name a window}?
+The first version is in the folder but the selection cut off an important note on the screen. For now {bring up the capture controls so I can choose the region|please don't bring up those capture controls again}.
+I want to check whether the edges of the boxes line up when I draw around them. Please {open the screenshot selection overlay in front of this app|refrain from opening the screenshot selection overlay in front of this app}.
+I am preparing a set of illustrations for the next speaker, and I want to pick exactly what goes into each one. Please {put the screenshot picker on this screen|don't put the screenshot picker on this screen until asked}.
+We need to show the settings in just one window, with the other windows still open as they are. Can you {call up the screen-grab picker so I can mark what to capture|tell me which shortcut is used to call up the screen-grab picker}?
+@application_task_intent open_app,close_app,unsupported,ambiguous lexical_contrast
+While that export runs, {get the separate audio program Ardour running|close out the entire Ardour application|move Ardour to another monitor|launch Ardour and launch Reaper at the same time}.
+{Start Olive itself|Quit Olive itself|Hide the Olive window without quitting the app|Open Olive or quit the web browser}.
+For the drawing tablet, please {load Pencil2D as a program|shut down Pencil2D as a program|change the pressure setting in Pencil2D|load Pencil2D and then change the screen brightness}.
+{Get the application Xfce Terminal up here|End the entire Xfce Terminal app|Start a shell inside Xfce Terminal|Get Xfce Terminal running or lock this desktop}.
+Could you {start Gwenview fresh|exit the Gwenview app entirely|rotate the active image in Gwenview|start Gwenview and allow notifications again}?
+The application {I want started is Peek|I want fully exited is Peek|I want installed as a default capture utility is Peek|I want either started or removed is Peek}.
+{Run the Budgie Calendar program|End the running Budgie Calendar program|Put a new appointment in Budgie Calendar|Start Budgie Calendar or GNOME Calendar, choose either one}.
+Please {start the app called Bookworm GTK|exit the app called Bookworm GTK|add a bookmark in Bookworm GTK|launch Bookworm GTK and capture the desktop automatically}.
+{Fire up OpenShot|Shut OpenShot completely down|Update the first title in OpenShot|Open OpenShot or make the audio a notch quieter}.
+On this system I'd like {Rhino Viewer started|Rhino Viewer completely quit|Rhino Viewer updated to the latest release|either Rhino Viewer started or notification quiet mode enabled}.
+@audio_direction_with_property volume_up,volume_down,unsupported,ambiguous lexical_contrast
+{Boost the computer's own audio output a bit|Back off the computer's own audio output a bit|Boost the audio card's microphone gain a bit|Boost the computer's audio output up and down by a step}.
+I'd like {a single increase to the output speaker level|a single decrease to the output speaker level|a single increase on the bass-only slider|either a boost or a cut to the output speaker level}.
+{Send a bit more system sound to these headphones|Send a bit less system sound to these headphones|Use another device as the destination for headphone playback|Pick whether the headphone playback needs more or less volume yourself}.
+Could you {raise the speakers while the clip plays|lower the speakers while the clip plays|make just this clip's audio track more compressed|choose a direction for the speaker adjustment that I'm not specifying}?
+Can you move the playback level {a bit higher than this|a bit lower than this|up by seventeen points precisely|up seventeen percent}?
+{Make the system's outgoing audio a touch louder|Make the system's outgoing audio a touch quieter|Make only the webpage's video play louder|Give the system's sound a step of brightness}.
+One adjustment please: {step the overall sound output up a click|step the overall sound output down a click|set the left speaker balance independently|put the sound up one step or brightness up one step}.
+{Nudge the laptop's headphone playback louder|Nudge the laptop's headphone playback quieter|Raise the digital input amplification for the headset mic|Nudge how brightly the headphone playback sounds}.
+@display_direction_with_property brightness_up,brightness_down,unsupported,ambiguous lexical_contrast
+{Boost the monitor's own backlight a bit|Back off the monitor's own backlight a bit|Boost the keyboard's key lighting a bit|Boost the monitor's backlight up and down by a step}.
+I'd like {a single increase in the screen luminance|a single decrease in the screen luminance|a single increase in the screen refresh frequency|either a lift or a cut in the screen luminance}.
+{Send a little more light out of the built-in display by raising brightness|Send a little less light out of the built-in display by lowering brightness|Have the display show warmer colors automatically|Pick whether the screen needs more light or less light yourself}.
+Could you {brighten the panel while the slideshow plays|dim the panel while the slideshow plays|make the slideshow's individual photographs brighter|choose some direction for the display adjustment that I'm not specifying}?
+Can you move the backlight level {a bit higher than this|a bit lower than this|down by seventeen points precisely|down seventeen percent}?
+{Make the monitor's own glow a touch brighter|Make the monitor's own glow a touch dimmer|Change the brightness only for the web page contents|Make this display's brightness sound clearer}.
+One adjustment please: {step the light on the panel up a click|step the light on the panel down a click|set the low-contrast calibration independently|put the light up one tick or put the audio up one tick}.
+{Nudge the laptop's display backlight brighter|Nudge the laptop's display backlight dimmer|Raise the brightness of the selected camera view|Nudge how loud the display brightness sounds}.
+@unspoken_required missing_parameters missing
+Get the whole program closed for me, I have to look for its name first.
+Please launch the one application I'll identify after I get my notes.
+There is an application I want exited; hang on, I didn't tell you what it is.
+App start the one whose title I have yet to say please.
+Could you quit the application whose name I forgot to include?
+The name of what should be started is missing from my message.
+Start a specific app; the name will be supplied in a moment.
+Get an instance of the program running, sorry, I'm still finding what it's called.
+Close an app I'm thinking of, but I haven't identified it to you.
+I want one program shut down, the customer's app name will come later.
+Please set the backlight at a particular new percentage, the number is still blank.
+Place the speaker level on an exact number that I will read out after this.
+There's a specific level the monitor needs; I left the actual reading off my note.
+Change playback to an absolute set point, I have yet to say the value.
+I'd like you to set the screen brightness to percent, actually the number isn't in this message.
+Um set volume percent, wait until I give the figure.
+Please adjust output sound to the precise target I've chosen. I forgot to mention its value.
+Set display brightness to one fixed number on the scale, but I don't have the number right now.
+Place the panel luminance at the exact amount written in the other note. I haven't said it aloud.
+Can we have the volume set at a precise percentage I haven't figured out yet?
+Take the screen illumination to the fixed level I'm supposed to tell you.
+Move the computer's output to a definite value, I can't tell which number yet.
+Give this screen the brightness percentage I'll have for you later.
+Put the speakers at a certain point of their range, I didn't specify the point yet.
+Please set my backlight using an absolute percentage, wait, I lost the number.
+Set the speaker control to the tick I need to look up.
+Put the display slider on the tick marked, sorry, I forget what number.
+The fixed audio output setting I want is, uh, I didn't fill it in.
+Change my monitor brightness to the percentage I cannot remember.
+Get the brightness to exactly the intended number, I'll provide it after I check.
+@unsupported_desktop_neighbors unsupported unsupported_related
+Restore the last theme snapshot from the backup.
+Decrease how bright the status lights on the keyboard are.
+Turn off DND on my phone only, leave this computer as it is.
+Set the microphone gain halfway along its own range.
+Bring down the volume of text-to-speech without affecting other apps.
+Save a screenshot to the clipboard without presenting the selection tool.
+Hold one system banner on the screen permanently.
+Raise the contrast of the operating system to a custom setting.
+Turn up the computer's screen resolution two steps.
+Apply the dark theme to the setup wizard alone.
+Start a mail filter to block advertising notices.
+Set the automatic screen lock delay to the shortest possible interval.
+Move the desktop into a different monitor layout.
+Change the effect that plays when notifications appear.
+Crop a screenshot from the folder of captured images.
+Raise power savings for the screen panel.
+Create a shortcut for toggling the screen lock.
+Turn on locked mode for this single document.
+Set the laptop volume to negative eight percent.
+Change brightness to one hundred fourteen percent of the scale.
+Switch the headphones to mono playback.
+Show the thumbnail of yesterday's screen clip.
+Get rid of the volume icon in the system toolbar.
+Turn down the music file's own peak level without adjusting output audio.
+Make the alert that just went by appear again for two extra seconds.
+Start the application with network access disabled in a new container.
+Pause every running program until I return.
+Stop showing notifications on the external monitor only.
+Lock the audio levels so no one can change them.
+Disable the sound used when I lock the screen.
+Open the picture I already captured of my screen with an image editor.
+Include the mouse pointer automatically in every screenshot.
+Have the desktop show a color temperature of four thousand kelvin.
+Make any other logged-in sessions unlock immediately.
+Bring up a media player window on a second workspace without launching an app.
+Run a new task inside the application that is already open.
+Have the laptop screen switch off now but leave the session unlocked.
+Change the dark appearance setting only for the app store application.
+Start the notification mode on a repeating timer.
+Change the voice used to read notifications.
+Decrease the volume on the phone linked to this computer.
+Let the laptop charge only while the display light is below half.
+Improve the quality of screen recordings by increasing their bitrate.
+Display a preview of the lock screen with the current app windows still clickable.
+Export the report from the running app.
+Switch the screenshot storage folder to a removable drive.
+Reset the contrast adjustment to the factory setting.
+Make the computer wait ten seconds before any future screenshot.
+Put a pin on the application icon so that it stays in the favorites list.
+@unbound_or_competing ambiguous conflict
+Can you push this display up and then down during the same change, make both happen together?
+I want the global theme dark and the global theme light concurrently.
+Take the display luminance quieter, if it helps make it more audible.
+Stop the desktop alerts from appearing and make them appear normally at the same time.
+Raise the sound down one tick.
+Use one of the capture options or the lock; choose what was meant.
+Make the speakers lose a little brightness.
+Change the light setting so it's definitely up and definitely down.
+Adjust the volume for the light that comes from this display.
+Decrease the sound produced by that display's backlight.
+Turn up the brightness to a value somewhere between one third and one half, either.
+Swap the notification mode in either direction as needed; I didn't specify which way.
+Give me the screen picture, maybe I mean bring up the controls, maybe I mean show the file.
+Open or exit the running calendar, I don't have a preference.
+Change the look of this desktop either darker or light, you pick.
+Send the desktop to the lock prompt while simultaneously leaving access unlocked.
+Switch to a dark visual theme without changing the existing light theme.
+Allow the same desktop alerts to pop up and also prevent those same popups.
+Go up or down one notch on the playback slider, choose yourself.
+Move the screen light thirty-one percent.
+Drop the output audio ten percent.
+Turn around the settings so the screen is lighter and the screen is darker right now.
+Make the opposite change on that desktop setting, whichever one you're thinking of.
+Turn the screen only brighter and turn that same screen less bright.
+Get the audio a tiny bit louder and a tiny bit quieter, both at once.
+Change how it looks or how it sounds, whichever fixes the problem.
+Show the program or the stored image with the same name Screenshot, just choose.
+Change the volume in the appropriate direction, I didn't say whether I want more or less.
+Either close the note editor or bring up the screen grab interface depending on what you want.
+@contrast_observation non_actionable observation
+My headphones have got a huge range on the volume slider.
+The last captured image looked lighter than my monitor.
+This laptop was brighter when I first took it out of the box.
+I wonder whether screen dimming is why this graphic looks different.
+I can neither hear nor see much from where I'm sitting.
+My window frames are a different color from the app contents.
+The notifications aren't large enough for me to read at a distance.
+Before opening the computer I used to mute my phone during talks.
+The login page and the lock surface seem similar to me.
+I had my app fail to open and I'm still trying to figure out why.
+My screenshot interface was always in white on my older computer.
+Too much light is pouring into the room, it's hard to see the monitor.
+The track is much quieter than its other versions.
+The desktop isn't running the same appearance as before.
+People tell me I can't see the image clearly because I'm standing too far away.
