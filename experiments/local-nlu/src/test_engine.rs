@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A fixture command syntax for exercising the framework before grammar recognition exists.
+//! A fixture command syntax for exercising the framework alongside the natural-language grammar.
 
 use crate::{
     intent::SwitchState,

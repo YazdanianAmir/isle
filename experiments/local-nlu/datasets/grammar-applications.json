@@ -1,0 +1,58 @@
+[
+  {
+    "display_name": "Firefox",
+    "desktop_id": "org.mozilla.firefox.desktop",
+    "aliases": [
+      "web browser"
+    ],
+    "running": true
+  },
+  {
+    "display_name": "GNOME Text Editor",
+    "desktop_id": "org.gnome.TextEditor.desktop",
+    "aliases": [
+      "editor",
+      "text editor"
+    ],
+    "running": true
+  },
+  {
+    "display_name": "Example Code",
+    "desktop_id": "example-code.desktop",
+    "aliases": [
+      "editor",
+      "code"
+    ],
+    "running": false
+  },
+  {
+    "display_name": "Nightjar Console",
+    "desktop_id": "org.example.Nightjar.desktop",
+    "aliases": [
+      "nightjar",
+      "flight deck"
+    ],
+    "running": true
+  },
+  {
+    "display_name": "Cut or Keep",
+    "desktop_id": "org.example.CutOrKeep.desktop",
+    "running": true
+  },
+  {
+    "display_name": "Why Not Studio",
+    "desktop_id": "org.example.WhyNot.desktop",
+    "running": true
+  },
+  {
+    "display_name": "Yes But No.",
+    "desktop_id": "org.example.YesNo.desktop"
+  },
+  {
+    "display_name": "C++ Sketch",
+    "desktop_id": "org.example.CppSketch.desktop",
+    "aliases": [
+      "cpp sketch"
+    ]
+  }
+]

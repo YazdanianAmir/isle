@@ -9,20 +9,20 @@ pub enum NumberError {
     OutOfRange,
 }
 
-/// Parse one level slot. Bare values use percentage points. A fraction
-/// written as "half" or "a half" means 50 percent.
+/// Parse one level slot. A bare cardinal uses percentage points, while
+/// "half" is half the scale and "half percent" is half a percentage point.
 pub fn parse_percent(text: &str) -> Result<Percent, NumberError> {
     let text = text.trim();
-    let text = if let Some(number) = text.strip_suffix('%') {
-        number.trim_end()
+    let (text, has_unit) = if let Some(number) = text.strip_suffix('%') {
+        (number.trim_end(), true)
     } else if let Some((number, unit)) = text.rsplit_once(char::is_whitespace) {
         if unit.eq_ignore_ascii_case("percent") {
-            number.trim_end()
+            (number.trim_end(), true)
         } else {
-            text
+            (text, false)
         }
     } else {
-        text
+        (text, false)
     };
 
     let value = if text
@@ -31,13 +31,13 @@ pub fn parse_percent(text: &str) -> Result<Percent, NumberError> {
     {
         text.parse::<f64>().ok()
     } else {
-        spoken(text)
+        spoken(text, has_unit)
     }
     .ok_or(NumberError::Invalid)?;
     Percent::try_from(value).map_err(|_| NumberError::OutOfRange)
 }
 
-fn spoken(text: &str) -> Option<f64> {
+fn spoken(text: &str, has_unit: bool) -> Option<f64> {
     let text = text.to_ascii_lowercase();
     let mut words = Vec::new();
     for word in text.split_whitespace() {
@@ -51,15 +51,25 @@ fn spoken(text: &str) -> Option<f64> {
         }
     }
     // The English sign applies to the whole spoken number.
-    match words.as_slice() {
-        ["minus" | "negative", rest @ ..] => unsigned_spoken(rest).map(|value| -f64::from(value)),
-        _ => unsigned_spoken(&words).map(f64::from),
-    }
+    let (sign, words) = match words.as_slice() {
+        ["minus" | "negative", rest @ ..] => (-1.0, rest),
+        rest => (1.0, rest),
+    };
+    let value = match words {
+        ["half"] | ["a", "half"] => {
+            if has_unit {
+                0.5
+            } else {
+                50.0
+            }
+        }
+        _ => f64::from(unsigned_spoken(words)?),
+    };
+    Some(sign * value)
 }
 
 fn unsigned_spoken(words: &[&str]) -> Option<u16> {
     match words {
-        ["half"] | ["a", "half"] => Some(50),
         [unit, "hundred", rest @ ..] => {
             let hundreds = one_to_nine(unit)? * 100;
             let tail = match rest {
@@ -138,6 +148,9 @@ mod tests {
             ("one hundred", 100.0),
             ("half", 50.0),
             ("a half", 50.0),
+            ("half percent", 0.5),
+            ("a half percent", 0.5),
+            ("half%", 0.5),
         ] {
             assert_eq!(parse_percent(text).unwrap().get(), expected, "{text}");
         }
@@ -158,6 +171,9 @@ mod tests {
             "fifty ten",
             "-twenty",
             "seventy--five",
+            "three quarters",
+            "one and a half percent",
+            "1/2%",
         ] {
             assert_eq!(parse_percent(text), Err(NumberError::Invalid), "{text}");
         }

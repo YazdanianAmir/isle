@@ -1,0 +1,385 @@
+{
+  "version": 1,
+  "examples": [
+    {
+      "text": "Start GNOME Text Editor",
+      "category": "direct",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "GNOME Text Editor", "desktop_id": "org.gnome.TextEditor.desktop"}}}
+    },
+    {
+      "text": "Exit GNOME Text Editor!",
+      "category": "direct",
+      "expected": {"outcome": "recognized", "intention": {"intent": "close_app", "application": {"display_name": "GNOME Text Editor", "desktop_id": "org.gnome.TextEditor.desktop"}}}
+    },
+    {
+      "text": "Lock this session.",
+      "category": "direct",
+      "expected": {"outcome": "recognized", "intention": {"intent": "lock_screen"}}
+    },
+    {
+      "text": "Show the screenshot interface.",
+      "category": "direct",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_screenshot_interface"}}
+    },
+    {
+      "text": "Would you launch GNOME Text Editor, please?",
+      "category": "polite",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "GNOME Text Editor", "desktop_id": "org.gnome.TextEditor.desktop"}}}
+    },
+    {
+      "text": "Please, close the web browser for me.",
+      "category": "polite",
+      "expected": {"outcome": "recognized", "intention": {"intent": "close_app", "application": {"display_name": "Firefox", "desktop_id": "org.mozilla.firefox.desktop"}}}
+    },
+    {
+      "text": "Will you take a screenshot for me, please?",
+      "category": "polite",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_screenshot_interface"}}
+    },
+    {
+      "text": "Would you lock the screen, please?",
+      "category": "polite",
+      "expected": {"outcome": "recognized", "intention": {"intent": "lock_screen"}}
+    },
+    {
+      "text": "COULD YOU PLEASE BRING UP THE WEB BROWSER!",
+      "category": "variation",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "Firefox", "desktop_id": "org.mozilla.firefox.desktop"}}}
+    },
+    {
+      "text": "Could you please turn down the audio for me?",
+      "category": "variation",
+      "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "decrease"}}}
+    },
+    {
+      "text": "Can you please make the display dimmer for me?",
+      "category": "variation",
+      "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "decrease"}}}
+    },
+    {
+      "text": "Please switch the dark theme on for me.",
+      "category": "variation",
+      "expected": {"outcome": "recognized", "intention": {"intent": "dark_mode", "state": "enable"}}
+    },
+    {
+      "text": "Launch flight deck, please.",
+      "category": "alias",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "Nightjar Console", "desktop_id": "org.example.Nightjar.desktop"}}}
+    },
+    {
+      "text": "Could you quit the text editor for me?",
+      "category": "alias",
+      "expected": {"outcome": "recognized", "intention": {"intent": "close_app", "application": {"display_name": "GNOME Text Editor", "desktop_id": "org.gnome.TextEditor.desktop"}}}
+    },
+    {
+      "text": "Please start cpp sketch.",
+      "category": "alias",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "C++ Sketch", "desktop_id": "org.example.CppSketch.desktop"}}}
+    },
+    {
+      "text": "Bring up Nightjar Console.",
+      "category": "new_app",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "Nightjar Console", "desktop_id": "org.example.Nightjar.desktop"}}}
+    },
+    {
+      "text": "Launch org.example.CppSketch.desktop!",
+      "category": "new_app",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "C++ Sketch", "desktop_id": "org.example.CppSketch.desktop"}}}
+    },
+    {
+      "text": "Close org.example.Nightjar.desktop.",
+      "category": "new_app",
+      "expected": {"outcome": "recognized", "intention": {"intent": "close_app", "application": {"display_name": "Nightjar Console", "desktop_id": "org.example.Nightjar.desktop"}}}
+    },
+    {
+      "text": "Open Cut or Keep.",
+      "category": "entity_guard_words",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "Cut or Keep", "desktop_id": "org.example.CutOrKeep.desktop"}}}
+    },
+    {
+      "text": "Would you open Why Not Studio?",
+      "category": "entity_guard_words",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "Why Not Studio", "desktop_id": "org.example.WhyNot.desktop"}}}
+    },
+    {
+      "text": "Start Yes But No.",
+      "category": "entity_guard_words",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "Yes But No.", "desktop_id": "org.example.YesNo.desktop"}}}
+    },
+    {
+      "text": "Close Cut or Keep, please.",
+      "category": "entity_guard_words",
+      "expected": {"outcome": "recognized", "intention": {"intent": "close_app", "application": {"display_name": "Cut or Keep", "desktop_id": "org.example.CutOrKeep.desktop"}}}
+    },
+    {
+      "text": "Adjust the display brightness to ninety-one percent.",
+      "category": "spoken_level",
+      "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "set", "level": 91}}}
+    },
+    {
+      "text": "Set the audio at half percent.",
+      "category": "spoken_level",
+      "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "set", "level": 0.5}}}
+    },
+    {
+      "text": "Change screen brightness to a half.",
+      "category": "spoken_level",
+      "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "set", "level": 50}}}
+    },
+    {
+      "text": "Would you turn up the volume to thirty-four percent, please?",
+      "category": "spoken_level",
+      "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "set", "level": 34}}}
+    },
+    {
+      "text": "Turn screen brightness up to 67.5%.",
+      "category": "absolute",
+      "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "set", "level": 67.5}}}
+    },
+    {
+      "text": "Turn the sound down to 12% for me.",
+      "category": "absolute",
+      "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "set", "level": 12}}}
+    },
+    {
+      "text": "Set display brightness at 100 percent.",
+      "category": "absolute",
+      "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "set", "level": 100}}}
+    },
+    {
+      "text": "Reduce the sound, please.",
+      "category": "relative",
+      "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "decrease"}}}
+    },
+    {
+      "text": "Turn up the sound.",
+      "category": "relative",
+      "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "increase"}}}
+    },
+    {
+      "text": "Lower screen brightness for me.",
+      "category": "relative",
+      "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "decrease"}}}
+    },
+    {
+      "text": "Make the display brighter, please.",
+      "category": "relative",
+      "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "increase"}}}
+    },
+    {
+      "text": "Deactivate the dark theme.",
+      "category": "opposites",
+      "expected": {"outcome": "recognized", "intention": {"intent": "dark_mode", "state": "disable"}}
+    },
+    {
+      "text": "Activate the dark theme.",
+      "category": "opposites",
+      "expected": {"outcome": "recognized", "intention": {"intent": "dark_mode", "state": "enable"}}
+    },
+    {
+      "text": "Switch Do Not Disturb off for me.",
+      "category": "opposites",
+      "expected": {"outcome": "recognized", "intention": {"intent": "dnd", "state": "disable"}}
+    },
+    {
+      "text": "Would you activate DND for me?",
+      "category": "opposites",
+      "expected": {"outcome": "recognized", "intention": {"intent": "dnd", "state": "enable"}}
+    },
+    {
+      "text": "I'd like to use Nightjar Console.",
+      "category": "out_of_grammar",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "Nightjar Console", "desktop_id": "org.example.Nightjar.desktop"}}}
+    },
+    {
+      "text": "Get C++ Sketch running for me.",
+      "category": "out_of_grammar",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_app", "application": {"display_name": "C++ Sketch", "desktop_id": "org.example.CppSketch.desktop"}}}
+    },
+    {
+      "text": "Could you dial the volume back?",
+      "category": "out_of_grammar",
+      "expected": {"outcome": "recognized", "intention": {"intent": "volume", "adjustment": {"kind": "decrease"}}}
+    },
+    {
+      "text": "Please dim the display.",
+      "category": "out_of_grammar",
+      "expected": {"outcome": "recognized", "intention": {"intent": "brightness", "adjustment": {"kind": "decrease"}}}
+    },
+    {
+      "text": "Put the computer in dark mode.",
+      "category": "out_of_grammar",
+      "expected": {"outcome": "recognized", "intention": {"intent": "dark_mode", "state": "enable"}}
+    },
+    {
+      "text": "Can you show me the screen capture controls?",
+      "category": "out_of_grammar",
+      "expected": {"outcome": "recognized", "intention": {"intent": "open_screenshot_interface"}}
+    },
+    {
+      "text": "Secure this session, please.",
+      "category": "out_of_grammar",
+      "expected": {"outcome": "recognized", "intention": {"intent": "lock_screen"}}
+    },
+    {
+      "text": "Is the dark theme already active?",
+      "category": "informational",
+      "expected": {"outcome": "rejected", "reason": "informational_question"}
+    },
+    {
+      "text": "Where is the screenshot tool?",
+      "category": "informational",
+      "expected": {"outcome": "rejected", "reason": "informational_question"}
+    },
+    {
+      "text": "Could you show me how to launch Nightjar Console?",
+      "category": "informational",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "Would Firefox open on sign-in?",
+      "category": "informational",
+      "expected": {"outcome": "rejected", "reason": "informational_question"}
+    },
+    {
+      "text": "Never start Nightjar Console.",
+      "category": "negation",
+      "expected": {"outcome": "rejected", "reason": "negated"}
+    },
+    {
+      "text": "Please don't close Cut or Keep.",
+      "category": "negation",
+      "expected": {"outcome": "rejected", "reason": "negated"}
+    },
+    {
+      "text": "Would you please not enable Do Not Disturb?",
+      "category": "negation",
+      "expected": {"outcome": "rejected", "reason": "negated"}
+    },
+    {
+      "text": "Lock the screen, but no, don't.",
+      "category": "negation",
+      "expected": {"outcome": "rejected", "reason": "negated"}
+    },
+    {
+      "text": "Suppose I turned dark mode off.",
+      "category": "hypothetical",
+      "expected": {"outcome": "rejected", "reason": "quoted_or_reported"}
+    },
+    {
+      "text": "If I were to lock this session, would music keep playing?",
+      "category": "hypothetical",
+      "expected": {"outcome": "rejected", "reason": "quoted_or_reported"}
+    },
+    {
+      "text": "Imagine I started GNOME Text Editor.",
+      "category": "hypothetical",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "The help page reads “turn the sound down”.",
+      "category": "reported",
+      "expected": {"outcome": "rejected", "reason": "quoted_or_reported"}
+    },
+    {
+      "text": "A colleague asked me to open Nightjar Console.",
+      "category": "reported",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "The instruction was to turn down the audio.",
+      "category": "reported",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "Open Nightjar Console or C++ Sketch.",
+      "category": "ambiguous",
+      "expected": {"outcome": "ambiguous", "ambiguity": {"kind": "alternatives"}}
+    },
+    {
+      "text": "Would you open editor for me?",
+      "category": "ambiguous",
+      "expected": {"outcome": "ambiguous", "ambiguity": {"kind": "applications", "candidates": [{"display_name": "Example Code", "desktop_id": "example-code.desktop"}, {"display_name": "GNOME Text Editor", "desktop_id": "org.gnome.TextEditor.desktop"}]}}
+    },
+    {
+      "text": "Launch Nightjar Console, then lock the session.",
+      "category": "compound",
+      "expected": {"outcome": "rejected", "reason": "compound_request"}
+    },
+    {
+      "text": "Please set volume to twelve percent and turn brightness up.",
+      "category": "compound",
+      "expected": {"outcome": "rejected", "reason": "compound_request"}
+    },
+    {
+      "text": "Switch dark theme on; open Cut or Keep.",
+      "category": "compound",
+      "expected": {"outcome": "rejected", "reason": "compound_request"}
+    },
+    {
+      "text": "Set the audio to one hundred and twelve percent.",
+      "category": "parameter_validation",
+      "expected": {"outcome": "rejected", "reason": "level_out_of_range"}
+    },
+    {
+      "text": "Turn brightness down to minus ten percent.",
+      "category": "parameter_validation",
+      "expected": {"outcome": "rejected", "reason": "level_out_of_range"}
+    },
+    {
+      "text": "Set the display brightness to one third.",
+      "category": "parameter_validation",
+      "expected": {"outcome": "rejected", "reason": "invalid_level"}
+    },
+    {
+      "text": "Please open a fictional app called Neptune Radio.",
+      "category": "parameter_validation",
+      "expected": {"outcome": "rejected", "reason": "unknown_application"}
+    },
+    {
+      "text": "Would you set the sound to, please?",
+      "category": "parameter_validation",
+      "expected": {"outcome": "missing_parameters", "parameter": "level"}
+    },
+    {
+      "text": "Find an Italian restaurant nearby.",
+      "category": "unsupported",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "What will the weather be on Sunday?",
+      "category": "unsupported",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "Write a limerick about a sleepy dog.",
+      "category": "unsupported",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "I'd like to browse the internet.",
+      "category": "unsupported",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "It's too loud in here.",
+      "category": "unsupported",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "I need fewer distractions.",
+      "category": "unsupported",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "Let's get some work done.",
+      "category": "unsupported",
+      "expected": {"outcome": "unsupported"}
+    },
+    {
+      "text": "Lower the sound by eight percentage points.",
+      "category": "unsupported",
+      "expected": {"outcome": "unsupported"}
+    }
+  ]
+}

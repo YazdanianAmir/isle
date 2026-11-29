@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use std::borrow::Cow;
+
 use crate::{
     catalog::{Catalog, Resolution},
     intent::{Adjustment, Intent, SwitchState},
@@ -11,16 +13,21 @@ use crate::{
 
 /// Conservative checks for obvious English cases, independent of the engine.
 /// A request passing these checks still needs whole-utterance interpretation.
-pub(crate) fn request_guard(text: &str) -> Option<RecognitionOutcome> {
-    let normalized = text.to_lowercase().replace('’', "'");
-    let words: Vec<_> = normalized
-        .split(|ch: char| !ch.is_alphanumeric() && ch != '\'')
-        .filter(|word| !word.is_empty())
-        .collect();
+pub(crate) fn request_guard(
+    text: &str,
+    known_app: Option<&str>,
+    dnd: bool,
+) -> Option<RecognitionOutcome> {
+    let directive = without_known_app(text, known_app);
+    let normalized = directive.to_lowercase().replace('’', "'");
+    let words = words(&normalized).collect::<Vec<_>>();
 
-    let negation = words
-        .iter()
-        .any(|word| matches!(*word, "not" | "never" | "cannot") || word.ends_with("n't"));
+    // "Do Not Disturb" is the name of a setting when the candidate targets it.
+    let negation = words.iter().enumerate().any(|(i, word)| match *word {
+        "not" => !(dnd && i > 0 && words[i - 1] == "do" && words.get(i + 1) == Some(&"disturb")),
+        "never" | "cannot" => true,
+        _ => word.ends_with("n't"),
+    });
     if negation {
         return rejected(Rejection::Negated);
     }
@@ -48,11 +55,11 @@ pub(crate) fn request_guard(text: &str) -> Option<RecognitionOutcome> {
                 | "will")
         )
     );
-    if !polite && (question || text.contains('?')) {
+    if !polite && (question || directive.contains('?')) {
         return rejected(Rejection::InformationalQuestion);
     }
 
-    if text.contains(['"', '“', '”'])
+    if directive.contains(['"', '“', '”'])
         || matches!(
             words.as_slice(),
             ["if" | "suppose", ..] | ["someone", "told", ..]
@@ -61,35 +68,12 @@ pub(crate) fn request_guard(text: &str) -> Option<RecognitionOutcome> {
         return rejected(Rejection::QuotedOrReported);
     }
 
-    let directive = |word: &str| {
-        matches!(
-            word,
-            "open"
-                | "close"
-                | "launch"
-                | "start"
-                | "quit"
-                | "set"
-                | "turn"
-                | "enable"
-                | "disable"
-                | "increase"
-                | "decrease"
-                | "mute"
-                | "unmute"
-                | "lock"
-                | "screenshot"
-                | "up"
-                | "down"
-                | "on"
-                | "off"
-        )
-    };
     if text.contains(';')
         || words.iter().any(|word| matches!(*word, "then" | "but"))
-        || words
+        || self::words(&text.to_lowercase())
+            .collect::<Vec<_>>()
             .windows(2)
-            .any(|pair| pair[0] == "and" && directive(pair[1]))
+            .any(|pair| pair[0] == "and" && directive_word(pair[1]))
     {
         return rejected(Rejection::CompoundRequest);
     }
@@ -101,6 +85,50 @@ pub(crate) fn request_guard(text: &str) -> Option<RecognitionOutcome> {
     }
 
     None
+}
+
+fn words(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|ch: char| !ch.is_alphanumeric() && ch != '\'')
+        .filter(|word| !word.is_empty())
+}
+
+fn directive_word(word: &str) -> bool {
+    matches!(
+        word,
+        "open"
+            | "close"
+            | "launch"
+            | "start"
+            | "quit"
+            | "set"
+            | "turn"
+            | "enable"
+            | "disable"
+            | "increase"
+            | "decrease"
+            | "mute"
+            | "unmute"
+            | "lock"
+            | "screenshot"
+            | "up"
+            | "down"
+            | "on"
+            | "off"
+    )
+}
+
+// Protect only an exact catalog match borrowed from this occurrence in the input.
+// A detached string with the same spelling gives no evidence of its location.
+fn without_known_app<'a>(text: &'a str, app: Option<&str>) -> Cow<'a, str> {
+    if let Some(app) = app
+        && let Some(start) = (app.as_ptr() as usize).checked_sub(text.as_ptr() as usize)
+        && let Some(end) = start.checked_add(app.len())
+        && text.get(start..end) == Some(app)
+    {
+        Cow::Owned(format!("{} appname {}", &text[..start], &text[end..]))
+    } else {
+        Cow::Borrowed(text)
+    }
 }
 
 fn rejected(reason: Rejection) -> Option<RecognitionOutcome> {

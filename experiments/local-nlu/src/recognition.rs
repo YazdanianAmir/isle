@@ -30,11 +30,14 @@ pub enum Candidate<'a> {
 }
 
 /// A recognizer can decline to classify or indicate competing intentions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Proposal<'a> {
     NoMatch,
     Ambiguous,
     Candidate(Candidate<'a>),
+    /// Whole patterns that overlap. Slot validation can rule out an unbound
+    /// application or an unparseable level before deciding whether they conflict.
+    Matches(Vec<Candidate<'a>>),
 }
 
 /// The comparison boundary. An engine can borrow slots directly from the request.
@@ -86,28 +89,72 @@ pub enum RecognitionOutcome {
     Rejected { reason: Rejection },
 }
 
-/// Apply common request guards, then resolve and validate the proposed parameters.
+/// Resolve proposed parameters and apply request guards around known entity spans.
 pub fn recognize(
     engine: &(impl IntentRecognizer + ?Sized),
     text: &str,
     catalog: &Catalog,
 ) -> RecognitionOutcome {
-    if let Some(outcome) = request_guard(text) {
-        return outcome;
-    }
-
-    let candidate = match engine.propose(text) {
-        Proposal::NoMatch => return RecognitionOutcome::Unsupported,
-        Proposal::Ambiguous => {
-            return RecognitionOutcome::Ambiguous {
-                ambiguity: Ambiguity::Intent,
-            };
+    match engine.propose(text) {
+        Proposal::NoMatch => {
+            request_guard(text, None, false).unwrap_or(RecognitionOutcome::Unsupported)
         }
-        Proposal::Candidate(candidate) => candidate,
-    };
-
-    match validate(candidate, catalog) {
-        Ok(intention) => RecognitionOutcome::Recognized { intention },
-        Err(outcome) => outcome,
+        Proposal::Ambiguous => request_guard(text, None, false).unwrap_or(intent_ambiguity()),
+        Proposal::Candidate(candidate) => resolve_matches([candidate], text, catalog),
+        Proposal::Matches(candidates) => resolve_matches(candidates, text, catalog),
     }
+}
+
+fn intent_ambiguity() -> RecognitionOutcome {
+    RecognitionOutcome::Ambiguous {
+        ambiguity: Ambiguity::Intent,
+    }
+}
+
+fn resolve_matches<'a>(
+    candidates: impl IntoIterator<Item = Candidate<'a>>,
+    text: &str,
+    catalog: &Catalog,
+) -> RecognitionOutcome {
+    let mut matched = None;
+    let mut fallback = None;
+    for candidate in candidates {
+        let result = validate(candidate, catalog);
+        let dnd = matches!(candidate, Candidate::Dnd(_));
+        let app = match candidate {
+            Candidate::OpenApp(name) | Candidate::CloseApp(name) => Some(name),
+            _ => None,
+        };
+        if let Err(
+            outcome @ (RecognitionOutcome::MissingParameters { .. }
+            | RecognitionOutcome::Rejected {
+                reason: Rejection::UnknownApplication | Rejection::InvalidLevel,
+            }),
+        ) = result
+        {
+            if !matches!(
+                fallback,
+                Some((RecognitionOutcome::MissingParameters { .. }, _))
+            ) {
+                fallback = Some((outcome, dnd));
+            }
+            continue;
+        }
+
+        let outcome = request_guard(text, app, dnd).unwrap_or(match result {
+            Ok(intention) => RecognitionOutcome::Recognized { intention },
+            Err(outcome) => outcome,
+        });
+        if matched
+            .as_ref()
+            .is_some_and(|previous| *previous != outcome)
+        {
+            return intent_ambiguity();
+        }
+        matched = Some(outcome);
+    }
+    matched.unwrap_or_else(|| {
+        let (outcome, dnd) = fallback.unwrap_or((RecognitionOutcome::Unsupported, false));
+        request_guard(text, None, dnd).unwrap_or(outcome)
+    })
 }

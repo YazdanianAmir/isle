@@ -111,3 +111,20 @@ fn competing_intents_have_their_own_outcome() {
         }
     );
 }
+
+#[test]
+fn valid_parameters_do_not_prove_the_engine_understood_the_request() {
+    use isle_local_nlu::grammar::GrammarRecognizer;
+
+    let catalog = catalog();
+    for text in ["Tell me a joke.", "Could you explain why Firefox is slow?"] {
+        assert!(matches!(
+            recognize(&OvereagerEngine, text, &catalog),
+            RecognitionOutcome::Recognized { .. }
+        ));
+        assert_eq!(
+            recognize(&GrammarRecognizer, text, &catalog),
+            RecognitionOutcome::Unsupported
+        );
+    }
+}

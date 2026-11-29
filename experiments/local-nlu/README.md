@@ -1,6 +1,6 @@
 # Isle local NLU experiment
 
-This standalone Rust CLI exercises the text recognition framework from [Milestone 1](docs/architecture.md). Its only engine, `test`, accepts a small fixture command syntax. The CLI produces a recognition report and has no desktop executor, provider, microphone, or model loader.
+This standalone Rust CLI implements a deterministic English grammar for the eight desktop action families in the [architecture investigation](docs/architecture.md). It has two engines. Choose `grammar` for natural-language requests or `test` for the original fixture syntax and infrastructure regressions. The CLI reports recognition outcomes and has no desktop executor, provider, microphone, or model loader.
 
 ## Build and verify
 
@@ -15,32 +15,36 @@ cargo +1.88.0 test --locked --offline
 cargo +1.88.0 build --locked --offline --release
 ```
 
-The two direct dependencies are Serde for typed JSON records and `serde_json` for reading and writing them. The CLI uses the Rust standard library for arguments and I/O. The binary reads the supplied request and an optional catalog file. It writes JSON to stdout and does not keep a session or store requests. The JSON includes the original request, so redirecting stdout can retain it.
+The two direct dependencies are Serde for typed JSON records and `serde_json` for reading and writing them. The CLI uses the Rust standard library for arguments, I/O, and grammar matching. The binary reads the supplied request, an optional catalog file and, for `evaluate`, the named dataset. It writes JSON to stdout and does not keep a session or store requests. The output may include the original request, so redirecting stdout can retain it.
 
 On Linux with unprivileged network namespaces enabled, run the built binary in a fresh namespace to repeat the offline smoke test.
 
 ```sh
-unshare -Urn target/release/isle-local-nlu recognize "open Firefox"
+unshare -Urn target/release/isle-local-nlu --engine grammar recognize "Could you bring up Firefox?"
 ```
 
-## Try the fixture engine
+## Recognize requests
 
 ```sh
-target/release/isle-local-nlu --engine test recognize "open Firefox"
-target/release/isle-local-nlu recognize "brightness set seventy-five percent"
-target/release/isle-local-nlu --catalog fixtures/applications.json recognize "open editor"
-target/release/isle-local-nlu interactive
-printf '%s\n' 'dnd off' 'volume set 150%' 'How do I open Firefox?' |
-  target/release/isle-local-nlu interactive
+target/release/isle-local-nlu --engine grammar recognize "Could you bring up Firefox?"
+target/release/isle-local-nlu --engine grammar recognize "Turn the volume down to twenty percent."
+target/release/isle-local-nlu --engine grammar recognize "Open Firefox or Chrome."
+target/release/isle-local-nlu --engine grammar interactive
+printf '%s\n' 'Turn on Do Not Disturb.' 'Set volume to 150%.' 'How do I open Firefox?' |
+  target/release/isle-local-nlu --engine grammar interactive
 ```
 
 A successful recognition produces a single JSON record.
 
 ```json
-{"engine":"test","input":"open Firefox","outcome":"recognized","intention":{"intent":"open_app","application":{"display_name":"Firefox","desktop_id":"org.mozilla.firefox.desktop"}}}
+{"engine":"grammar","input":"Could you bring up Firefox?","outcome":"recognized","intention":{"intent":"open_app","application":{"display_name":"Firefox","desktop_id":"org.mozilla.firefox.desktop"}}}
 ```
 
 `interactive` reads one request per line until EOF (Ctrl+D in a terminal). Prompts go to stderr only when stdin is a terminal. Each request emits JSON on stdout with one of five outcomes. `recognized` includes the typed intention, `ambiguous` includes the kind of ambiguity, `missing_parameters` names the first required parameter, and `rejected` includes the reason. `unsupported` indicates no engine match. Recognition outcomes exit successfully. Invalid usage, invalid catalogs and I/O failures are CLI errors with nonzero exit status.
+
+## Fixture engine
+
+`--engine test` remains the default for compatibility. For example, run `target/release/isle-local-nlu --engine test recognize "open Firefox"`.
 
 | Fixture syntax | Meaning |
 |---|---|
@@ -50,24 +54,53 @@ A successful recognition produces a single JSON record.
 | `dark_mode on`, `dark_mode off`, `dnd on`, `dnd off` | Request an explicit setting state. |
 | `screenshot`, `lock` | Propose opening the screenshot interface or locking the screen. |
 
-Use the literal fixture syntax without sentence punctuation. Level slots accept decimal digits, optional `%` or `percent`, English cardinals such as `one hundred` and `fifty-two`, and `half` or `a half`. A bare decimal is a percent level. Relative requests have one direction and no amount. The parser distinguishes malformed values from values outside the allowed range.
+Use the literal fixture syntax without sentence punctuation. Both engines' level slots accept decimal digits, optional `%` or `percent`, and English cardinals such as `one hundred` and `fifty-two`. A bare decimal is a percent level. `Half` and `a half` mean 50% of the scale. `Half percent` and `a half percent` mean 0.5%. Other fractions are unsupported. Relative requests have one direction and no amount. A target expressed as “down to 20%” is absolute, while “down by 20%” has no fixed-step interpretation.
 
 ## Catalog and fixture data
 
 Pass `--catalog FILE` before the command to use a JSON array like [applications.json](fixtures/applications.json). Entries require a nonempty `display_name` and a unique `desktop_id` ending in `.desktop`. `aliases` defaults to empty and `running` defaults to false. An exact normalized ID takes precedence. Other matches use the exact normalized display name and aliases, with case and whitespace normalized. If more than one match remains after filtering for running apps on a close request, the result lists the candidates. The returned name and ID retain their catalog spelling.
 
-[smoke.json](fixtures/smoke.json) is a version 1 fixture file. Each example has `text`, `category`, and the complete `expected` outcome. Add an example by copying a record and updating those fields, then run `cargo +1.88.0 test --locked --offline`. The test loads the file and checks the entire typed result, including parameters. These hand-written fixtures exercise the framework under the test syntax. Future training, calibration and held-out evaluation data will need separate splits.
+[smoke.json](fixtures/smoke.json) keeps the 30 original framework fixtures. Each version 1 example has `text`, `category`, and the complete `expected` outcome. Add fixture syntax regressions there and add grammar development cases in [tests/grammar.rs](tests/grammar.rs). The tests check the entire typed outcome, including parameters. Keep development cases separate from the evaluation dataset.
 
-## Code and future mapping
+## Grammar and validation
 
-- [recognition.rs](src/recognition.rs) defines the `IntentRecognizer` trait and `Proposal` enum. A trait defines a shared method contract across engines. Each proposal has a known shape and can borrow a slot as `&str` from the input. The lifetime annotation ties that slot to the request, so the borrow cannot outlive it.
-- [validation.rs](src/validation.rs) screens the full text and binds the proposed slots using [catalog.rs](src/catalog.rs) and [number.rs](src/number.rs). [intent.rs](src/intent.rs) defines the final enums. Exhaustive matching forces a new intent to be handled explicitly. The private `Percent` field requires a range-checked conversion. A result owns resolved identifiers and names, so it can outlive the request and catalog borrow.
-- `Result` carries a value or an error for parsing and I/O. `RecognitionOutcome` describes expected domain outcomes, including declines that are normal during interactive use. [dataset.rs](src/dataset.rs) loads typed expected outcomes, and [main.rs](src/main.rs) handles CLI I/O and serializes reports.
+Each rule in [grammar.rs](src/grammar.rs) is a typed intent form and a sequence of phrase fragments. Each fragment lists literal alternatives, and an empty alternative makes it optional. Volume and brightness nouns, verbs, articles, and polite phrasing are reusable. This design takes inspiration from HassIL's alternatives, optional phrases, slots, and reusable rules. Isle's rules and examples were written for this experiment. [HassIL](https://github.com/OHF-Voice/hassil) · [Home Assistant intents](https://github.com/OHF-Voice/intents)
+
+The matcher tracks reachable token positions after each fragment and merges equivalent paths. It matches from the start through the end of the command, after accounting for permitted polite prefixes and suffixes. It caps input at 512 bytes after trimming and 48 whitespace-delimited tokens. Application and absolute-level forms bind the remainder to their one typed slot. The matcher borrows the original substring with its spelling, whitespace, and internal punctuation. It considers sentence-ending punctuation and commas before polite suffixes as framing while also testing punctuation-preserving app spans.
+
+The [recognizer interface](src/recognition.rs) passes candidates to [shared validation](src/validation.rs). Unbound app spans and unparseable level spans can be ruled out when another match binds successfully. Equivalent validated outcomes merge. Distinct surviving matches yield ambiguity. For example, opening a cataloged app actually named “Screenshot Tool” competes with opening GNOME's screenshot interface.
+
+Known app names matched to an original input span can contain words such as “not,” “or,” and “but.” The shared guards check those words outside the known span and retain coarse checks for explicit clause boundaries. They can miss paraphrases or reject benign requests. The tests show that an overeager engine can still propose an app with valid parameters for an unrelated request. The grammar itself supplies the directive evidence here. [Engine boundary tests](tests/framework.rs)
 
 Keep action mapping in a later adapter downstream of validation. For `open_app` and `close_app`, a stable ID should be looked up exactly at dispatch time. For `volume` and `brightness`, pass the requested level or map the relative enum to `up` or `down`, currently one 10-percentage-point step. Isle's brightness adapter floors applied levels at 1% even when the requested level is 0%. A positive volume assignment can unmute output. `dark_mode` and `dnd` need explicit `on: true` or `on: false`. The screenshot intention maps to opening GNOME's screenshot interface, and the lock intention maps to the existing lock request. Execution and confirmed completion are outside this experiment.
 
-## Limits and Milestone 3
+## Evaluation
 
-The shared request checks conservatively flag explicit English negation, common question forms, some quoted, hypothetical or reported wording, explicit alternatives, and obvious compound requests. Their marker-based rules can miss paraphrases and reject innocent app names or text. A polite prefix only lets a request reach the engine. It gives no assurance that the rest of the request is a directive.
+```sh
+target/release/isle-local-nlu --engine grammar \
+  --catalog datasets/grammar-applications.json \
+  evaluate datasets/grammar-evaluation.json
+```
 
-Build the next recognizer as a data-driven, whole-utterance grammar that proposes the same typed candidates and borrows exact slot spans. Add tests for natural paraphrases, polite requests, clause boundaries and questions that resemble commands. Keep the smoke fixtures for infrastructure regressions and create separate held-out paraphrase families for measuring recognition.
+The runner prints JSON totals, counts by category, each mismatch, and warm latency. Exact matches require the same outcome and fields, including application IDs, levels and rejection reasons. Incorrect acceptance includes a wrong accepted intent or parameters and any action accepted on a non-action label. Incorrect rejection means an expected action received a non-action outcome. Unsupported rejection counts any non-action outcome on examples labeled `unsupported`.
+
+The 76 evaluation requests were authored with Codex for this experiment after the recognition code was frozen, without using its predictions. They include supported combinations, new app names, deliberately uncovered phrase families and challenging non-actions. The author knew the baseline coverage, and some cases were deliberately selected to test it. These are written requests, with no independent contributor data or real speech. Keep the current dataset as a comparison snapshot. If results inform tuning, collect a fresh held-out set for the next evaluation. [Evaluation requests](datasets/grammar-evaluation.json) · [Evaluation catalog](datasets/grammar-applications.json)
+
+| Metric | Observed result |
+|---|---:|
+| Exact expected-outcome matches | 67 / 76 (88.2%) |
+| Correct intent and parameters among expected actions | 37 / 44 (84.1%) |
+| Incorrect acceptances | 0 / 76 |
+| Expected actions with a non-action outcome | 7 / 44 |
+| Requests labeled unsupported that produced no action | 12 / 12 |
+| Warm median / P95 | 3.332 µs / 10.992 µs |
+
+All seven incorrectly rejected actions use the uncovered phrase families, such as “Could you dial the volume back?” and “Please dim the display.” Two other mismatches were questions that received a different non-action label. Zero observed incorrect acceptances describes this finite set only.
+
+Timing used Rust 1.88.0 in the release profile on Fedora Silverblue 45 x86-64, Intel Core i7-12800H, with 20 logical CPUs and 31.0 GiB RAM. The recognizer ran on one thread and collected 1,520 in-process timing samples over 20 passes after scoring. Timings include shared validation and exclude dataset loading, serialization and process startup.
+
+## Limits and Model2Vec comparison
+
+The grammar covers explicit English directives within these phrase families. Indirect observations such as “It's too loud in here,” pronoun-dependent requests, unfamiliar wording, and requests with unsupported adjustment amounts can remain unresolved. Exact catalog lookup determines which application spans are plausible. The guards may still reject a literal app name containing a clause-like sequence, and their diagnostics may differ when a request triggers several checks.
+
+For the next milestone, compare a local semantic engine on the same covered and uncovered requests. Ground each proposed intent in the utterance, preserve original entity spans, and keep polarity and multi-action checks independent of the similarity score. Calibrate score and margin thresholds on separate validation data. Compare incorrect acceptance alongside correctly recognized coverage, with particular attention to opposing settings and negated or informational requests.
