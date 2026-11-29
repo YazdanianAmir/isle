@@ -251,6 +251,30 @@ class Collection:
                 self.add("typed")
 
 
+def transcript_correction(transcript, intended):
+    """Ask the speaker before using planned words as the spoken reference."""
+    if not intended or not intended.strip():
+        return input("Corrected transcript (optional, Enter skips): ")
+
+    use_intended = "Use intended utterance as correction"
+    manual = "Enter a manual correction"
+    keep = "Keep transcript without correction"
+    # Ignore casing, whitespace and terminal sentence punctuation only when
+    # choosing the menu default. Never normalize the stored transcript.
+    def comparison_key(text):
+        return " ".join(text.casefold().split()).rstrip(".!?")
+
+    default = keep if comparison_key(transcript) == comparison_key(intended) else use_intended
+    print("Intended utterance:", repr(intended))
+    print("Use the intended utterance only if it matches what you actually said.")
+    action = choose("Correction", (use_intended, manual, keep), default)
+    if action == use_intended:
+        return intended
+    if action == manual:
+        return input("Corrected transcript (optional, Enter skips): ")
+    return ""
+
+
 def voice_loop(args, collection):
     print("Spoken collection saves transcripts locally." if collection else
           "Voice dry run. Transcript saving is off.")
@@ -289,7 +313,7 @@ def voice_loop(args, collection):
                 speech = case["metadata"]["speech"]
                 speech.update(timing, pending=False, whisper=whisper.config)
                 collection.save()
-                corrected = input("Corrected transcript (optional, Enter skips): ")
+                corrected = transcript_correction(transcript, speech.get("intended_words"))
                 if corrected:
                     speech["corrected"] = corrected
                     collection.save()

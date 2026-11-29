@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Synthetic fixtures only. No microphone, personal samples or installed speech model."""
-from contextlib import ExitStack, redirect_stderr
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
+from copy import deepcopy
+import importlib.util
 import io
 import json
 import os
@@ -9,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from human_common import JsonProcess, ROOT, read_json
 from human_voice import Recorder, hear
@@ -115,7 +117,7 @@ for line in sys.stdin:
         self.assertEqual(pending["expected"]["intention"]["intent"], "lock_screen")
         self.assertTrue(pending["metadata"]["speech"]["pending"])
         self.assertEqual(pending["text"], "")
-        result = self.cli("voice", *voice, inputs="resume\n1\n\nLock my screen\nquit\n")
+        result = self.cli("voice", *voice, inputs="resume\n1\n\n2\nLock my screen\nquit\n")
         self.assertIn("Whisper transcript:", result.stdout)
         self.assertNotIn("automatic_eligible", result.stdout)
         completed = read_json(self.dataset)["examples"][0]
@@ -172,6 +174,74 @@ else:
         (self.directory / "isle/models/ggml-small-q8_0.bin").unlink()
         result = self.cli("voice", "--whisper", helper, "--engines", "grammar", status=1)
         self.assertIn("Installed Whisper model not found", result.stderr)
+
+
+class TranscriptCorrectionTests(unittest.TestCase):
+    """Test the actual collection loop without a microphone or Rust binary."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = importlib.util.spec_from_file_location("human_eval_cli", ROOT / "scripts/human-eval.py")
+        cls.cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.cli)
+
+    def collect(self, intended, transcript, replies, expected_correction=None):
+        speech = {"pending": True}
+        if intended is not None:
+            speech["intended_words"] = intended
+        expected = {"outcome": "recognized", "intention": {"intent": "lock_screen"}}
+        case = {"text": "", "expected": deepcopy(expected), "metadata": {"speech": speech}}
+        collection = Mock()
+        collection.add.return_value = case
+        saves = []
+        collection.save.side_effect = lambda: saves.append(deepcopy(case))
+        args = Mock(seconds=5)
+        timing = {"recording_ns": 1, "whisper_ns": 2}
+        with (patch.object(self.cli, "Recorder"),
+              patch.object(self.cli, "Whisper"),
+              patch.object(self.cli, "hear", return_value=(transcript, timing, 0)),
+              patch.object(self.cli, "Comparer") as comparer,
+              patch("builtins.input", side_effect=["add", "", *replies, "quit"]),
+              redirect_stdout(io.StringIO()) as stdout):
+            self.cli.voice_loop(args, collection)
+        comparer.assert_not_called()
+        self.assertEqual(len(saves), 2 if expected_correction is not None else 1)
+        self.assertNotIn("corrected", saves[0]["metadata"]["speech"])
+        for saved in saves:
+            self.assertEqual(saved["text"], transcript)
+            self.assertEqual(saved["expected"], expected)
+            self.assertFalse(saved["metadata"]["speech"]["pending"])
+        self.assertEqual(speech.get("corrected"), expected_correction)
+        if expected_correction is None:
+            self.assertNotIn("corrected", speech)
+        return stdout.getvalue()
+
+    def test_use_intended_explicitly(self):
+        self.collect("Lock my screen", "Look at my screen", ["1"], "Lock my screen")
+
+    def test_use_intended_as_default_for_mismatch(self):
+        self.collect("Lock my screen", "Look at my screen", [""], "Lock my screen")
+
+    def test_keep_as_default_for_case_whitespace_and_punctuation(self):
+        self.collect("Lock my screen?", "LOCK my\r\nscreen. ", [""])
+
+    def test_manual_correction_when_spoken_words_differ(self):
+        self.collect("Lock my screen", "Look the screen", ["2", "Lock the screen please"],
+                     "Lock the screen please")
+
+    def test_keep_mismatched_transcript_explicitly(self):
+        self.collect("Lock my screen", "Look at my screen", ["3"])
+
+    def test_empty_whisper_transcript_can_be_corrected(self):
+        self.collect("Lock my screen", "", ["1"], "Lock my screen")
+
+    def test_no_intended_words_keeps_original_prompt(self):
+        output = self.collect(None, "Look at my screen", ["Lock my screen"], "Lock my screen")
+        self.assertNotIn("Use intended utterance", output)
+        self.collect(None, "Lock my screen", [""])
+
+    def test_manual_correction_can_be_skipped(self):
+        self.collect("Lock my screen", "Look at my screen", ["2", ""])
 
 
 class RecorderTests(unittest.TestCase):
