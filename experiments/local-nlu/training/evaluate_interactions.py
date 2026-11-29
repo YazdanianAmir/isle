@@ -83,14 +83,15 @@ def matches(result, case, catalog):
 
 
 class Runner:
-    def __init__(self, native, validate, predict, catalog):
+    def __init__(self, native, validate, predict, catalog, *, policy=decide, session_factory=ChoiceSession):
         self.native, self.predict, self.catalog = native, predict, catalog
         self.validation_calls = 0
         def counted(query):
             self.validation_calls += 1
             return validate(query)
         self.validate = counted
-        self.session = ChoiceSession(catalog, counted)
+        self.policy = policy
+        self.session = session_factory(catalog, counted)
 
     def begin(self, text):
         start = perf_counter()
@@ -102,7 +103,7 @@ class Runner:
             m = self.predict(text)
             predictions.append(m)
             return m
-        row = self.session.begin(decide(native, get_model, self.catalog, self.validate))
+        row = self.session.begin(self.policy(native, get_model, self.catalog, self.validate))
         if len(predictions) != int(row['model_consulted']):
             raise ValueError('Unexpected model invocation count')
         return row, native, predictions[0] if predictions else None, (perf_counter()-start)*1000
@@ -202,7 +203,7 @@ def summarize(rows):
     return dict(counts=dict(counts), by_label={k:dict(v) for k,v in by_label.items()}, timings=timings)
 
 
-def main():
+def main(*, runner_factory=Runner, variant="v1", extra_sources=()):
     p = argparse.ArgumentParser(description=__doc__)
     for name in ('cases','model','gate-data','binary','catalog'):
         p.add_argument('--'+name, type=Path, required=True)
@@ -219,7 +220,7 @@ def main():
     paths['source/human_common.py'] = Path(__file__).resolve().parents[1]/'scripts/human_common.py'
     for f in args.model.iterdir():
         if f.is_file(): paths['model/'+f.name] = f
-    for name in ('evaluate_interactions.py','interactive_choice.py','verify_candidate_v2.py','verify_candidate.py','model.py','common.py'):
+    for name in ('evaluate_interactions.py','interactive_choice.py','verify_candidate_v2.py','verify_candidate.py','model.py','common.py', *extra_sources):
         paths['source/'+name] = Path(__file__).with_name(name)
     hashes = {k:digest(v) for k,v in paths.items()}
     predictor = None
@@ -233,13 +234,13 @@ def main():
     with ExitStack() as stack:
         native = worker(stack,args.binary,args.catalog,'compositional').request
         validate = worker(stack,args.binary,args.catalog,'grammar').request
-        runner = Runner(native,validate,predict,catalog)
+        runner = runner_factory(native,validate,predict,catalog)
         rows = [runner.evaluate(case) for case in cases]
         controls = runner.controls()
     if hashes != {k:digest(v) for k,v in paths.items()}:
         raise ValueError('Input artifacts changed during run')
-    report = {'schema':'isle-m9-automated-interactions-v1', 'provenance':'ai_authored_scripted_interactions', 'independent_human':False,
-              'limitations':'Reference choices are scripted oracle selections, not human decisions. No executor, no final authorization, no voice, no terminal-input UI testing. Labels provisional. Model consulted only on V2 fallback.',
+    report = {'schema':f'isle-m9-automated-interactions-{variant}', 'provenance':'ai_authored_scripted_interactions', 'independent_human':False,
+              'limitations':('Reference choices are scripted oracle selections, not human decisions. No executor, no final authorization, no voice, no terminal-input UI testing. Labels provisional. Model consulted only on ' + ('V2 fallback.' if variant == 'v1' else 'the configured fallback path.')),
               'sha256':hashes, **summarize(rows), 'controls':controls, 'rows':rows}
     print(json.dumps(report,indent=2,ensure_ascii=False,allow_nan=False))
     return 1 if report['counts']['incorrect_proposal'] or any(c['status'] != 'passed' for c in controls) else 0
