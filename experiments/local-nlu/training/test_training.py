@@ -10,7 +10,9 @@ import unittest
 from common import LOCAL, checked_split, digest, write_json
 from evaluate import latency_summary, legacy_label
 from metrics import candidates, freeze_threshold, score
+from model import load_model
 from prepare_dataset import audit, normalize, row
+from train import MINILM_SHA256, verify_minilm_encoder
 
 
 def example(text, family="family", label="volume_up"):
@@ -51,6 +53,26 @@ class DatasetTests(unittest.TestCase):
             path.write_text("[]", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "frozen manifest"):
                 checked_split(directory, "validation")
+
+
+class PretrainedTests(unittest.TestCase):
+    def test_minilm_rejects_missing_encoder_weights(self):
+        info = dict(missing_keys=["classifier.bias", "classifier.weight",
+                                  "bert.embeddings.word_embeddings.weight"],
+                    unexpected_keys=[], mismatched_keys=[], error_msgs=[])
+        with self.assertRaisesRegex(ValueError, "unexpected MiniLM loading result"):
+            verify_minilm_encoder(None, info, None)
+
+    @unittest.skipUnless((LOCAL / "milestone8.1c" / "pretrained" / "model.safetensors").exists(),
+                         "download the pinned MiniLM files to exercise checkpoint loading")
+    def test_minilm_loads_the_pinned_encoder_and_pooler(self):
+        source = LOCAL / "milestone8.1c" / "pretrained"
+        for name, sha256 in MINILM_SHA256.items():
+            self.assertEqual(digest(source / name), sha256)
+        model, info = load_model(source, pretrained=True, output_loading_info=True)
+        audit = verify_minilm_encoder(model, info, source / "model.safetensors")
+        self.assertEqual(audit["verified_bert_tensors"], 103)
+        self.assertEqual(audit["source_keys_without_trainable_parameter"], ["embeddings.position_ids"])
 
 
 class EvaluationTests(unittest.TestCase):

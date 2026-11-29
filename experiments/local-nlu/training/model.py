@@ -32,15 +32,17 @@ def tokenizer_for(directory):
     return BertTokenizerFast.from_pretrained(directory, local_files_only=True)
 
 
-def load_model(directory, *, pretrained=False):
+def load_model(directory, *, pretrained=False, output_loading_info=False):
     kwargs = {"local_files_only": True, "use_safetensors": True}
     if pretrained:
         kwargs.update(id2label=dict(enumerate(LABELS)),
                       label2id={label: i for i, label in enumerate(LABELS)})
-    model = BertForSequenceClassification.from_pretrained(directory, **kwargs).cpu()
+    loaded = BertForSequenceClassification.from_pretrained(
+        directory, output_loading_info=output_loading_info, **kwargs)
+    model = (loaded[0] if output_loading_info else loaded).cpu()
     if tuple(model.config.id2label.values()) != LABELS:
         raise ValueError("unexpected classifier labels")
-    return model
+    return (model, loaded[1]) if output_loading_info else model
 
 
 class Predictor:

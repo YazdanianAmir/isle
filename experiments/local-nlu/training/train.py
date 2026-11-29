@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Fine-tune one BERT-Tiny sequence classifier and freeze its validation gate."""
+"""Fine-tune a pinned BERT-family sequence classifier and freeze its validation gate."""
 import argparse
 import math
 from pathlib import Path
@@ -10,7 +10,32 @@ from time import perf_counter
 from common import LABELS, LOCAL, MAX_LENGTH, MODEL_SHA256, REVISION, SEED, checked_split, digest, write_json
 from metrics import freeze_threshold, score
 from model import Predictor, cpu_threads, load_model, peak_rss_kib, tokenizer_for, torch
+from safetensors import safe_open
 from transformers import get_linear_schedule_with_warmup
+
+
+MINILM_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+MINILM_SHA256 = {
+    "config.json": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41",
+    "model.safetensors": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db",
+    "special_tokens_map.json": "303df45a03609e4ead04bc3dc1536d0ab19b5358db685b6f3da123d05ec200e3",
+    "tokenizer.json": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+    "tokenizer_config.json": "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b",
+}
+
+
+def verify_minilm_encoder(model, loading_info, weights_path):
+    if (set(loading_info["missing_keys"]) != {"classifier.bias", "classifier.weight"}
+            or any(loading_info[key] for key in ("unexpected_keys", "mismatched_keys", "error_msgs"))):
+        raise ValueError(f"unexpected MiniLM loading result: {loading_info}")
+    parameters = dict(model.bert.named_parameters())
+    with safe_open(weights_path, framework="pt", device="cpu") as weights:
+        keys = set(weights.keys())
+        for name, parameter in parameters.items():
+            if name not in keys or not torch.equal(parameter.detach(), weights.get_tensor(name)):
+                raise ValueError(f"MiniLM parameter did not load exactly: {name}")
+    return dict(loading_info, verified_bert_tensors=len(parameters),
+                source_keys_without_trainable_parameter=sorted(keys - parameters.keys()))
 
 
 def collate_examples(rows, tokenizer):
@@ -61,6 +86,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=LOCAL / "data")
     parser.add_argument("--pretrained", type=Path, default=LOCAL / "setup" / "pretrained")
+    parser.add_argument("--pretrained-source", choices=("bert-tiny", "minilm"), default="bert-tiny")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=32)
@@ -78,14 +104,23 @@ def main():
     cpu_threads(args.threads)
     torch.manual_seed(SEED)
     torch.use_deterministic_algorithms(True)
-    if digest(args.pretrained / "model.safetensors") != MODEL_SHA256:
-        parser.error("pretrained model does not match the pinned revision")
+    minilm = args.pretrained_source == "minilm"
+    expected = MINILM_SHA256 if minilm else {"model.safetensors": MODEL_SHA256}
+    for name, sha256 in expected.items():
+        if digest(args.pretrained / name) != sha256:
+            parser.error(f"pretrained {name} does not match the pinned revision")
     train = checked_split(args.data, "train")
     validation = checked_split(args.data, "validation")
     if args.smoke:
         train, validation = smoke_subset(train), smoke_subset(validation)
     tokenizer = tokenizer_for(args.pretrained)
-    model = load_model(args.pretrained, pretrained=True)
+    loading_audit = {}
+    if minilm:
+        model, info = load_model(args.pretrained, pretrained=True, output_loading_info=True)
+        loading_audit = {"pretrained_loading": verify_minilm_encoder(
+            model, info, args.pretrained / "model.safetensors")}
+    else:
+        model = load_model(args.pretrained, pretrained=True)
     training = collate_examples(train, tokenizer)
     checking = collate_examples(validation, tokenizer)
     batches = data_loader(training, tokenizer, args.batch_size, shuffle=True)
@@ -125,7 +160,8 @@ def main():
     cpu_info = Path("/proc/cpuinfo").read_text().splitlines()
     cpu = next((line.split(":")[1].strip() for line in cpu_info if line.startswith("model name")), "")
     write_json(output / "training.json", dict(
-        model_revision=REVISION, pretrained_sha256={name: digest(args.pretrained / name)
+        model_revision=MINILM_REVISION if minilm else REVISION,
+        pretrained_sha256=MINILM_SHA256 if minilm else {name: digest(args.pretrained / name)
             for name in ("config.json", "vocab.txt", "model.safetensors")},
         parameters=sum(parameter.numel() for parameter in predictor.model.parameters()),
         weights_bytes=(output / "model.safetensors").stat().st_size, smoke=args.smoke,
@@ -137,7 +173,7 @@ def main():
                      pytorch=str(torch.__version__)),
         input_counts=dict(train=len(train), train_overlength=len(train) - len(training),
                           validation=len(validation), validation_overlength=len(validation) - len(checking)),
-        history=history,
+        history=history, **loading_audit,
     ))
     print(f"selected_epoch={selected} threshold={chosen['threshold']:.6f} "
           f"validation_candidates={chosen['accepted']}/{len(validation)}", flush=True)
