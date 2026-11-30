@@ -14,3 +14,6 @@ resolver = "3"
 isle-local-nlu = { path = "..", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
+
+# Reuse the exact Regex version already locked by the recognizer and FP32 experiments.
+regex = "=1.13.2"

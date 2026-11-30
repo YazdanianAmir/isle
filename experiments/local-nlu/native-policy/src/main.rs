@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! M13.1: staged native choice-state port. No executor, no model, no routing rules.
+//! M13.1 choice-state and M13.2 routing seams. No executor or embedded model.
 use isle_local_nlu::{
     catalog::{Application, Catalog},
     decision::{self, Decision},
@@ -10,6 +10,8 @@ use isle_local_nlu::{
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{error::Error, fs, io::{self, BufRead, Write}};
+
+mod routing;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 const MENU_QUESTION: &str = "If you want one of these desktop actions, explicitly choose it. Otherwise cancel.";
@@ -47,11 +49,20 @@ fn label(intent: &Intent) -> Op { match intent {
     Intent::Dnd{state}=>if *state==SwitchState::Enable {DndOn}else{DndOff},
     Intent::OpenScreenshotInterface=>Screenshot, Intent::LockScreen=>Lock,
 }}
+// Python's confirmation uses str(float). Rust's shortest decimal Debug
+// representation agrees for ordinary percentages; pad scientific exponents.
+fn display_level(level: f64) -> String {
+    let raw=format!("{level:?}");
+    if let Some((mantissa,exponent))=raw.split_once('e') {
+        if let Ok(exp)=exponent.parse::<i32>() { return format!("{mantissa}e{exp:+03}"); }
+    }
+    raw
+}
 fn confirmation(intent: &Intent) -> String { match intent {
     Intent::OpenApp{application}|Intent::CloseApp{application}=>format!("{} {} ({})?", if label(intent)==OpenApp {"Open"}else{"Close"}, application.display_name, application.desktop_id),
     Intent::Volume{adjustment}|Intent::Brightness{adjustment}=>{
         let target=if label(intent).family()=="volume" {"output volume"}else{"screen brightness"};
-        match adjustment {Adjustment::Set{level}=>format!("Set {target} to {:?}%?", level.get()), Adjustment::Increase=>format!("Increase {target} by one default step?"), Adjustment::Decrease=>format!("Decrease {target} by one default step?")}
+        match adjustment {Adjustment::Set{level}=>format!("Set {target} to {}%?", display_level(level.get())), Adjustment::Increase=>format!("Increase {target} by one default step?"), Adjustment::Decrease=>format!("Decrease {target} by one default step?")}
     },
     _=>match label(intent) {DarkOn=>"Switch to dark appearance?", DarkOff=>"Switch to light appearance?", DndOn=>"Silence desktop notifications by enabling Do Not Disturb?", DndOff=>"Allow desktop notifications by disabling Do Not Disturb?", Screenshot=>"Open the screen capture interface?", Lock=>"Lock the screen?", _=>unreachable!()}.into(),
 }}
@@ -155,23 +166,51 @@ impl Session {
 }
 #[derive(Deserialize)]
 #[serde(tag="command",rename_all="snake_case",deny_unknown_fields)]
-enum Request { Begin{row:Value}, Select{turn:Value,operation:Value,#[serde(default)]level:Value,#[serde(default)]desktop_id:Value} }
+enum Request {
+    Begin{row:Value},
+    Route{native:Value},
+    Resume{turn:u64, model:Value},
+    Select{turn:Value,operation:Value,#[serde(default)]level:Value,#[serde(default)]desktop_id:Value},
+}
 fn run() -> Result<()> {
     let args:Vec<_>=std::env::args_os().collect();
-    if args.len()!=2{return Err("usage: isle-nlu-policy CATALOG".into());}
+    let routing_mode = args.len()==3 && args[2].as_os_str()==std::ffi::OsStr::new("--routing");
+    if args.len()!=2 && !routing_mode{return Err("usage: isle-nlu-policy CATALOG [--routing]".into());}
     let mut session=Session::new(&fs::read(&args[1])?)?;
+    let mut awaiting:Option<(u64,Value)>=None;
     let mut stdout=io::stdout().lock();
     for line in io::stdin().lock().lines(){
-        let row=match serde_json::from_str::<Request>(&line?)? {
-            Request::Begin{row}=>session.begin(row)?,
-            Request::Select{turn,operation,level,desktop_id}=>session.select(turn,operation,level,desktop_id)?,
+        let request=serde_json::from_str::<Request>(&line?)?;
+        let row=match request {
+            Request::Begin{row} if !routing_mode=>session.begin(row)?,
+            Request::Route{native} if routing_mode && awaiting.is_none()=>{
+                session.pending=None;
+                match routing::decide(&mut session,&native,None)? {
+                    Some(row)=>session.begin(row)?,
+                    None=>{
+                        let turn=session.turn.checked_add(1).ok_or("turn exhausted")?;
+                        serde_json::to_writer(&mut stdout,&json!({"need_model":true,"turn":turn,"input":native["input"],"pending":false,"validation_calls":session.validations}))?;
+                        writeln!(stdout)?; stdout.flush()?;
+                        awaiting=Some((turn,native));
+                        continue;
+                    }
+                }
+            },
+            Request::Resume{turn,model} if routing_mode=>{
+                let (expected,native)=awaiting.take().ok_or("no pending model request")?;
+                if turn!=expected {return Err("stale model response".into());}
+                let row=routing::decide(&mut session,&native,Some(&model))?.ok_or("model response not consumed")?;
+                session.begin(row)?
+            },
+            Request::Select{turn,operation,level,desktop_id} if awaiting.is_none()=>session.select(turn,operation,level,desktop_id)?,
+            _=>return Err("unexpected policy command or unfinished model request".into()),
         };
         serde_json::to_writer(&mut stdout,&json!({"row":row,"pending":session.pending.is_some(),"turn":session.turn,"validation_calls":session.validations}))?;
         writeln!(stdout)?; stdout.flush()?;
     }
     Ok(())
 }
-fn main(){if let Err(e)=run(){eprintln!("M13.1 policy error: {e}");std::process::exit(2);}}
+fn main(){if let Err(e)=run(){eprintln!("Native policy error: {e}");std::process::exit(2);}}
 
 #[cfg(test)]
 mod tests {
