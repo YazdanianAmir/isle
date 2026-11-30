@@ -1,0 +1,21 @@
+[package]
+name = "isle-nlu-fp32"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-3.0-or-later"
+publish = false
+
+# Isolate dependency resolution and the binary from the accepted recognizers.
+[workspace]
+resolver = "3"
+
+[dependencies]
+candle-core = { version = "=0.9.2", default-features = false }
+candle-nn = { version = "=0.9.2", default-features = false }
+candle-transformers = { version = "=0.9.2", default-features = false }
+tokenizers = { version = "=0.21.4", default-features = false, features = ["fancy-regex"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+rayon = "1"
