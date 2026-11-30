@@ -1,0 +1,16 @@
+[package]
+name = "isle-nlu-runtime"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace]
+resolver = "3"
+
+[dependencies]
+isle-nlu-policy = { path = "../native-policy" }
+isle-nlu-fp32 = { path = "../native-fp32" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }

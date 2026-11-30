@@ -4,7 +4,8 @@
 mod frozen;
 #[path = "../quantized_bert.rs"]
 mod quantized_bert;
-use quantized_bert::{Model, Variant};
+use quantized_bert::Model;
+pub(crate) use quantized_bert::Variant;
 use candle_core::{DType, Device};
 use candle_nn::{VarBuilder, ops::softmax};
 use candle_transformers::models::bert::Config;
@@ -52,14 +53,14 @@ fn reason(index: usize, score: f32, threshold: f64) -> Option<&'static str> {
     else { None }
 }
 
-struct Classifier {
+pub(crate) struct Classifier {
     model: Model,
     tokenizer: Tokenizer,
-    threshold: f64,
+    pub(crate) threshold: f64,
 }
 
 impl Classifier {
-    fn load(dir: &Path, gguf: &Path, hash: &str, variant: Variant) -> Result<Self> {
+    pub(crate) fn load(dir: &Path, gguf: &Path, hash: &str, variant: Variant) -> Result<Self> {
         let config_bytes = verified(dir, "config.json")?;
         let config: Config = serde_json::from_slice(&config_bytes)?;
         let raw: Value = serde_json::from_slice(&config_bytes)?;
@@ -83,7 +84,7 @@ impl Classifier {
         Ok(Self { model, tokenizer, threshold })
     }
 
-    fn predict(&self, text: &str) -> Result<Value> {
+    pub(crate) fn predict(&self, text: &str) -> Result<Value> {
         let start = Instant::now();
         let mut encoding = Value::Null;
         let mut logits_json = Value::Null;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Offline experimental classifier, never a desktop executor.
+#[path = "frozen.rs"]
 mod frozen;
 use candle_core::{DType, Device, Tensor};
 use candle_nn::{Linear, Module, VarBuilder, linear, ops::softmax};
@@ -48,16 +49,16 @@ fn reason(index: usize, score: f32, threshold: f64) -> Option<&'static str> {
     else { None }
 }
 
-struct Classifier {
+pub(crate) struct Classifier {
     encoder: BertModel,
     pooler: Linear,
     head: Linear,
     tokenizer: Tokenizer,
-    threshold: f64,
+    pub(crate) threshold: f64,
 }
 
 impl Classifier {
-    fn load(dir: &Path) -> Result<Self> {
+    pub(crate) fn load(dir: &Path) -> Result<Self> {
         let config_bytes = verified(dir, "config.json")?;
         let config: Config = serde_json::from_slice(&config_bytes)?;
         let raw: Value = serde_json::from_slice(&config_bytes)?;
@@ -83,7 +84,7 @@ impl Classifier {
         Ok(Self { encoder, pooler, head, tokenizer, threshold })
     }
 
-    fn predict(&self, text: &str) -> Result<Value> {
+    pub(crate) fn predict(&self, text: &str) -> Result<Value> {
         let start = Instant::now();
         let mut encoding = Value::Null;
         let mut logits_json = Value::Null;

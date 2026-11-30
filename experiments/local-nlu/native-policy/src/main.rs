@@ -11,6 +11,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{error::Error, fs, io::{self, BufRead, Write}};
 
+#[path = "routing.rs"]
 mod routing;
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -164,6 +165,70 @@ impl Session {
         base["reason"]=json!("canonical_native_declined"); Ok(base)
     }
 }
+/// In-process policy boundary: accepts only request text and explicit selections.
+/// The trusted model callback is supplied by the Rust runtime, never the wire client.
+pub struct RuntimePolicy { session: Session, model_calls: u64 }
+
+impl RuntimePolicy {
+    pub fn new(catalog_bytes: &[u8]) -> Result<Self> {
+        Ok(Self { session: Session::new(catalog_bytes)?, model_calls: 0 })
+    }
+
+    fn envelope(&self, row: Value) -> Value {
+        json!({"row":row,"pending":self.session.pending.is_some(),"turn":self.session.turn,
+            "validation_calls":self.session.validations})
+    }
+
+    pub fn begin<F>(&mut self, text: &str, predict: F) -> Result<Value>
+    where F: FnOnce(&str) -> Result<Value> {
+        self.session.pending = None;
+        let started = std::time::Instant::now();
+        let (outcome, diagnostics) = isle_local_nlu::compositional::CompositionalRecognizer
+            .explain_resolved(text, &self.session.catalog);
+        let recognition_ns = started.elapsed().as_nanos();
+        let decision = decision::decide(&outcome, diagnostics.as_ref(), false);
+        // Match the frozen recognizer CLI report, including flattened typed outcome.
+        #[derive(serde::Serialize)]
+        struct NativeReport<'a> {
+            engine: &'static str,
+            input: &'a str,
+            recognition_ns: u128,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            diagnostics: Option<Value>,
+            #[serde(flatten)]
+            outcome: RecognitionOutcome,
+            decision: Decision,
+        }
+        let native = serde_json::to_value(NativeReport { engine: "compositional", input: text,
+            recognition_ns, diagnostics, outcome, decision })?;
+        let mut model = Value::Null;
+        let routed = match routing::decide(&mut self.session, &native, None)? {
+            Some(row) => row,
+            None => {
+                self.model_calls = self.model_calls.checked_add(1).ok_or("model count exhausted")?;
+                model = predict(text)?;
+                routing::decide(&mut self.session, &native, Some(&model))?
+                    .ok_or("model response not consumed")?
+            }
+        };
+        let row = self.session.begin(routed)?;
+        let mut response = self.envelope(row);
+        response["native"] = native;
+        response["model"] = model;
+        Ok(response)
+    }
+
+    pub fn select(&mut self, turn: Value, operation: Value, level: Value, desktop_id: Value) -> Result<Value> {
+        let row = self.session.select(turn, operation, level, desktop_id)?;
+        Ok(self.envelope(row))
+    }
+
+    pub fn counters(&self) -> Value {
+        json!({"model_calls":self.model_calls,"validation_calls":self.session.validations,
+            "turn":self.session.turn,"pending":self.session.pending.is_some()})
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(tag="command",rename_all="snake_case",deny_unknown_fields)]
 enum Request {
