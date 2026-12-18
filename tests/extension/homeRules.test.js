@@ -10,7 +10,7 @@ import {CARD_PAGES, EDGE, GAP, SIDE_ROOM, SIZES, balancedRows, cardWidth, cardWi
 import {DEFAULT_ORDER} from '../../gnome-extension/src/pageOrder.js';
 import {textZoom} from '../../gnome-extension/src/textSizeRules.js';
 
-const ALL = DEFAULT_ORDER.filter(name => name !== 'home' && name !== 'shelf');
+const ALL = DEFAULT_ORDER.filter(name => !['home', 'shelf', 'weather'].includes(name));
 const DISPLAYS = [[1280, 800], [1366, 768], [1920, 1080], [2560, 1440], [3440, 1440], [3840, 2160]];
 const SHOULDER = 22;
 
@@ -23,6 +23,11 @@ test('notifications can appear alone or alongside other cards on Home', () => {
 test('Shelf keeps its tab but never has a Home card', () => {
     assert.deepEqual(homeLayout({pages: ['shelf'], monitor: 1920}).cards, []);
     assert.deepEqual(homeLayout({pages: ['focus', 'shelf', 'calendar'], monitor: 1920}).cards, ['focus', 'calendar']);
+});
+
+test('Weather has a dedicated tab and leaves the Home card layout intact', () => {
+    const monitor = 1920;
+    assert.deepEqual(homeLayout({pages: DEFAULT_ORDER, monitor}), homeLayout({pages: ALL, monitor}));
 });
 
 test('eligible Home cards follow tab order; music and the calendar are wider', () => {

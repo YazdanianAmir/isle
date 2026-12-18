@@ -280,6 +280,15 @@
       <summary>The cards Home shows</summary>
       <description>Page names (music, notifications, focus, reminders, calendar, apps, devices, usage, system) whose card Home shows, in the tabs' order whatever the order here. A card shows only while its page has a tab; Music's only with a track, so it is not picked at first: the cards picked at first always have something to show. With none, Home says where to pick some.</description>
     </key>
+    <key name="local-intensity" type="i">
+      <default>200</default>
+      <range min="0" max="200"/>
+      <summary>Weather background intensity</summary>
+    </key>
+    <key name="local-weather-animation" type="b">
+      <default>true</default>
+      <summary>Animate Weather illustrations</summary>
+    </key>
     <key name="hidden-pages" type="as">
       <default>[]</default>
       <summary>Pages left out of the island</summary>

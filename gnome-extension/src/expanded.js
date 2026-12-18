@@ -43,6 +43,7 @@ export const TABS = {
     reminders: {icon: 'isle-tasks', label: 'Reminders'},
     shelf: {icon: 'isle-shelf', label: 'Shelf'},
     calendar: {icon: 'isle-calendar', label: 'Calendar'},
+    weather: {icon: 'weather-overcast-symbolic', filled: 'isle-weather-overcast-fill-symbolic', label: 'Weather'},
     apps: {icon: 'isle-apps', label: 'Apps'},
     devices: {icon: 'isle-headphones', label: 'Devices'},
     usage: {icon: 'isle-gauge', label: 'Usage'},

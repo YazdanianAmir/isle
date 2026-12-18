@@ -341,6 +341,12 @@ export default class IslePreferences extends ExtensionPreferences {
         page.add(appUsageGroup(settings, window));
         page.add(systemMonitorGroup(settings));
         page.add(worldClocksGroup(settings, window));
+        const weather = new Adw.PreferencesGroup({title: 'Weather'});
+        weather.add(spinRow(settings, 'local-intensity', 'Weather background intensity',
+            '0 removes the tint. Higher values strengthen it.', 0, 200));
+        weather.add(switchRow(settings, 'local-weather-animation', 'Animated weather illustrations',
+            'Show still versions of the same artwork when off'));
+        page.add(weather);
         return page;
     }
 
@@ -1018,10 +1024,12 @@ const PAGES = [
     ['reminders', 'Reminders', 'object-select-symbolic', 'Your to-do list'],
     ['shelf', 'Shelf', 'edit-paste-symbolic', 'Clipboard history (Super+V), the files tray and sharing with a phone'],
     ['calendar', 'Calendar', 'x-office-calendar-symbolic', 'The month, its events and world clocks'],
+    ['weather', 'Weather', 'weather-overcast-symbolic', 'Current conditions and a seven-day forecast'],
 ];
 
 /** The pages a shortcut of their own may open from anywhere, as the controller's SHORTCUT_PAGES, with their names. */
-const SHORTCUT_PAGES = [...PAGES.filter(([name]) => name !== 'home').map(([name, title, iconName]) => [name, title, iconName]),
+const SHORTCUT_PAGES = [...PAGES.filter(([name]) => name !== 'home' && name !== 'weather')
+    .map(([name, title, iconName]) => [name, title, iconName]),
     ['apps', 'Apps', 'view-app-grid-symbolic'], ['devices', 'Devices', 'bluetooth-active-symbolic'],
     ['usage', 'AI Usage', 'power-profile-performance-symbolic'],
     ['system', 'System Monitor', 'computer-symbolic']];

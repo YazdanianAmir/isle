@@ -47,6 +47,7 @@ import {ShelfPage} from './pages/shelf.js';
 import {TasksPage} from './pages/tasks.js';
 import {TimerPage} from './pages/timer.js';
 import {UsagePage} from './pages/usage.js';
+import {WeatherPage} from './pages/weather.js';
 import {SystemPage} from './pages/system.js';
 import {ReminderWatcher} from './reminders.js';
 import * as Theme from './theme.js';
@@ -471,6 +472,7 @@ export class Controller {
             () => new TasksPage(this._daemon, size),
             () => new ShelfPage(this._daemon, this._clipboard, this._settings, size),
             () => new CalendarPage(this._daemon, this._settings, size),
+            () => new WeatherPage(this._daemon, this._settings, size),
             () => new AppsPage(this._daemon, this._appUsage, size),
             () => new DevicesPage(this._daemon, size),
             () => new UsagePage(this._daemon, this._settings, size),
@@ -1450,8 +1452,12 @@ export class Controller {
      * with Settings → Alerts → Taller page (#94) the Notifications page grows into it (see `tallPageHeight`). */
     _syncNotificationsRoom() {
         const scale = uiScale();
-        const room = this._monitor ? (this._monitor.height / 2 - this._expandedHeader()) / scale - BOTTOM_PADDING : Infinity;
+        const height = this._monitor ? this._monitor.height / scale : Infinity;
+        const inset = this._monitor ? this._expandedHeader() / scale + BOTTOM_PADDING : 0;
+        const room = height / 2 - inset;
         this._expanded.pageRoom = room;
+        // The Weather Dashboard can use the full display height and scroll when it has less room.
+        this._expanded.pageNamed('weather').fitHeight(height - inset);
         this._expanded.notificationsFit = this._settings.get_boolean('tall-notifications-fit');
         this._expanded.notificationsRoom = this._settings.get_boolean('tall-notifications') && this._monitor ? room : null;
     }

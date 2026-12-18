@@ -25,7 +25,7 @@ export const TAB_KEYS = ['hidden-pages', 'app-usage', 'devices-page', 'usage-ena
 /** How many tabs the header may show with these settings: each page not left out, and the call's. */
 function tabCount(settings) {
     const hidden = settings.get_strv('hidden-pages');
-    const own = ['home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'calendar']
+    const own = ['home', 'music', 'notifications', 'focus', 'reminders', 'shelf', 'calendar', 'weather']
         .filter(name => !hidden.includes(name)).length;
     const switched = ['app-usage', 'devices-page', 'usage-enabled', 'system-enabled']
         .filter(key => settings.get_boolean(key)).length;

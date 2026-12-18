@@ -6,6 +6,15 @@ All notable changes to Isle are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **GNOME Weather:** a dedicated tab with a quick Overview and a seven-day Dashboard. Both use Open-Meteo and CAMS and share the selected city and forecast cache. The Dashboard includes hourly graphs, AQI, pollen, and Sun and Moon trajectories.
+- **Weather development:** private Devkit staging, 24 offline simulation scenarios and local regression coverage.
+
+### Changed
+
+- Integrate the fork's JavaScript Weather with upstream Isle 1.8.6. Use upstream tab ordering, page sizing and native glass. Preserve saved Weather background intensity and illustration animation preferences.
+
 ## [1.8.6] - 2026-12-15
 
 Windows 10 joins Windows 11, hover opens the island every time on Windows, and the small tab opens in one move. On
