@@ -10,6 +10,7 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 import Soup from 'gi://Soup?version=3.0';
 import * as Theme from '../theme.js';
+import {popupBlurActive, popupBlurTarget, setPopupBlurRadius} from '../bms.js';
 import {VERTICAL, cssLength, px, onUiScale} from '../compat.js';
 import {LARGE_PAGE_HEIGHT, PAGE_HEIGHT} from '../expanded.js';
 import * as WorldClocks from '../worldClocks.js';
@@ -484,12 +485,13 @@ function weatherUpdateText(state, now, refreshing, unavailable) {
     const age = hours ? `${hours} h ago` : minutes ? `${minutes} min ago` : 'just now';
     return refreshing ? `Refreshing · updated ${age}` : state.stale ? `Cached · updated ${age}` : `Updated ${age}`;
 }
-function pickerStyle(){
+function pickerStyle(blurred = false){
     const edge=Theme.edge();const alpha=edge?Math.max(.08,edge.top):.12;
     // Keep the text legible over either the island's native glass or its solid surface.
     const base=Theme.solid(), luminance=.2126*base[0]+.7152*base[1]+.0722*base[2];
     const rgb=base.map(v=>Math.round(Math.min(1,luminance+(v-luminance)*.15+.065)*255));
-    return `padding: ${cssLength(5)}; border-radius: ${cssLength(11)}; background-color: rgb(${rgb.join(',')}); border: 1px solid rgba(255,255,255,${alpha});`;
+    const background = blurred ? `rgba(${rgb.join(',')},0.98)` : `rgb(${rgb.join(',')})`;
+    return `padding: ${cssLength(5)}; border-radius: ${cssLength(11)}; background-color: ${background}; border: 1px solid rgba(255,255,255,${alpha});`;
 }
 const alternateMetrics={Wind:['wind_speed_10m','km/h'],Humidity:['relative_humidity_2m','%'],Rain:['precipitation_probability','%']};
 // Request the existing preferred plot heights. The canvases yield space before the labels.
@@ -541,12 +543,13 @@ function metricAnnotations(series, field, unit, city) {
     return strip;
 }
 export const WeatherPage = GObject.registerClass(class WeatherPage extends Page {
-    _init(daemon, settings, {height}) {
+    _init(daemon, settings, {height}, island) {
         super._init(daemon, {style_class: 'isle-page isle-weather-page', layout_manager: new Clutter.BinLayout(), height});
         this.name = 'weather';
         this._heightLimit = Infinity;
         this._dashboard = false;
         this._settings = settings;
+        this._blurIsland = island;
         this._selectedCity=null;
         this._worldSettings=WorldClocks.shellSettings();
         this._cities=WorldClocks.readCities(this._worldSettings).filter(c=>coordinateKey(c.location));
@@ -659,10 +662,15 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
         this._pickerLayer = new St.Widget({layout_manager:new Clutter.FixedLayout(),x_expand:true,y_expand:true,
             x_align:Clutter.ActorAlign.FILL,y_align:Clutter.ActorAlign.FILL,reactive:false,visible:false});
         this._pickerFrame=new St.Widget({layout_manager:new Clutter.BinLayout(),x_align:Clutter.ActorAlign.START,y_align:Clutter.ActorAlign.START});
+        this._pickerBlur = popupBlurTarget(this, () => this.syncTheme());
+        this._pickerBlur.x_expand = this._pickerBlur.y_expand = true;
+        this._pickerFrame.add_child(this._pickerBlur);
         this._pickerFrame.add_child(this._picker);
         this._pickerFrame.set_position(0,0);
         this._pickerLayer.add_child(this._pickerFrame);
         this._content.add_child(this._pickerLayer);
+        this._picker.connect('notify::visible', () => this.syncTheme());
+        island?.connectObject('popup-blur-changed', () => this.syncTheme(), this);
         root.connect('captured-event',(_actor,event)=>{
             if(this._picker.visible&&event.type()===Clutter.EventType.BUTTON_PRESS){
                 let source=event.get_source?.();
@@ -1019,7 +1027,12 @@ export const WeatherPage = GObject.registerClass(class WeatherPage extends Page 
     get preferredWidth() { return this._dashboard ? px(this._large ? 860 : 720) : null; }
     _sources() {return [null, ...this._cities];}
     syncTheme() {
-        const style = pickerStyle();
+        // BMS places both blurs below the island. Native glass would cover the picker blur there.
+        const eligible = this._picker.visible && this._blurIsland?.popupBlurred === true;
+        if (eligible)
+            setPopupBlurRadius(this._pickerBlur, px(11));
+        this._pickerBlur.visible = eligible;
+        const style = pickerStyle(popupBlurActive(this._pickerBlur));
         if (this._picker.get_style() !== style)
             this._picker.set_style(style);
     }

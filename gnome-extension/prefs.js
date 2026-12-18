@@ -499,6 +499,8 @@ export default class IslePreferences extends ExtensionPreferences {
             ['clear', 'Clear Glass'],
         ]));
         look.add(glassRow(settings, window));
+        look.add(switchRow(settings, 'local-bms', 'Blur My Shell integration',
+            'Use Blur My Shell’s Popups pipeline for supported glass surfaces'));
         look.add(choiceRow(settings, 'island-shape', 'Shape', 'Joined to the top of the screen, or floating free', [
             ['notch', 'Notch'],
             ['pill', 'Pill'],

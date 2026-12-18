@@ -18,6 +18,16 @@ const other={name:'Tehran',timezone:4,location:{has_coords:()=>true,get_coords:(
 const info={get_location:()=>({has_coords:()=>true,get_coords:()=>[44.43,26.1],get_timezone:()=>0,get_city_name:()=>'Bucharest',get_country_name:()=>'Romania',get_name:()=>'Airport station'})};
 class Actor{get_children(){return this.children;}allocate(box){this.box=box;}has_style_class_name(n){return (this.classes??=[]).includes(n);}add_style_class_name(n){if(!this.has_style_class_name(n))this.classes.push(n);this['notify::style-class']?.();}remove_style_class_name(n){this.classes=(this.classes??=[]).filter(x=>x!==n);this['notify::style-class']?.();}get_preferred_width(){return [90,Math.max(160,(this.text?.length??0)*9)];}get_preferred_height(){return [32,34.3];}vfunc_get_preferred_height(){return [18.2,19.1];}set_height(h){this.height=h;}queue_repaint(){}constructor(props={}){this.layout_manager={};Object.assign(this,props);this.children=[];this.clutter_text={};}add_child(a){this.children.push(a);}remove_child(a){const i=this.children.indexOf(a);assert.ok(i>=0);this.children.splice(i,1);}insert_child_at_index(a,i){this.children.splice(i,0,a);}insert_child_above(a,b){this.children.splice(this.children.indexOf(b)+1,0,a);}set_child(a){this.child=a;}set_position(x,y){this.x=x;this.y=y;}set_size(w,h){this.width=w;this.height=h;}connect(n,fn){this[n]=fn;}destroy_all_children(){this.children=[];}set_style(s){this.style=s;}get_style(){return this.style;}hide(){this.visible=false;}show(){this.visible=true;}grab_key_focus(){}contains(a){return a===this||this.child?.contains?.(a)||this.children.some(c=>c.contains?.(a));}}
 class Page extends Actor{_init(_daemon,props){Object.assign(this,props);this._pageHeight=props.height;this.active=false;this.mapped=true;}get pageHeight(){return this._pageHeight;}set pageHeight(height){if(this._pageHeight===height)return;this._pageHeight=height;this.onPageHeight(height);}emit(signal){this[signal]?.();}later(n,ms,fn){(this.timers??=new Map()).set(n,{at:now+ms,fn});}cancel(n){this.timers?.delete(n);}fire(n){const item=this.timers.get(n);assert.ok(item&&item.at<=now);this.timers.delete(n);item.fn();}}
+Actor.prototype.connectObject = Actor.prototype.connect;
+Object.defineProperty(Actor.prototype, 'visible', {
+    get() { return this._visible; },
+    set(value) {
+        if (value !== this._visible) {
+            this._visible = value;
+            this['notify::visible']?.();
+        }
+    },
+});
 class ScrollView extends Actor {
     constructor(props) {
         super(props);
@@ -97,6 +107,11 @@ context.Clutter.GridLayout = GridLayout;
 context.Pango.WrapMode = {WORD_CHAR:2};
 context.Pango.Alignment = {RIGHT:2};
 Object.assign(context.Clutter,{KEY_Up:65362,KEY_Down:65364,KEY_Page_Up:65365,KEY_Page_Down:65366,KEY_Home:65360,KEY_End:65367});
+const bmsSource = fs.readFileSync(new URL('src/bms.js', extension), 'utf8');
+Object.assign(context, vm.runInNewContext(
+    bmsSource.replace(/^import .*;$/gm, '').replaceAll('export ', '') +
+        '\n({popupBlurActive, popupBlurTarget, setPopupBlurRadius})',
+    {...context, displayScale: () => 1}));
 const expandedSource = fs.readFileSync(new URL('src/expanded.js',extension),'utf8');
 const {ExpandedView, PAGE_HEIGHT, LARGE_PAGE_HEIGHT, EXPANDED_WIDTH, LARGE_WIDTH} = vm.runInNewContext(
     expandedSource.replace(/^import .*;$/gm,'').replaceAll('export ','') +
@@ -228,6 +243,7 @@ assert.match(supplementURL('44.43,26.10','air'),/grass_pollen/);assert.doesNotMa
 console.log('PASS: normalized forecast, daily extrema, current fallback, WMO icons, units, city-local time, 7 days, missing/invalid values and batched queries.');
 function respond(req,json,status=200){const bytes=new TextEncoder().encode(JSON.stringify(json));req.message.get_status=()=>status;req.callback(req.session,{get_size:()=>bytes.length,get_data:()=>bytes});}
 const page=new WeatherPage();
+const island = new Actor({popupBlurred: false});
 let animateSky=true;
 let intensity=100;
 const savedBooleans = {'local-atmosphere':false, 'local-graph':false};
@@ -247,12 +263,12 @@ page._init(null,{
     disconnect(signal) {
         assert.ok(settingSignals.delete(signal));
     },
-},{height:PAGE_HEIGHT});
+},{height:PAGE_HEIGHT},island);
 assert.deepEqual([...settingSignals.keys()],['changed::local-intensity','changed::local-weather-animation']);
 page.connect('extra-height-changed',()=>syncTestPageHeight(page));
 const schema = fs.readFileSync(new URL('schemas/org.gnome.shell.extensions.isle.gschema.xml', extension), 'utf8');
 const prefs = fs.readFileSync(new URL('prefs.js', extension), 'utf8');
-for (const key of ['local-atmosphere','local-graph','local-city','local-bms']) {
+for (const key of ['local-atmosphere','local-graph','local-city']) {
     assert.ok(!schema.includes(`name="${key}"`));
     assert.ok(!prefs.includes(key));
 }
@@ -424,9 +440,31 @@ assert.match(pickerStyle(),/rgb\(17,17,17\)/);
     page.syncTheme();
     assert.match(page._picker.get_style(),/background-color: rgb\(42,42,42\)/);
     assert.equal(page._picker.visible,true);
+    assert.equal(page._pickerBlur.visible,false);
+
+    island.popupBlurred = true;
+    island['popup-blur-changed']();
+    assert.equal(page._pickerBlur.visible,true);
+    assert.equal(page._pickerBlur.get_style(),'border-radius: 11.00px;');
+    assert.match(page._picker.get_style(),/background-color: rgb\(42,42,42\)/);
+    page._pickerBlur.add_style_class_name('bms-popup-blurred');
+    assert.match(page._picker.get_style(),/background-color: rgba\(42,42,42,0\.98\)/);
+    page._pickerBlur.remove_style_class_name('bms-popup-blurred');
+    assert.match(page._picker.get_style(),/background-color: rgb\(42,42,42\)/);
+    page._pickerBlur.add_style_class_name('bms-popup-blurred');
+    island.popupBlurred = false;
+    island['popup-blur-changed']();
+    assert.equal(page._pickerBlur.visible,false);
+    assert.match(page._picker.get_style(),/background-color: rgb\(42,42,42\)/);
+
+    island.popupBlurred = true;
+    island['popup-blur-changed']();
     page._closePicker();
     assert.equal(page._picker.visible,false);
     assert.equal(page._pickerLayer.visible,false);
+    assert.equal(page._pickerBlur.visible,false);
+    page._pickerBlur.remove_style_class_name('bms-popup-blurred');
+    island.popupBlurred = false;
     tintLevel = 0;
     page.syncTheme();
     assert.equal(page._picker.get_style(),originalStyle);

@@ -10,6 +10,7 @@ All notable changes to Isle are listed here. The format follows
 
 - **GNOME Weather:** a dedicated tab with a quick Overview and a seven-day Dashboard. Both use Open-Meteo and CAMS and share the selected city and forecast cache. The Dashboard includes hourly graphs, AQI, pollen, and Sun and Moon trajectories.
 - **Weather development:** private Devkit staging, 24 offline simulation scenarios and local regression coverage.
+- **Blur My Shell:** restore the saved integration preference and use the Popups pipeline for acknowledged Glass and Clear Glass pills and compatible Weather pickers. Use Isle's native glass for split pills, the auto-hide tab, and fallback.
 
 ### Changed
 

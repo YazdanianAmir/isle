@@ -12,7 +12,7 @@ The launcher uses the current `gnome-extension/` directory, including uncommitte
 
 Use GNOME Shell with the matching Mutter Devkit viewer, Bubblewrap, PipeWire, WirePlumber 0.5, D-Bus command-line tools, GLib schema tools and Python 3.11 or later. The launcher expects `/usr/share/pipewire/pipewire.conf` and `/usr/share/wireplumber/wireplumber.conf`. A compatible installed Isle daemon, such as the matching 1.8.6 daemon, provides the services used by Isle. Keep its ordinary user or system D-Bus activation registration available.
 
-Default mode selects Isle and adds Blur My Shell (BMS) if enabled on the host. This supports coexistence checks with upstream Isle glass. A user-installed BMS copy is staged alongside Isle. System BMS is discovered using the system data directories. For diagnostics, close the current viewer before running the next command:
+Default mode selects Isle and adds Blur My Shell (BMS) if enabled on the host. A user-installed BMS copy is staged alongside Isle. System BMS is discovered using the system data directories. To exercise delegation, use a BMS version with Popups opt-in support, enable Popups in the private session, and choose Glass or Clear Glass, Pill, and **Blur My Shell integration** in Isle’s Island → Look settings. Isle-only mode exercises the native fallback with the same Isle settings. For diagnostics, close the current viewer before running the next command:
 
 ```bash
 ISLE_DEVKIT_EXTENSIONS=isle python3 scripts/devkit.py

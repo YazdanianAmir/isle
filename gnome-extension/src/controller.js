@@ -472,7 +472,7 @@ export class Controller {
             () => new TasksPage(this._daemon, size),
             () => new ShelfPage(this._daemon, this._clipboard, this._settings, size),
             () => new CalendarPage(this._daemon, this._settings, size),
-            () => new WeatherPage(this._daemon, this._settings, size),
+            () => new WeatherPage(this._daemon, this._settings, size, this._island),
             () => new AppsPage(this._daemon, this._appUsage, size),
             () => new DevicesPage(this._daemon, size),
             () => new UsagePage(this._daemon, this._settings, size),
@@ -696,7 +696,7 @@ export class Controller {
             if (this._presentation === 'expanded')
                 this._render();
         }));
-        for (const key of ['island-theme', 'glass-tint'])
+        for (const key of ['island-theme', 'glass-tint', 'local-bms'])
             this._settingsChanged.push(this._settings.connect(`changed::${key}`, () => this._syncTheme()));
         // Changed: the clocks on show change at once, the rest as they next draw.
         for (const key of ['clock-format', 'clock-meridiem', 'clock-seconds']) {
@@ -1500,7 +1500,7 @@ export class Controller {
             else
                 island.remove_style_class_name(name);
         }
-        island.refreshTheme();
+        island.refreshTheme(this._settings.get_boolean('local-bms'));
     }
 
     /** Times the app in front while the Apps page's switch is on; clears when asked. */
